@@ -45,7 +45,10 @@ import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_HOME_CONTENT_PADDING
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_HOME_CONTENT_PADDING_START_DP
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_HOME_ROW_SPACING_DP
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_WIDGET_SPACING_DP
+import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_QUICK_CHIPS_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_WIDGET_OFFSET_X_DP
+import io.github.bonfiglioalessio.openlauncher.util.QuickChipsPosition
+import io.github.bonfiglioalessio.openlauncher.util.clampQuickChipsOffsetXDp
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
@@ -153,6 +156,10 @@ data class HomePrefs(
     val showHomeWidgets: Boolean = true,
     val showQuickChips: Boolean = false,
     val quickChips: List<QuickChip> = DEFAULT_QUICK_CHIPS,
+    /** Where the quick chips row sits on Home: bottom overlay, under the weather or under the widget. */
+    val quickChipsPosition: String = QuickChipsPosition.BOTTOM.id,
+    /** Horizontal shift of the quick chips row, in dp (left is negative). */
+    val quickChipsOffsetXDp: Int = DEFAULT_QUICK_CHIPS_OFFSET_X_DP,
     val mutedHubPackages: Set<String> = emptySet(),
     val showFavoriteLabels: Boolean = true,
     val favoritesDisplayMode: String = FavoritesDisplayMode.DEFAULT.id,
@@ -278,6 +285,10 @@ class PrefsRepository internal constructor(
         val SHOW_HOME_WIDGETS = booleanPreferencesKey("show_home_widgets")
         val SHOW_QUICK_CHIPS = booleanPreferencesKey("show_quick_chips")
         val QUICK_CHIPS_RAW = stringPreferencesKey("quick_chips_raw")
+        /** Where the quick chips row sits on Home: "bottom", "under_weather" or "under_widget". */
+        val QUICK_CHIPS_POSITION = stringPreferencesKey("quick_chips_position")
+        /** Horizontal shift of the quick chips row, in dp. */
+        val QUICK_CHIPS_OFFSET_X_DP = intPreferencesKey("quick_chips_offset_x_dp")
         val MUTED_HUB_PACKAGES = stringSetPreferencesKey("muted_hub_packages")
         val SHOW_FAVORITE_LABELS = booleanPreferencesKey("show_favorite_labels")
         val FAVORITES_DISPLAY_MODE = stringPreferencesKey("favorites_display_mode")
@@ -417,6 +428,9 @@ class PrefsRepository internal constructor(
             showHomeWidgets = p[SHOW_HOME_WIDGETS] ?: true,
             showQuickChips = p[SHOW_QUICK_CHIPS] ?: false,
             quickChips = parseQuickChips(p[QUICK_CHIPS_RAW]),
+            quickChipsPosition = QuickChipsPosition.fromId(p[QUICK_CHIPS_POSITION]).id,
+            quickChipsOffsetXDp = p[QUICK_CHIPS_OFFSET_X_DP]?.let(::clampQuickChipsOffsetXDp)
+                ?: DEFAULT_QUICK_CHIPS_OFFSET_X_DP,
             mutedHubPackages = p[MUTED_HUB_PACKAGES] ?: emptySet(),
             showFavoriteLabels = resolvedFavoritesDisplayMode.showLabel,
             favoritesDisplayMode = resolvedFavoritesDisplayMode.id,
@@ -771,6 +785,14 @@ class PrefsRepository internal constructor(
 
     suspend fun setQuickChips(chips: List<QuickChip>) {
         dataStore.edit { it[QUICK_CHIPS_RAW] = serializeQuickChips(chips) }
+    }
+
+    suspend fun setQuickChipsPosition(position: QuickChipsPosition) {
+        dataStore.edit { it[QUICK_CHIPS_POSITION] = position.id }
+    }
+
+    suspend fun setQuickChipsOffsetXDp(dp: Int) {
+        dataStore.edit { it[QUICK_CHIPS_OFFSET_X_DP] = clampQuickChipsOffsetXDp(dp) }
     }
 
     suspend fun setHubPackageMuted(packageName: String, muted: Boolean) {

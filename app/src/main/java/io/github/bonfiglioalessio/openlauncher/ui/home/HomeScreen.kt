@@ -71,6 +71,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import kotlin.math.abs
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
@@ -132,7 +133,9 @@ import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.buttonUrlLabel
 import io.github.bonfiglioalessio.openlauncher.util.HOME_ALPHABET_RAIL_PADDING_EXTRA_DP
+import io.github.bonfiglioalessio.openlauncher.util.QuickChipsPosition
 import io.github.bonfiglioalessio.openlauncher.util.homeContentPadding
+import io.github.bonfiglioalessio.openlauncher.util.quickChipsOffsetXDp
 import io.github.bonfiglioalessio.openlauncher.util.homeRowVerticalPaddingDp
 import io.github.bonfiglioalessio.openlauncher.util.homeTextRowVerticalPaddingDp
 import io.github.bonfiglioalessio.openlauncher.util.homeTextRowMinHeightDp
@@ -726,18 +729,33 @@ fun HomeScreen(
                 },
         ) {
             val showBottomBar = bottomBarMode != BottomBarMode.NONE
+            // Measured height of the bottom overlay (media widget + chips row + search bar),
+            // in px: the list pads itself by it so the last row is never hidden under it.
+            var bottomOverlayHeightPx by remember { mutableStateOf(0) }
+            val overlayHeightDp = with(density) { bottomOverlayHeightPx.toDp() }
             val showMedia = homePrefs.showMediaWidget && mediaState != null
             val showChipsBar = homePrefs.showQuickChips && resolvedQuickChips.isNotEmpty()
+            // Settings > Widgets: the chips row can live in the bottom overlay (default),
+            // under the weather block or under the widget carousel inside the Home list.
+            val chipsPosition = QuickChipsPosition.fromId(homePrefs.quickChipsPosition)
+            val showChipsInBottomBar = showChipsBar && chipsPosition == QuickChipsPosition.BOTTOM
+            val showChipsInline = showChipsBar && chipsPosition != QuickChipsPosition.BOTTOM
             var lastMediaState by remember { mutableStateOf<MediaPlaybackState?>(null) }
             if (mediaState != null) {
                 lastMediaState = mediaState
             }
             val navBarBottomDp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-            val bottomListPadding = 32.dp +
+            // The sums below are only the starting guess used before the first measurement of
+            // the overlay. The measured height then wins, so a bigger text scale or the chips row
+            // can never push the last list row under the bottom bar. A downward shift of the
+            // whole list (Home shift Y) moves its content down too, so it is added on top.
+            val baseBottomListPadding = 32.dp +
                 navBarBottomDp +
+                homePrefs.homeOffsetYDp.coerceAtLeast(0).dp +
                 (if (showMedia) 84.dp else 0.dp) +
-                (if (showChipsBar) 48.dp else 0.dp) +
+                (if (showChipsInBottomBar) 48.dp else 0.dp) +
                 (if (showBottomBar) 68.dp else 0.dp)
+            val bottomListPadding = maxOf(baseBottomListPadding, overlayHeightDp + 12.dp)
 
             val upcomingItem = remember(homePrefs.showHomeWidgets, todoTasks, calendarEvents, nowMillis) {
                 if (homePrefs.showHomeWidgets) pickUpcomingGlanceItem(todoTasks, calendarEvents, nowMillis)
@@ -817,6 +835,45 @@ fun HomeScreen(
             }
             val safeTopDp = safeTopInsets.asPaddingValues().calculateTopPadding()
             val contentTopPaddingDp = (containerHeightDp * topSpacerFraction - safeTopDp).coerceAtLeast(16.dp)
+            // Horizontal shift of the chips row, clamped to the room the screen leaves.
+            val chipsOffsetX = quickChipsOffsetXDp(
+                homePrefs.quickChipsOffsetXDp,
+                containerWidthDp.value.roundToInt(),
+            )
+            // One row, three places: the bottom overlay and the two inline slots share it, so
+            // the chips, their taps, the snap scrolling and the shift stay identical.
+            val chipsRow: @Composable (PaddingValues) -> Unit = { padding ->
+                QuickChipsRow(
+                    chips = resolvedQuickChips,
+                    hubNotificationCount = hubNotifications.size,
+                    isTorchOn = isTorchOn,
+                    contentPadding = padding,
+                    modifier = Modifier.offset(x = chipsOffsetX.dp),
+                    onActionClick = { action ->
+                        when (action) {
+                            QuickChipAction.ALL_APPS -> viewModel.openAlphabetList()
+                            QuickChipAction.TIMELINE -> viewModel.openTimeline()
+                            QuickChipAction.HUB -> viewModel.openNotificationHub()
+                            QuickChipAction.ADD_TODO -> modals.openNewTodo()
+                            QuickChipAction.TORCH -> {
+                                val next = context.toggleTorch(!isTorchOn)
+                                if (next != null) {
+                                    isTorchOn = next
+                                } else {
+                                    context.showToast(resources.getString(R.string.toast_no_torch))
+                                }
+                            }
+                            QuickChipAction.SEARCH -> viewModel.openSearch()
+                            QuickChipAction.SETTINGS -> {
+                                viewModel.returnHome()
+                                onNavigateToSettings()
+                            }
+                        }
+                    },
+                    onAppClick = { app -> launchApp(app, false) },
+                    onCustomizeChips = { modals.showEditQuickChips = true },
+                )
+            }
 
             CompositionLocalProvider(LocalIsHomeSurface provides true) {
                 LazyColumn(
@@ -889,6 +946,16 @@ fun HomeScreen(
                         weatherTextSizeSp = homePrefs.weatherTextSizeSp,
                         showWeather = homePrefs.weatherEnabled,
                     )
+                }
+
+                // Settings > Widgets > chips position: right under the clock and weather block.
+                // No extra side padding: the row starts on the list padding, like the rows below.
+                if (showChipsInline && chipsPosition == QuickChipsPosition.UNDER_WEATHER) {
+                    item(key = "home_quick_chips_under_weather") {
+                        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                            chipsRow(PaddingValues(horizontal = 0.dp))
+                        }
+                    }
                 }
 
                 if (hasCarouselWidgets) {
@@ -979,6 +1046,15 @@ fun HomeScreen(
                 } else {
                     item(key = "home_header_spacer") {
                         Spacer(modifier = Modifier.height(24.dp))
+                    }
+                }
+
+                // Settings > Widgets > chips position: under the widget carousel, above the list.
+                if (showChipsInline && chipsPosition == QuickChipsPosition.UNDER_WIDGET) {
+                    item(key = "home_quick_chips_under_widget") {
+                        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                            chipsRow(PaddingValues(horizontal = 0.dp))
+                        }
                     }
                 }
 
@@ -1102,39 +1178,12 @@ fun HomeScreen(
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(vertical = 18.dp),
+                        .padding(vertical = 18.dp)
+                        .onSizeChanged { bottomOverlayHeightPx = it.height },
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (showChipsBar) {
-                        QuickChipsRow(
-                            chips = resolvedQuickChips,
-                            hubNotificationCount = hubNotifications.size,
-                            isTorchOn = isTorchOn,
-                            contentPadding = PaddingValues(horizontal = 24.dp),
-                            onActionClick = { action ->
-                                when (action) {
-                                    QuickChipAction.ALL_APPS -> viewModel.openAlphabetList()
-                                    QuickChipAction.TIMELINE -> viewModel.openTimeline()
-                                    QuickChipAction.HUB -> viewModel.openNotificationHub()
-                                    QuickChipAction.ADD_TODO -> modals.openNewTodo()
-                                    QuickChipAction.TORCH -> {
-                                        val next = context.toggleTorch(!isTorchOn)
-                                        if (next != null) {
-                                            isTorchOn = next
-                                        } else {
-                                            context.showToast(resources.getString(R.string.toast_no_torch))
-                                        }
-                                    }
-                                    QuickChipAction.SEARCH -> viewModel.openSearch()
-                                    QuickChipAction.SETTINGS -> {
-                                        viewModel.returnHome()
-                                        onNavigateToSettings()
-                                    }
-                                }
-                            },
-                            onAppClick = { app -> launchApp(app, false) },
-                            onCustomizeChips = { modals.showEditQuickChips = true },
-                        )
+                    if (showChipsInBottomBar) {
+                        chipsRow(PaddingValues(horizontal = 24.dp))
                     }
 
                     AnimatedVisibility(

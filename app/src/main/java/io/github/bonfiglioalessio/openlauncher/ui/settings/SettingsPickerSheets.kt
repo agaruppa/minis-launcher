@@ -39,6 +39,7 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.util.IconPackInfo
+import io.github.bonfiglioalessio.openlauncher.util.QuickChipsPosition
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.customFontFile
@@ -460,6 +461,43 @@ internal fun FolderIconStylePickerSheet(
                     subtitle = folderIconStyleDesc(style),
                     selected = selectedStyle == style,
                     onClick = { onSelect(style) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun QuickChipsPositionPickerSheet(
+    selectedPosition: QuickChipsPosition,
+    onSelect: (QuickChipsPosition) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 6.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_quick_chips_position),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SheetInk,
+            )
+            Text(
+                text = stringResource(R.string.settings_quick_chips_position_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = SheetInk.copy(alpha = 0.7f),
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            QuickChipsPosition.entries.forEach { position ->
+                PickerOptionRow(
+                    title = quickChipsPositionLabel(position),
+                    subtitle = quickChipsPositionDesc(position),
+                    selected = selectedPosition == position,
+                    onClick = { onSelect(position) },
                 )
             }
         }

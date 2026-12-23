@@ -216,6 +216,46 @@ fun widgetBoxOffsetXDp(offsetDp: Int, slackStartDp: Int, slackEndDp: Int): Int {
 }
 
 /**
+ * Where the Quick chips row (Phone / Messages / Gmail / Hub ...) sits on Home.
+ * [BOTTOM] keeps the row in the bottom overlay above the search / Gemini bar, exactly as
+ * before; [UNDER_WEATHER] puts it right under the clock and weather block, above the widget
+ * carousel; [UNDER_WIDGET] puts it under the widget carousel, above the app list.
+ */
+enum class QuickChipsPosition(val id: String) {
+    BOTTOM("bottom"),
+    UNDER_WEATHER("under_weather"),
+    UNDER_WIDGET("under_widget");
+
+    companion object {
+        fun fromId(id: String?): QuickChipsPosition =
+            entries.firstOrNull { it.id == id } ?: BOTTOM
+    }
+}
+
+/** Horizontal shift of the Quick chips row, in dp: left is negative, 0 is the built-in look. */
+const val MIN_QUICK_CHIPS_OFFSET_X_DP = -96
+const val MAX_QUICK_CHIPS_OFFSET_X_DP = 96
+const val DEFAULT_QUICK_CHIPS_OFFSET_X_DP = 0
+const val QUICK_CHIPS_OFFSET_X_STEP_DP = 4
+
+/** The row must keep at least this much on screen, so the shift can never push it away. */
+const val MIN_QUICK_CHIPS_VISIBLE_WIDTH_DP = 96
+
+fun clampQuickChipsOffsetXDp(dp: Int): Int =
+    dp.coerceIn(MIN_QUICK_CHIPS_OFFSET_X_DP, MAX_QUICK_CHIPS_OFFSET_X_DP)
+
+/**
+ * Where the chips row actually lands: the stored shift, clamped to the range and then to the
+ * room the screen leaves ([screenWidthDp] minus [MIN_QUICK_CHIPS_VISIBLE_WIDTH_DP]), the same
+ * way [homeContentPadding] keeps the Home list on screen.
+ */
+fun quickChipsOffsetXDp(offsetDp: Int, screenWidthDp: Int): Int {
+    val shift = clampQuickChipsOffsetXDp(offsetDp)
+    val room = (screenWidthDp - MIN_QUICK_CHIPS_VISIBLE_WIDTH_DP).coerceAtLeast(0)
+    return shift.coerceIn(-room, room)
+}
+
+/**
  * Size of the date line under the clock, in sp. The range is strictly positive so no text
  * style ever gets a zero or negative font size.
  */

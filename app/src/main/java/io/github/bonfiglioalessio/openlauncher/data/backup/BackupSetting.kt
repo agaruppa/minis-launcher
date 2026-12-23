@@ -31,6 +31,9 @@ import io.github.bonfiglioalessio.openlauncher.util.MIN_DATE_TEXT_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_WEATHER_TEXT_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_WIDGET_SPACING_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_WIDGET_OFFSET_X_DP
+import io.github.bonfiglioalessio.openlauncher.util.MAX_QUICK_CHIPS_OFFSET_X_DP
+import io.github.bonfiglioalessio.openlauncher.util.MIN_QUICK_CHIPS_OFFSET_X_DP
+import io.github.bonfiglioalessio.openlauncher.util.QuickChipsPosition
 import io.github.bonfiglioalessio.openlauncher.util.MIN_FOLDER_CARD_SIDE_INSET_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_FOLDER_CARD_SIDE_INSET_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_HOME_OFFSET_X_DP
@@ -96,6 +99,10 @@ sealed class BackupSetting(val name: String) {
             Number(PrefsRepository.WIDGET_SPACING_TOP_DP, MIN_WIDGET_SPACING_DP..MAX_WIDGET_SPACING_DP),
             Number(PrefsRepository.WIDGET_SPACING_BOTTOM_DP, MIN_WIDGET_SPACING_DP..MAX_WIDGET_SPACING_DP),
             Number(PrefsRepository.WIDGET_OFFSET_X_DP, MIN_WIDGET_OFFSET_X_DP..MAX_WIDGET_OFFSET_X_DP),
+            Number(
+                PrefsRepository.QUICK_CHIPS_OFFSET_X_DP,
+                MIN_QUICK_CHIPS_OFFSET_X_DP..MAX_QUICK_CHIPS_OFFSET_X_DP,
+            ),
             Number(PrefsRepository.HOME_OFFSET_X_DP, MIN_HOME_OFFSET_X_DP..MAX_HOME_OFFSET_X_DP),
             Number(PrefsRepository.HOME_OFFSET_Y_DP, MIN_HOME_OFFSET_Y_DP..MAX_HOME_OFFSET_Y_DP),
             Number(PrefsRepository.HOME_ROW_SPACING_DP, MIN_HOME_ROW_SPACING_DP..MAX_HOME_ROW_SPACING_DP),
@@ -136,6 +143,9 @@ sealed class BackupSetting(val name: String) {
             },
             Choice(PrefsRepository.FOLDER_ICON_STYLE) { id ->
                 FolderIconStyle.entries.idOrNull(id) { it.id }
+            },
+            Choice(PrefsRepository.QUICK_CHIPS_POSITION) { id ->
+                QuickChipsPosition.entries.idOrNull(id) { it.id }
             },
             Choice(PrefsRepository.ICON_PACK_PACKAGE) { id ->
                 id.trim().takeIf { it == BUILTIN_OUTLINE_ICON_PACK || isPlausiblePackageName(it) }

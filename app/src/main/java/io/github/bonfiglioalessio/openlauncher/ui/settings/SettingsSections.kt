@@ -38,7 +38,11 @@ import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_DATE_TEXT_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_WEATHER_TEXT_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_WIDGET_SPACING_DP
+import io.github.bonfiglioalessio.openlauncher.util.MAX_QUICK_CHIPS_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_WIDGET_OFFSET_X_DP
+import io.github.bonfiglioalessio.openlauncher.util.MIN_QUICK_CHIPS_OFFSET_X_DP
+import io.github.bonfiglioalessio.openlauncher.util.QUICK_CHIPS_OFFSET_X_STEP_DP
+import io.github.bonfiglioalessio.openlauncher.util.QuickChipsPosition
 import io.github.bonfiglioalessio.openlauncher.util.FOLDER_CARD_SIDE_INSET_STEP_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_FOLDER_CARD_SIDE_INSET_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_OFFSET_X_DP
@@ -343,6 +347,8 @@ internal fun WidgetsSettingsContent(
     onWidgetSpacingTopChangeFinished: (Int) -> Unit = {},
     onWidgetSpacingBottomChangeFinished: (Int) -> Unit = {},
     onWidgetOffsetXChangeFinished: (Int) -> Unit = {},
+    onOpenQuickChipsPositionDialog: () -> Unit = {},
+    onQuickChipsOffsetXChangeFinished: (Int) -> Unit = {},
 ) {
     var widgetTopSlider by remember(homePrefs.widgetSpacingTopDp) {
         mutableFloatStateOf(homePrefs.widgetSpacingTopDp.toFloat())
@@ -352,6 +358,9 @@ internal fun WidgetsSettingsContent(
     }
     var widgetOffsetXSlider by remember(homePrefs.widgetOffsetXDp) {
         mutableFloatStateOf(homePrefs.widgetOffsetXDp.toFloat())
+    }
+    var chipsOffsetXSlider by remember(homePrefs.quickChipsOffsetXDp) {
+        mutableFloatStateOf(homePrefs.quickChipsOffsetXDp.toFloat())
     }
 
     SettingsToggle(
@@ -459,6 +468,34 @@ internal fun WidgetsSettingsContent(
         },
         onClick = onOpenEditQuickChips,
     )
+    val chipsPosition = QuickChipsPosition.fromId(homePrefs.quickChipsPosition)
+    SettingsAction(
+        title = stringResource(R.string.settings_quick_chips_position),
+        subtitle = quickChipsPositionLabel(chipsPosition),
+        onClick = onOpenQuickChipsPositionDialog,
+    )
+    DpValueSlider(
+        title = stringResource(R.string.settings_quick_chips_offset_x),
+        subtitle = stringResource(R.string.settings_quick_chips_offset_x_desc),
+        value = chipsOffsetXSlider,
+        onValueChange = { chipsOffsetXSlider = it },
+        onValueChangeFinished = {
+            onQuickChipsOffsetXChangeFinished(chipsOffsetXSlider.roundToInt())
+        },
+        minDp = MIN_QUICK_CHIPS_OFFSET_X_DP,
+        maxDp = MAX_QUICK_CHIPS_OFFSET_X_DP,
+        stepDp = QUICK_CHIPS_OFFSET_X_STEP_DP,
+    )
+    if (chipsOffsetXSlider.roundToInt() != 0) {
+        SettingsAction(
+            title = stringResource(R.string.settings_quick_chips_offset_reset),
+            subtitle = stringResource(R.string.settings_quick_chips_offset_reset_desc),
+            onClick = {
+                chipsOffsetXSlider = 0f
+                onQuickChipsOffsetXChangeFinished(0)
+            },
+        )
+    }
     SettingsToggle(
         title = stringResource(R.string.settings_media_widget),
         subtitle = stringResource(R.string.settings_media_widget_desc),

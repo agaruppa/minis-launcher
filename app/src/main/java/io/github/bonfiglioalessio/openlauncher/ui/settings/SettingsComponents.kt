@@ -38,6 +38,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.FolderIconStyle
+import io.github.bonfiglioalessio.openlauncher.util.QuickChipsPosition
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import kotlin.math.roundToInt
 
@@ -469,6 +470,22 @@ internal fun favoritesDisplayModeDesc(mode: FavoritesDisplayMode): String = when
     FavoritesDisplayMode.DEFAULT -> stringResource(R.string.favorites_display_default_desc)
     FavoritesDisplayMode.ICONS_ONLY -> stringResource(R.string.favorites_display_icons_only_desc)
     FavoritesDisplayMode.NAMES_ONLY -> stringResource(R.string.favorites_display_names_only_desc)
+}
+
+@Composable
+internal fun quickChipsPositionLabel(position: QuickChipsPosition): String = when (position) {
+    QuickChipsPosition.BOTTOM -> stringResource(R.string.settings_quick_chips_position_bottom)
+    QuickChipsPosition.UNDER_WEATHER -> stringResource(R.string.settings_quick_chips_position_under_weather)
+    QuickChipsPosition.UNDER_WIDGET -> stringResource(R.string.settings_quick_chips_position_under_widget)
+}
+
+@Composable
+internal fun quickChipsPositionDesc(position: QuickChipsPosition): String = when (position) {
+    QuickChipsPosition.BOTTOM -> stringResource(R.string.settings_quick_chips_position_bottom_desc)
+    QuickChipsPosition.UNDER_WEATHER ->
+        stringResource(R.string.settings_quick_chips_position_under_weather_desc)
+    QuickChipsPosition.UNDER_WIDGET ->
+        stringResource(R.string.settings_quick_chips_position_under_widget_desc)
 }
 
 @Composable

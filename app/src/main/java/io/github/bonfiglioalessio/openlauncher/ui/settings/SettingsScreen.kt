@@ -66,6 +66,7 @@ import io.github.bonfiglioalessio.openlauncher.data.backup.LauncherBackup
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
+import io.github.bonfiglioalessio.openlauncher.util.QuickChipsPosition
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.service.MediaNotificationListener
@@ -152,6 +153,7 @@ fun SettingsScreen(
     var showThemeDialog by remember { mutableStateOf(false) }
     var showFavoritesDisplayModeDialog by remember { mutableStateOf(false) }
     var showFolderIconStyleDialog by remember { mutableStateOf(false) }
+    var showQuickChipsPositionDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
     var editingSwipeDirection by remember { mutableStateOf<HorizontalSwipeDirection?>(null) }
@@ -657,6 +659,10 @@ fun SettingsScreen(
                             onWidgetOffsetXChangeFinished = { dp ->
                                 scope.launch { prefsRepository.setWidgetOffsetXDp(dp) }
                             },
+                            onOpenQuickChipsPositionDialog = { showQuickChipsPositionDialog = true },
+                            onQuickChipsOffsetXChangeFinished = { dp ->
+                                scope.launch { prefsRepository.setQuickChipsOffsetXDp(dp) }
+                            },
                         )
 
                         SettingsCategory.ICONS -> IconsSettingsContent(
@@ -1030,6 +1036,17 @@ fun SettingsScreen(
                 showFolderIconStyleDialog = false
             },
             onDismiss = { showFolderIconStyleDialog = false },
+        )
+    }
+
+    if (showQuickChipsPositionDialog) {
+        QuickChipsPositionPickerSheet(
+            selectedPosition = QuickChipsPosition.fromId(homePrefs.quickChipsPosition),
+            onSelect = { position ->
+                scope.launch { prefsRepository.setQuickChipsPosition(position) }
+                showQuickChipsPositionDialog = false
+            },
+            onDismiss = { showQuickChipsPositionDialog = false },
         )
     }
 
