@@ -187,7 +187,16 @@ internal fun HomeSettingsContent(
     onOpenNotifAccess: () -> Unit,
     onShowNotificationPreviewsChange: (Boolean) -> Unit,
     onOpenInlineNotificationsDialog: () -> Unit,
+    onOrganizeIntoFolders: () -> Unit = {},
+    organizeSubtitle: String? = null,
 ) {
+    SectionHeader(stringResource(R.string.settings_section_folders))
+    SettingsAction(
+        title = stringResource(R.string.settings_organize_folders),
+        subtitle = organizeSubtitle ?: stringResource(R.string.settings_organize_folders_desc),
+        onClick = onOrganizeIntoFolders,
+    )
+    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
     SectionHeader(stringResource(R.string.settings_section_favorites))
     SettingsAction(
         title = stringResource(R.string.settings_manage_favorites),

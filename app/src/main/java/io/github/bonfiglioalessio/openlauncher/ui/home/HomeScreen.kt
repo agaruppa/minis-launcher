@@ -532,6 +532,9 @@ fun HomeScreen(
     LaunchedEffect(uiMode) {
         homeSwipeController.reset()
     }
+    LaunchedEffect(Unit) {
+        viewModel.autoOrganizeOnFirstRun()
+    }
     val homeNestedScroll = remember(homeSwipeController, homeListState, homeOverscroll) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -576,7 +579,11 @@ fun HomeScreen(
                     )
                     if (direction != null) {
                         when (direction) {
-                            SwipeDirection.UP -> viewModel.openSearch()
+                            // Swipe up opens the system Recents; search stays reachable from the
+                            // search chip/button. Without the accessibility service, fall back to search.
+                            SwipeDirection.UP -> if (!ScreenLockAccessibilityService.openRecents()) {
+                                viewModel.openSearch()
+                            }
                             SwipeDirection.DOWN -> context.expandNotificationDrawer()
                         }
                         homeOverscroll?.applyToFling(Velocity(0f, available.y)) { Velocity.Zero }
@@ -669,8 +676,11 @@ fun HomeScreen(
                                 triggered = true
                                 change.consume()
                                 if (absY >= absX) {
-                                    if (totalDy > 0f) context.expandNotificationDrawer()
-                                    else viewModel.openSearch()
+                                    if (totalDy > 0f) {
+                                        context.expandNotificationDrawer()
+                                    } else if (!ScreenLockAccessibilityService.openRecents()) {
+                                        viewModel.openSearch()
+                                    }
                                 } else {
                                     val direction = if (totalDx > 0f) {
                                         HorizontalSwipeDirection.RIGHT

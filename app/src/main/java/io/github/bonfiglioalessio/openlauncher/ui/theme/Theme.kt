@@ -13,25 +13,31 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.isSpecified
 
 private val LightColorScheme = lightColorScheme(
-    primary = Color(0xFF1C1C1E),
+    primary = AccentBlueDark,
     onPrimary = Color.White,
+    secondary = AccentBlueDark,
+    onSecondary = Color.White,
     background = LightBackground,
     onBackground = LightOnBackground,
     surface = LightSurface,
     onSurface = LightOnSurface,
     surfaceVariant = LightSurfaceVariant,
     onSurfaceVariant = LightOnSurfaceVariant,
+    outlineVariant = DividerLight,
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Color.White,
-    onPrimary = Color(0xFF121214),
+    primary = AccentBlue,
+    onPrimary = Color(0xFF0F1114),
+    secondary = AccentBlue,
+    onSecondary = Color(0xFF0F1114),
     background = DarkBackground,
     onBackground = DarkOnBackground,
     surface = DarkSurface,
     onSurface = DarkOnSurface,
     surfaceVariant = DarkSurfaceVariant,
     onSurfaceVariant = DarkOnSurfaceVariant,
+    outlineVariant = DividerDark,
 )
 
 @Composable

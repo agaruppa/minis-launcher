@@ -140,6 +140,9 @@ fun SettingsScreen(
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
     var editingSwipeDirection by remember { mutableStateOf<HorizontalSwipeDirection?>(null) }
+    var organizeSubtitle by remember { mutableStateOf<String?>(null) }
+    val failedLabel = stringResource(R.string.settings_organize_folders_failed)
+    val doneLabel = stringResource(R.string.settings_organize_folders_done)
 
     var isNotifAccessEnabled by remember {
         mutableStateOf(MediaNotificationListener.isEnabled(context))
@@ -522,6 +525,17 @@ fun SettingsScreen(
                             onOpenInlineNotificationsDialog = {
                                 showInlineNotificationsDialog = true
                             },
+                            onOrganizeIntoFolders = {
+                                scope.launch {
+                                    val result = viewModel.organizeAppsIntoFolders()
+                                    organizeSubtitle = if (result == null) {
+                                        failedLabel
+                                    } else {
+                                        doneLabel.format(result.foldersCreated + result.foldersReused, result.appsAdded)
+                                    }
+                                }
+                            },
+                            organizeSubtitle = organizeSubtitle,
                         )
 
                         SettingsCategory.NAVIGATION_AND_SEARCH -> NavigationAndSearchSettingsContent(

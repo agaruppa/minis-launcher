@@ -9,6 +9,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarEvent
+import io.github.bonfiglioalessio.openlauncher.data.category.AppFolderOrganizer
 import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarRepository
 import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
 import io.github.bonfiglioalessio.openlauncher.data.db.FolderDao
@@ -72,8 +73,11 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+
+private const val AUTO_ORGANIZE_WAIT_MS = 15_000L
 
 sealed interface HomeUiMode {
     data object Home : HomeUiMode
@@ -130,6 +134,7 @@ class HomeViewModel internal constructor(
     private val folderDao: FolderDao? = null,
     private val shortcutRepository: HomeShortcutRepository? = null,
     private val contactsRepository: ContactsRepository? = null,
+    private val folderOrganizer: AppFolderOrganizer? = null,
 ) : ViewModel() {
 
     @Inject
@@ -146,6 +151,7 @@ class HomeViewModel internal constructor(
         folderDao: FolderDao,
         shortcutRepository: HomeShortcutRepository,
         contactsRepository: ContactsRepository,
+        folderOrganizer: AppFolderOrganizer,
     ) : this(
         appRepository = appRepository,
         favoriteDao = favoriteDao,
@@ -161,6 +167,7 @@ class HomeViewModel internal constructor(
         folderDao = folderDao,
         shortcutRepository = shortcutRepository,
         contactsRepository = contactsRepository,
+        folderOrganizer = folderOrganizer,
     )
 
     private val _uiMode = MutableStateFlow<HomeUiMode>(HomeUiMode.Home)
@@ -495,6 +502,28 @@ class HomeViewModel internal constructor(
     /** Opens a contact found in Search; false when no app can show it. */
     fun openSearchContact(contact: SearchContact): Boolean =
         contactsRepository?.open(contact) ?: false
+
+    private var autoOrganizeStarted = false
+
+    /**
+     * One-shot folder organisation after the update that introduced category folders:
+     * runs once, guarded by the `auto_organize_v1_done` flag, and never again.
+     */
+    fun autoOrganizeOnFirstRun() {
+        if (autoOrganizeStarted) return
+        autoOrganizeStarted = true
+        val organizer = folderOrganizer ?: return
+        viewModelScope.launch(ioDispatcher) {
+            if (runCatching { prefsRepository.isAutoOrganizeV1Done() }.getOrDefault(true)) return@launch
+            val apps = withTimeoutOrNull(AUTO_ORGANIZE_WAIT_MS) {
+                appRepository.appList.first { it.isNotEmpty() }
+            } ?: return@launch
+            val ok = runCatching { organizer.organize(apps) }.isSuccess
+            if (ok) {
+                runCatching { prefsRepository.setAutoOrganizeV1Done(true) }
+            }
+        }
+    }
 
     init {
         viewModelScope.launch(ioDispatcher) {

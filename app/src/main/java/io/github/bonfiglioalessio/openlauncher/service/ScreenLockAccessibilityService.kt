@@ -74,6 +74,10 @@ class ScreenLockAccessibilityService : AccessibilityService() {
             return service.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
         }
 
+        /** Opens the system Recents (task switcher); false when the service is not connected. */
+        fun openRecents(): Boolean =
+            activeInstance?.performGlobalAction(GLOBAL_ACTION_RECENTS) ?: false
+
         fun openSettings(context: Context) {
             runCatching {
                 context.startActivity(

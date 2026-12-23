@@ -30,10 +30,10 @@ data class SheetColors(
 
 val DarkSheetColors = SheetColors(
     isLight = false,
-    container = Color(0xF7161618),
-    surface = Color(0xFF1E1E22),
-    ink = Color.White,
-    onInk = Color(0xFF141416),
+    container = Color(0xF717191D),
+    surface = Color(0xFF1F2227),
+    ink = Color(0xFFF1F3F6),
+    onInk = Color(0xFF0F1114),
     well = Color.Black.copy(alpha = 0.25f),
     danger = Color(0xFFFF7A7A),
 )
@@ -41,9 +41,9 @@ val DarkSheetColors = SheetColors(
 val LightSheetColors = SheetColors(
     isLight = true,
     // Opaque: on light surfaces a translucent sheet lets the text underneath show through.
-    container = Color(0xFFF3F3F5),
+    container = Color(0xFFF2F3F6),
     surface = Color(0xFFFFFFFF),
-    ink = Color(0xFF161618),
+    ink = Color(0xFF15171A),
     onInk = Color.White,
     well = Color.Black.copy(alpha = 0.06f),
     danger = Color(0xFFC62828),

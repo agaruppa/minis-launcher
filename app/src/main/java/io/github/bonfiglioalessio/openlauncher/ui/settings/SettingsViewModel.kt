@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.bonfiglioalessio.openlauncher.data.backup.LauncherBackupRepository
+import io.github.bonfiglioalessio.openlauncher.data.category.AppFolderOrganizer
+import io.github.bonfiglioalessio.openlauncher.data.category.OrganizeResult
 import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
 import io.github.bonfiglioalessio.openlauncher.data.db.FolderDao
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
@@ -45,6 +47,7 @@ class SettingsViewModel internal constructor(
     val widgetHostManager: HomeWidgetHostManager,
     val backupRepository: LauncherBackupRepository,
     private val ioDispatcher: CoroutineDispatcher,
+    private val folderOrganizer: AppFolderOrganizer? = null,
 ) : ViewModel() {
 
     @Inject
@@ -56,6 +59,7 @@ class SettingsViewModel internal constructor(
         appRepository: AppRepository,
         widgetHostManager: HomeWidgetHostManager,
         backupRepository: LauncherBackupRepository,
+        folderOrganizer: AppFolderOrganizer,
     ) : this(
         prefsRepository = prefsRepository,
         favoriteDao = favoriteDao,
@@ -65,6 +69,7 @@ class SettingsViewModel internal constructor(
         widgetHostManager = widgetHostManager,
         backupRepository = backupRepository,
         ioDispatcher = Dispatchers.IO,
+        folderOrganizer = folderOrganizer,
     )
 
     val homePrefs: StateFlow<HomePrefs> = prefsRepository.homePrefs
@@ -152,6 +157,18 @@ class SettingsViewModel internal constructor(
         viewModelScope.launch(ioDispatcher) {
             prefsRepository.removeHomeWidget(appWidgetId)
         }
+    }
+
+    /**
+     * Sorts every installed app into the folder of its category (Settings → Home → Folders).
+     * Safe to run repeatedly: existing folders are reused and apps are never duplicated.
+     */
+    suspend fun organizeAppsIntoFolders(): OrganizeResult? = withContext(ioDispatcher) {
+        val organizer = folderOrganizer ?: return@withContext null
+        if (appRepository.appList.value.isEmpty()) {
+            runCatching { appRepository.refreshApps() }
+        }
+        runCatching { organizer.organize(appRepository.appList.value) }.getOrNull()
     }
 
     suspend fun refreshAppsAndClearIconCache(): Int = withContext(ioDispatcher) {

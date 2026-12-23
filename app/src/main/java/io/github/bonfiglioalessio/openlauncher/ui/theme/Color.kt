@@ -60,18 +60,25 @@ val LocalHomeDarkText = staticCompositionLocalOf { false }
 /** 24-hour times on Home surfaces, from Settings → Clock format; null outside Home (follow the phone). */
 val LocalUse24hClock = staticCompositionLocalOf<Boolean?> { null }
 
-// Light theme
-val LightBackground = Color(0xFFFAFAFC)
-val LightOnBackground = Color(0xFF161618)
-val LightSurface = Color(0xFFFFFFFF)
-val LightOnSurface = Color(0xFF161618)
-val LightSurfaceVariant = Color(0xFFEAEAEF)
-val LightOnSurfaceVariant = Color(0xFF4C4C52)
+// Single accent colour (Niagara-style calm blue, used for highlights and active controls)
+val AccentBlue = Color(0xFF7FB3E8)
+val AccentBlueDark = Color(0xFF3D7FB8)
 
-// Dark theme
-val DarkBackground = Color(0xFF121214)
-val DarkOnBackground = Color(0xFFF2F2F7)
-val DarkSurface = Color(0xFF1C1C1E)
-val DarkOnSurface = Color(0xFFF2F2F7)
-val DarkSurfaceVariant = Color(0xFF2C2C2E)
-val DarkOnSurfaceVariant = Color(0xFFAEAEB2)
+// Light theme
+val LightBackground = Color(0xFFF6F7F9)
+val LightOnBackground = Color(0xFF15171A)
+val LightSurface = Color(0xFFFFFFFF)
+val LightOnSurface = Color(0xFF15171A)
+val LightSurfaceVariant = Color(0xFFE8EAEE)
+val LightOnSurfaceVariant = Color(0xFF565C66)
+
+// Dark theme — deep graphite, never pure black (Niagara-like)
+val DarkBackground = Color(0xFF17191D)
+val DarkOnBackground = Color(0xFFF1F3F6)
+val DarkSurface = Color(0xFF1F2227)
+val DarkOnSurface = Color(0xFFF1F3F6)
+val DarkSurfaceVariant = Color(0xFF2A2E35)
+val DarkOnSurfaceVariant = Color(0xFFA8B0BC)
+/** Hairline dividers between list rows. */
+val DividerDark = Color(0x14FFFFFF)
+val DividerLight = Color(0x1415171A)

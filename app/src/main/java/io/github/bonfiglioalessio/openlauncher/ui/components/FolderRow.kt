@@ -60,7 +60,7 @@ fun FolderPreviewIcon(
     apps: List<AppInfo>,
     boxSize: Dp = 38.dp,
     iconSize: Dp = 14.dp,
-    cornerRadius: Dp = 10.dp,
+    cornerRadius: Dp = 14.dp,
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(cornerRadius)
@@ -228,7 +228,7 @@ fun FolderRow(
                     apps = folder.apps,
                     boxSize = 38.dp,
                     iconSize = 14.dp,
-                    cornerRadius = 10.dp,
+                    cornerRadius = 14.dp,
                 )
                 if (badgeLabel != null) {
                     NotificationCountBadge(
