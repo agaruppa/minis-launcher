@@ -170,6 +170,8 @@ class PrefsRepository internal constructor(
         val WIDGET_CORNER_RADIUS_DP = intPreferencesKey("widget_corner_radius_dp")
         /** Set once the one-shot "sort apps into category folders" pass has run. */
         val AUTO_ORGANIZE_V1_DONE = booleanPreferencesKey("auto_organize_v1_done")
+        /** Set once the post-update re-organisation pass (English folder names) has run. */
+        val AUTO_ORGANIZE_V2_DONE = booleanPreferencesKey("auto_organize_v2_done")
     }
 
     /** True after the first launch that ran the automatic folder organisation. */
@@ -178,6 +180,14 @@ class PrefsRepository internal constructor(
 
     suspend fun setAutoOrganizeV1Done(done: Boolean = true) {
         dataStore.edit { it[AUTO_ORGANIZE_V1_DONE] = done }
+    }
+
+    /** True after the update pass that renamed legacy (Russian) category folders to English. */
+    suspend fun isAutoOrganizeV2Done(): Boolean =
+        dataStore.data.first()[AUTO_ORGANIZE_V2_DONE] ?: false
+
+    suspend fun setAutoOrganizeV2Done(done: Boolean = true) {
+        dataStore.edit { it[AUTO_ORGANIZE_V2_DONE] = done }
     }
 
     /** Apps hidden from the drawer (A–Z, Work, recent installs); search shows them only on an exact full-name match. */

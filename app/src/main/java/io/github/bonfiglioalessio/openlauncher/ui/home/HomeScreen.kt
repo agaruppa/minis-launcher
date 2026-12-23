@@ -952,7 +952,7 @@ fun HomeScreen(
                                         HomeEntryTile(
                                             entry = entry,
                                             notificationCount = notifCount,
-                                            showIcon = homePrefs.showFavoriteIcons,
+                                            showIcon = true,
                                             showLabel = homePrefs.showFavoriteLabels,
                                             onClick = { launchApp(resolved, false) },
                                             onLongClick = {
@@ -970,7 +970,7 @@ fun HomeScreen(
                                             previews = notificationPreviews,
                                             showPreviews = homePrefs.showNotificationPreviews,
                                         ),
-                                        showIcon = homePrefs.showFavoriteIcons,
+                                        showIcon = true,
                                         showLabel = homePrefs.showFavoriteLabels,
                                         onClick = { modals.openFolderId = entry.id },
                                         onLongClick = { modals.editingFolderId = entry.id },
@@ -981,7 +981,7 @@ fun HomeScreen(
                                         val unavailableText = stringResource(R.string.shortcut_unavailable)
                                         HomeEntryTile(
                                             entry = entry,
-                                            showIcon = homePrefs.showFavoriteIcons,
+                                            showIcon = true,
                                             showLabel = homePrefs.showFavoriteLabels,
                                             onClick = {
                                                 if (!viewModel.launchHomeShortcut(entry)) {

@@ -507,20 +507,22 @@ class HomeViewModel internal constructor(
 
     /**
      * One-shot folder organisation after the update that introduced category folders:
-     * runs once, guarded by the `auto_organize_v1_done` flag, and never again.
+     * runs once, guarded by the `auto_organize_v2_done` flag, and never again.
+     * v2 is required so devices that already ran the v1 pass still get the legacy
+     * (Russian) folders renamed to the current English category names.
      */
     fun autoOrganizeOnFirstRun() {
         if (autoOrganizeStarted) return
         autoOrganizeStarted = true
         val organizer = folderOrganizer ?: return
         viewModelScope.launch(ioDispatcher) {
-            if (runCatching { prefsRepository.isAutoOrganizeV1Done() }.getOrDefault(true)) return@launch
+            if (runCatching { prefsRepository.isAutoOrganizeV2Done() }.getOrDefault(true)) return@launch
             val apps = withTimeoutOrNull(AUTO_ORGANIZE_WAIT_MS) {
                 appRepository.appList.first { it.isNotEmpty() }
             } ?: return@launch
             val ok = runCatching { organizer.organize(apps) }.isSuccess
             if (ok) {
-                runCatching { prefsRepository.setAutoOrganizeV1Done(true) }
+                runCatching { prefsRepository.setAutoOrganizeV2Done(true) }
             }
         }
     }
