@@ -210,7 +210,9 @@ internal fun AppearanceSettingsContent(
         onValueChangeFinished = { onHomeOffsetXChangeFinished(homeOffsetXSlider.roundToInt()) },
         minSp = MIN_HOME_OFFSET_X_DP,
         maxSp = MAX_HOME_OFFSET_X_DP,
-        maxPreviewSp = 20,
+        // dp, not sp: the label keeps the body size and only the unit changes.
+        maxPreviewSp = 17,
+        valueLabelRes = R.string.settings_offset_dp_value,
     )
     TextSizeSpSlider(
         title = stringResource(R.string.settings_home_offset_y),
@@ -220,7 +222,8 @@ internal fun AppearanceSettingsContent(
         onValueChangeFinished = { onHomeOffsetYChangeFinished(homeOffsetYSlider.roundToInt()) },
         minSp = MIN_HOME_OFFSET_Y_DP,
         maxSp = MAX_HOME_OFFSET_Y_DP,
-        maxPreviewSp = 20,
+        maxPreviewSp = 17,
+        valueLabelRes = R.string.settings_offset_dp_value,
     )
     if (offsetX != 0 || offsetY != 0) {
         SettingsAction(

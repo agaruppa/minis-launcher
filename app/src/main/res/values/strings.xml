@@ -162,6 +162,7 @@
     <string name="settings_home_text_size">Home text</string>
     <string name="settings_drawer_text_size">Drawer text</string>
     <string name="settings_text_size_sp_value">%1$d sp</string>
+    <string name="settings_offset_dp_value">%1$d dp</string>
     <string name="settings_wallpaper_dim">Dim wallpaper</string>
     <string name="settings_off">Off</string>
     <string name="settings_wallpaper_dim_desc">Adds a dark scrim over the wallpaper to improve legibility</string>

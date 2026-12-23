@@ -1,6 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher.ui.settings
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -312,6 +313,8 @@ internal fun TextSizeSpSlider(
     /** The value label previews the size, capped so a 120 sp clock does not blow up the row. */
     maxPreviewSp: Int = MAX_AREA_TEXT_SP,
     subtitle: String? = null,
+    /** Unit shown next to the value: sp for text sizes, dp for the Home shift. */
+    @StringRes valueLabelRes: Int = R.string.settings_text_size_sp_value,
 ) {
     val sp = value.roundToInt()
     val previewSp = sp.coerceAtMost(maxPreviewSp)
@@ -326,7 +329,7 @@ internal fun TextSizeSpSlider(
                 style = MaterialTheme.typography.bodyLarge,
             )
             Text(
-                text = stringResource(R.string.settings_text_size_sp_value, sp),
+                text = stringResource(valueLabelRes, sp),
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontSize = previewSp.sp,
                     lineHeight = (previewSp + 6).sp,
