@@ -150,6 +150,7 @@ import io.github.agaruppa.minislauncher.util.homeRowVerticalPaddingDp
 import io.github.agaruppa.minislauncher.util.homeTextRowVerticalPaddingDp
 import io.github.agaruppa.minislauncher.util.homeTextRowMinHeightDp
 import io.github.agaruppa.minislauncher.util.widgetSpacingDp
+import io.github.agaruppa.minislauncher.util.widgetListGapDp
 import io.github.agaruppa.minislauncher.util.widgetBoxShrinkDp
 import io.github.agaruppa.minislauncher.util.widgetBoxOffsetXDp
 import io.github.agaruppa.minislauncher.util.openUrl
@@ -1119,9 +1120,12 @@ fun HomeScreen(
                                     onBoundsChanged = { carouselBoundsHolder.rect = it },
                                     dotsContentDescription = stringResource(R.string.edit_widgets_carousel_dots_cd),
                                 )
+                                // The list never starts flush against the widget box: a negative
+                                // spacing may close the box, but a row scrolled halfway up has to
+                                // be cut at a real distance from the widget text.
                                 Spacer(
                                     modifier = Modifier.height(
-                                        widgetSpacingDp(homePrefs.widgetSpacingBottomDp).dp
+                                        widgetListGapDp(homePrefs.widgetSpacingBottomDp).dp
                                     )
                                 )
                             }
@@ -1251,6 +1255,10 @@ fun HomeScreen(
                                     }
                                 } finally {
                                     homeSwipeController.onGestureCancel()
+                                    // A cancelled gesture (the pointer input restarted, the list
+                                    // left the screen) must not leave the list shifted: the rows
+                                    // would hang half cut under the header until the next touch.
+                                    homeRubberBand.release()
                                 }
                             }
                             .nestedScroll(homeNestedScroll),

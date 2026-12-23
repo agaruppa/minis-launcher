@@ -187,6 +187,20 @@ fun widgetBoxShrinkDp(topExtraDp: Int, bottomExtraDp: Int): Int =
     minOf(clampWidgetSpacingDp(topExtraDp), 0) + minOf(clampWidgetSpacingDp(bottomExtraDp), 0)
 
 /**
+ * Floor of the gap between the widget box and the Home list, in dp.
+ *
+ * A negative widget spacing is meant to tighten the widget box, but the list must never start
+ * flush against it: with a zero gap a half scrolled row was cut right under the widget text and
+ * looked like it crept under the widget. The list keeps this much air whatever the setting is;
+ * the default 14 dp gap is bigger, so nothing changes for the default look.
+ */
+const val WIDGET_LIST_MIN_GAP_DP = 12
+
+/** Gap between the widget box and the list: the owner's spacing, but never below the floor. */
+fun widgetListGapDp(extraDp: Int): Int =
+    maxOf(widgetSpacingDp(extraDp), WIDGET_LIST_MIN_GAP_DP)
+
+/**
  * Horizontal shift of the Home widget box, in dp (left is negative). The Home list pads its
  * rows by 24 dp and every row adds its own inset, while the widget box starts at that list
  * padding and the widget brings its own inner padding, so the widget text sits a few dp to the

@@ -26,6 +26,21 @@ class WidgetSpacingTest {
     }
 
     @Test
+    fun `the list keeps a floor gap under the widget whatever the spacing is`() {
+        assertEquals(WIDGET_LIST_MIN_GAP_DP, WIDGET_LIST_MIN_GAP_DP)
+        // Default spacing keeps its built-in 14 dp gap, the floor never shortens it.
+        assertEquals(14, widgetListGapDp(0))
+        // A positive setting grows the gap as before.
+        assertEquals(134, widgetListGapDp(120))
+        // A negative setting closes the widget box, but the list keeps the floor.
+        assertEquals(WIDGET_LIST_MIN_GAP_DP, widgetListGapDp(-14))
+        assertEquals(WIDGET_LIST_MIN_GAP_DP, widgetListGapDp(-120))
+        assertEquals(WIDGET_LIST_MIN_GAP_DP, widgetListGapDp(-9999))
+        // The floor is smaller than the built-in gap, so the default look is untouched.
+        assertEquals(true, WIDGET_LIST_MIN_GAP_DP < BASE_WIDGET_SPACING_DP)
+    }
+
+    @Test
     fun `out of range values are clamped`() {
         assertEquals(MIN_WIDGET_SPACING_DP, clampWidgetSpacingDp(-9999))
         assertEquals(MAX_WIDGET_SPACING_DP, clampWidgetSpacingDp(9999))

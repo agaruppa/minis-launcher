@@ -71,8 +71,14 @@ class HomeRubberBandState(
      */
     fun release(initialVelocityPxPerSecond: Float = 0f) {
         val start = offsetPx
+        if (start == 0f) {
+            cancelReturn()
+            return
+        }
+        // Already on its way back and no new velocity to give: keep the running spring, so the
+        // safety call at the end of a gesture never restarts the bounce from the middle.
+        if (initialVelocityPxPerSecond == 0f && returnJob?.isActive == true) return
         cancelReturn()
-        if (start == 0f) return
         returnJob = scope.launch {
             animate(
                 initialValue = start,
