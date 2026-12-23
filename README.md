@@ -59,14 +59,15 @@ Play Store builds use the same signing certificate as GitHub Releases and F-Droi
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/home.png" width="180" alt="Home screen" /><br /><sub><b>Home</b></sub></td>
-    <td align="center"><img src="docs/screenshots/timeline.png" width="180" alt="Daily timeline & calendar view" /><br /><sub><b>Timeline</b></sub></td>
-    <td align="center"><img src="docs/screenshots/drawer.png" width="180" alt="A–Z drawer and alphabet rail" /><br /><sub><b>A–Z Drawer</b></sub></td>
+    <td align="center"><img src="docs/screenshots/home.png" width="240" alt="Home screen: clock, weather, hub chips and category list" /><br /><sub><b>Home</b></sub></td>
+    <td align="center"><img src="docs/screenshots/folder-card.png" width="240" alt="Folder card open over the home screen" /><br /><sub><b>Folder card</b></sub></td>
+    <td align="center"><img src="docs/screenshots/settings.png" width="240" alt="Settings" /><br /><sub><b>Settings</b></sub></td>
   </tr>
   <tr>
+    <td align="center"><img src="docs/screenshots/timeline.png" width="180" alt="Daily timeline & calendar view" /><br /><sub><b>Timeline</b></sub></td>
+    <td align="center"><img src="docs/screenshots/drawer.png" width="180" alt="A–Z drawer and alphabet rail" /><br /><sub><b>A–Z Drawer</b></sub></td>
     <td align="center"><img src="docs/screenshots/profiles.png" width="180" alt="Work and Private Space sections in the drawer" /><br /><sub><b>Work &amp; Private</b></sub></td>
     <td align="center"><img src="docs/screenshots/search.png" width="180" alt="Ranked fuzzy search" /><br /><sub><b>Fuzzy Search</b></sub></td>
-    <td align="center"><img src="docs/screenshots/settings.png" width="180" alt="Settings" /><br /><sub><b>Settings</b></sub></td>
   </tr>
 </table>
 
