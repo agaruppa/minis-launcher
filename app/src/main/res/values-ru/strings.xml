@@ -485,6 +485,11 @@
     <string name="settings_home_row_spacing_desc">Дополнительный вертикальный шаг между строками избранного на главном экране, в dp; 0 — обычный вид, отрицательные значения уплотняют список</string>
     <string name="settings_home_row_spacing_reset">Сбросить расстояние</string>
     <string name="settings_home_row_spacing_reset_desc">Вернуть обычное расстояние между строками</string>
+    <string name="settings_home_padding_start">Левый отступ</string>
+    <string name="settings_home_padding_end">Правый отступ</string>
+    <string name="settings_home_padding_desc">Боковой отступ списка на главном экране, в dp; 24 — обычный вид. Значения всегда ограничиваются, чтобы список не уходил за правый край экрана</string>
+    <string name="settings_home_padding_reset">Сбросить отступы</string>
+    <string name="settings_home_padding_reset_desc">Вернуть обычные 24 dp с обеих сторон</string>
     <string name="settings_subsection_widget_spacing">Отступы виджетов</string>
     <string name="settings_widget_spacing_top">Дополнительный отступ над виджетом</string>
     <string name="settings_widget_spacing_bottom">Дополнительный отступ под виджетом</string>

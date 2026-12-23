@@ -45,6 +45,11 @@ import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_OFFSET_Y_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_ROW_SPACING_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_HOME_ROW_SPACING_DP
 import io.github.bonfiglioalessio.openlauncher.util.HOME_ROW_SPACING_STEP_DP
+import io.github.bonfiglioalessio.openlauncher.util.HOME_CONTENT_PADDING_STEP_DP
+import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_CONTENT_PADDING_DP
+import io.github.bonfiglioalessio.openlauncher.util.MIN_HOME_CONTENT_PADDING_DP
+import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_HOME_CONTENT_PADDING_START_DP
+import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_HOME_CONTENT_PADDING_END_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_DATE_TEXT_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_WIDGET_SPACING_DP
@@ -107,6 +112,8 @@ internal fun AppearanceSettingsContent(
     onHomeOffsetXChangeFinished: (Int) -> Unit,
     onHomeOffsetYChangeFinished: (Int) -> Unit,
     onHomeRowSpacingChangeFinished: (Int) -> Unit = {},
+    onHomeContentPaddingStartChangeFinished: (Int) -> Unit = {},
+    onHomeContentPaddingEndChangeFinished: (Int) -> Unit = {},
     onWidgetSpacingTopChangeFinished: (Int) -> Unit = {},
     onWidgetSpacingBottomChangeFinished: (Int) -> Unit = {},
     onWidgetOffsetXChangeFinished: (Int) -> Unit = {},
@@ -140,6 +147,12 @@ internal fun AppearanceSettingsContent(
     }
     var homeRowSpacingSlider by remember(homePrefs.homeRowSpacingDp) {
         mutableFloatStateOf(homePrefs.homeRowSpacingDp.toFloat())
+    }
+    var homePaddingStartSlider by remember(homePrefs.homeContentPaddingStartDp) {
+        mutableFloatStateOf(homePrefs.homeContentPaddingStartDp.toFloat())
+    }
+    var homePaddingEndSlider by remember(homePrefs.homeContentPaddingEndDp) {
+        mutableFloatStateOf(homePrefs.homeContentPaddingEndDp.toFloat())
     }
     var homeTextSpSlider by remember(homePrefs.homeTextSizeSp) {
         mutableFloatStateOf(homePrefs.homeTextSizeSp.toFloat())
@@ -318,6 +331,46 @@ internal fun AppearanceSettingsContent(
             onClick = {
                 homeRowSpacingSlider = 0f
                 onHomeRowSpacingChangeFinished(0)
+            },
+        )
+    }
+    val paddingStart = homePaddingStartSlider.roundToInt()
+    val paddingEnd = homePaddingEndSlider.roundToInt()
+    DpValueSlider(
+        title = stringResource(R.string.settings_home_padding_start),
+        subtitle = stringResource(R.string.settings_home_padding_desc),
+        value = homePaddingStartSlider,
+        onValueChange = { homePaddingStartSlider = it },
+        onValueChangeFinished = {
+            onHomeContentPaddingStartChangeFinished(homePaddingStartSlider.roundToInt())
+        },
+        minDp = MIN_HOME_CONTENT_PADDING_DP,
+        maxDp = MAX_HOME_CONTENT_PADDING_DP,
+        stepDp = HOME_CONTENT_PADDING_STEP_DP,
+    )
+    DpValueSlider(
+        title = stringResource(R.string.settings_home_padding_end),
+        subtitle = stringResource(R.string.settings_home_padding_desc),
+        value = homePaddingEndSlider,
+        onValueChange = { homePaddingEndSlider = it },
+        onValueChangeFinished = {
+            onHomeContentPaddingEndChangeFinished(homePaddingEndSlider.roundToInt())
+        },
+        minDp = MIN_HOME_CONTENT_PADDING_DP,
+        maxDp = MAX_HOME_CONTENT_PADDING_DP,
+        stepDp = HOME_CONTENT_PADDING_STEP_DP,
+    )
+    if (paddingStart != DEFAULT_HOME_CONTENT_PADDING_START_DP ||
+        paddingEnd != DEFAULT_HOME_CONTENT_PADDING_END_DP
+    ) {
+        SettingsAction(
+            title = stringResource(R.string.settings_home_padding_reset),
+            subtitle = stringResource(R.string.settings_home_padding_reset_desc),
+            onClick = {
+                homePaddingStartSlider = DEFAULT_HOME_CONTENT_PADDING_START_DP.toFloat()
+                homePaddingEndSlider = DEFAULT_HOME_CONTENT_PADDING_END_DP.toFloat()
+                onHomeContentPaddingStartChangeFinished(DEFAULT_HOME_CONTENT_PADDING_START_DP)
+                onHomeContentPaddingEndChangeFinished(DEFAULT_HOME_CONTENT_PADDING_END_DP)
             },
         )
     }

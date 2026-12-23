@@ -469,6 +469,11 @@
     <string name="settings_home_row_spacing_desc">Extra vertical step between the favorite rows on Home, in dp; 0 keeps the default look, negative values tighten the list</string>
     <string name="settings_home_row_spacing_reset">Reset row spacing</string>
     <string name="settings_home_row_spacing_reset_desc">Back to the default distance between rows</string>
+    <string name="settings_home_padding_start">Left padding</string>
+    <string name="settings_home_padding_end">Right padding</string>
+    <string name="settings_home_padding_desc">Side inset of the Home list, in dp; 24 keeps the default look. The list is always clamped so it never slides off the right edge of the screen</string>
+    <string name="settings_home_padding_reset">Reset padding</string>
+    <string name="settings_home_padding_reset_desc">Back to the default 24 dp on both sides</string>
     <string name="settings_subsection_widget_spacing">Home widget spacing</string>
     <string name="settings_widget_spacing_top">Extra space above widget</string>
     <string name="settings_widget_spacing_bottom">Extra space below widget</string>

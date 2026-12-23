@@ -20,6 +20,8 @@ import io.github.bonfiglioalessio.openlauncher.util.MAX_WIDGET_SPACING_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_WIDGET_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_OFFSET_Y_DP
+import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_CONTENT_PADDING_DP
+import io.github.bonfiglioalessio.openlauncher.util.MIN_HOME_CONTENT_PADDING_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_ROW_SPACING_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_HOME_ROW_SPACING_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_SIZE_SP
@@ -90,6 +92,14 @@ sealed class BackupSetting(val name: String) {
             Number(PrefsRepository.HOME_OFFSET_X_DP, MIN_HOME_OFFSET_X_DP..MAX_HOME_OFFSET_X_DP),
             Number(PrefsRepository.HOME_OFFSET_Y_DP, MIN_HOME_OFFSET_Y_DP..MAX_HOME_OFFSET_Y_DP),
             Number(PrefsRepository.HOME_ROW_SPACING_DP, MIN_HOME_ROW_SPACING_DP..MAX_HOME_ROW_SPACING_DP),
+            Number(
+                PrefsRepository.HOME_CONTENT_PADDING_START_DP,
+                MIN_HOME_CONTENT_PADDING_DP..MAX_HOME_CONTENT_PADDING_DP,
+            ),
+            Number(
+                PrefsRepository.HOME_CONTENT_PADDING_END_DP,
+                MIN_HOME_CONTENT_PADDING_DP..MAX_HOME_CONTENT_PADDING_DP,
+            ),
             Number(
                 PrefsRepository.FOLDER_CARD_SIDE_INSET_DP,
                 MIN_FOLDER_CARD_SIDE_INSET_DP..MAX_FOLDER_CARD_SIDE_INSET_DP,

@@ -131,6 +131,8 @@ import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
 import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.buttonUrlLabel
+import io.github.bonfiglioalessio.openlauncher.util.HOME_ALPHABET_RAIL_PADDING_EXTRA_DP
+import io.github.bonfiglioalessio.openlauncher.util.homeContentPadding
 import io.github.bonfiglioalessio.openlauncher.util.homeRowVerticalPaddingDp
 import io.github.bonfiglioalessio.openlauncher.util.homeTextRowVerticalPaddingDp
 import io.github.bonfiglioalessio.openlauncher.util.homeTextRowMinHeightDp
@@ -783,9 +785,31 @@ fun HomeScreen(
             // Text-only rows (icons hidden) are floored at a minimum height instead of the padding,
             // so the same setting has to lower that floor too, otherwise the slider does nothing.
             val homeTextRowMinHeight = homeTextRowMinHeightDp(homePrefs.homeRowSpacingDp).dp
-            val startPad = if (homePrefs.showAlphabetOnHome && homePrefs.leftHandMode) 40.dp else 24.dp
-            val endPad = if (homePrefs.showAlphabetOnHome && !homePrefs.leftHandMode) 40.dp else 24.dp
             val containerHeightDp = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
+            // Settings > Appearance > Home layout: the side padding of the Home list, so the list
+            // can sit further right like Niagara without ever sliding off the right edge. The
+            // whole-content shift eats into the room the list has, and the alphabet rail keeps
+            // its 16 dp bump on the side it sits on.
+            val containerWidthDp = with(density) { LocalWindowInfo.current.containerSize.width.toDp() }
+            val listRoomDp = (containerWidthDp.value.roundToInt() - abs(homePrefs.homeOffsetXDp))
+                .coerceAtLeast(0)
+            val homePaddingDp = homeContentPadding(
+                startDp = homePrefs.homeContentPaddingStartDp,
+                endDp = homePrefs.homeContentPaddingEndDp,
+                screenWidthDp = listRoomDp,
+                extraStartDp = if (homePrefs.showAlphabetOnHome && homePrefs.leftHandMode) {
+                    HOME_ALPHABET_RAIL_PADDING_EXTRA_DP
+                } else {
+                    0
+                },
+                extraEndDp = if (homePrefs.showAlphabetOnHome && !homePrefs.leftHandMode) {
+                    HOME_ALPHABET_RAIL_PADDING_EXTRA_DP
+                } else {
+                    0
+                },
+            )
+            val startPad = homePaddingDp.startDp.dp
+            val endPad = homePaddingDp.endDp.dp
             val safeTopInsets = if (homePrefs.hideStatusBar) {
                 WindowInsets.displayCutout
             } else {

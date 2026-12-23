@@ -72,6 +72,59 @@ fun homeTextRowMinHeightDp(extraSpacingDp: Int): Float =
         .coerceAtLeast(MIN_HOME_TEXT_ROW_MIN_HEIGHT_DP)
 
 /**
+ * Side padding of the Home list, in dp: the left one lets the owner push the list to the right
+ * like Niagara does, the right one trims the other side. 24 dp is the built-in look on both
+ * sides, so the defaults change nothing. The stored values are clamped to the range, and
+ * [homeContentPadding] additionally limits the pair to the room the screen actually has, so the
+ * list can never slide off the right edge.
+ */
+const val MIN_HOME_CONTENT_PADDING_DP = 0
+const val MAX_HOME_CONTENT_PADDING_DP = 96
+const val DEFAULT_HOME_CONTENT_PADDING_START_DP = 24
+const val DEFAULT_HOME_CONTENT_PADDING_END_DP = 24
+const val HOME_CONTENT_PADDING_STEP_DP = 4
+
+/**
+ * The Home list keeps the alphabet rail readable: when the rail sits on Home it adds 16 dp to
+ * that side (24 -> 40), exactly as before the padding became configurable.
+ */
+const val HOME_ALPHABET_RAIL_PADDING_EXTRA_DP = 16
+
+/** Content narrower than this is unusable, so the paddings may never squeeze the list below it. */
+const val MIN_HOME_CONTENT_WIDTH_DP = 120
+
+fun clampHomeContentPaddingDp(dp: Int): Int =
+    dp.coerceIn(MIN_HOME_CONTENT_PADDING_DP, MAX_HOME_CONTENT_PADDING_DP)
+
+/** Resolved side padding of the Home list, in dp: both values are non-negative. */
+@Immutable
+data class HomeContentPadding(val startDp: Int, val endDp: Int)
+
+/**
+ * Where the Home list content actually starts and ends, in dp.
+ *
+ * [screenWidthDp] is the width available to the list (the window width minus the whole-content
+ * shift), [extraStartDp]/[extraEndDp] carry the alphabet rail bump. Both sides are clamped to
+ * the stored range first, then the pair is limited so that `start + end <= screenWidth - 120`
+ * and the right padding never goes below zero: the list cannot be pushed off the right edge
+ * whatever the owner sets.
+ */
+fun homeContentPadding(
+    startDp: Int,
+    endDp: Int,
+    screenWidthDp: Int,
+    extraStartDp: Int = 0,
+    extraEndDp: Int = 0,
+): HomeContentPadding {
+    val room = (screenWidthDp - MIN_HOME_CONTENT_WIDTH_DP).coerceAtLeast(0)
+    val start = (clampHomeContentPaddingDp(startDp) + extraStartDp.coerceAtLeast(0))
+        .coerceAtMost(room)
+    val end = (clampHomeContentPaddingDp(endDp) + extraEndDp.coerceAtLeast(0))
+        .coerceAtMost(room - start)
+    return HomeContentPadding(start, end.coerceAtLeast(0))
+}
+
+/**
  * Range of the Niagara Button shift, in dp, on top of the corner placement and the safe areas.
  * X moves the button sideways (left is negative), Y moves it up the screen (negative) — the
  * button starts in the bottom-right corner, so positive Y would push it off screen.

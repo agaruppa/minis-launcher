@@ -581,6 +581,12 @@ fun SettingsScreen(
                             onHomeRowSpacingChangeFinished = { dp ->
                                 scope.launch { prefsRepository.setHomeRowSpacingDp(dp) }
                             },
+                            onHomeContentPaddingStartChangeFinished = { dp ->
+                                scope.launch { prefsRepository.setHomeContentPaddingStartDp(dp) }
+                            },
+                            onHomeContentPaddingEndChangeFinished = { dp ->
+                                scope.launch { prefsRepository.setHomeContentPaddingEndDp(dp) }
+                            },
                             onWidgetSpacingTopChangeFinished = { dp ->
                                 scope.launch { prefsRepository.setWidgetSpacingTopDp(dp) }
                             },
