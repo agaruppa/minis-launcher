@@ -50,7 +50,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -215,6 +217,8 @@ fun HomeScreen(
     val homeOverscroll = rememberOverscrollEffect()
     var expandedFavoriteKeys by remember { mutableStateOf(emptySet<String>()) }
     var activeScrubSide by remember { mutableStateOf<RailSide?>(null) }
+    // Bumped on every return to Home so the icon prewarm below runs again in the background.
+    var prewarmTick by remember { mutableIntStateOf(0) }
 
     val isHomeUiMode = uiMode is HomeUiMode.Home
     LaunchedEffect(isHomeUiMode, homePrefs.alphabetOnBothSides) {
@@ -305,6 +309,10 @@ fun HomeScreen(
                 Lifecycle.Event.ON_RESUME -> {
                     nowMillis = System.currentTimeMillis()
                     viewModel.refreshCalendar()
+                    // The system trims the icon cache while Home is away: warm it again in the
+                    // background (the effect below runs on Dispatchers.IO and skips cached icons).
+                    AppIconCache.consumePrewarmRequest()
+                    prewarmTick++
                 }
                 Lifecycle.Event.ON_STOP -> {
                     NotificationPreviewStore.setHomeActive(false)
@@ -390,7 +398,7 @@ fun HomeScreen(
     }
 
     // Pre-warm Home app & top-4 folder preview icons immediately, then warm all drawer icons in one IO pass
-    LaunchedEffect(homeEntries, appIndex, activeIconPackKey) {
+    LaunchedEffect(homeEntries, appIndex, activeIconPackKey, prewarmTick) {
         if (homeEntries.isEmpty() && appIndex.flatRows.isEmpty()) return@LaunchedEffect
         val sizePx = with(density) { 32.dp.roundToPx() }
         val densityDpi = resources.displayMetrics.densityDpi
@@ -440,21 +448,29 @@ fun HomeScreen(
     }
 
     val transitionHost = LocalIconTransitionHost.current
-    val launchApp: (AppInfo, Boolean) -> Unit = { app, fromSearch ->
-        val preferHome = !fromSearch && uiMode is HomeUiMode.Home && modals.openFolderId == null
-        val transition = transitionHost?.buildTransitionFor(app, preferHome = preferHome)
-        val ok = AppLauncher.launch(
-            context = context,
-            packageName = app.packageName,
-            activityClassName = app.activityClassName,
-            userHandle = app.userHandle,
-            transition = transition,
-        )
-        if (ok) {
-            if (fromSearch) viewModel.recordSearchLaunch(app)
-            viewModel.returnHome()
-        } else {
-            context.showToast(resources.getString(R.string.app_not_found))
+    // One stable lambda for the whole screen: rows compare their click handlers by identity, so
+    // a fresh lambda on every recomposition made every ExpandableAppRow re-run instead of skip.
+    val latestLaunchUiMode = rememberUpdatedState(uiMode)
+    val latestLaunchTransitionHost = rememberUpdatedState(transitionHost)
+    val latestOpenFolderId = rememberUpdatedState(modals.openFolderId)
+    val launchApp: (AppInfo, Boolean) -> Unit = remember(context, viewModel, resources) {
+        { app, fromSearch ->
+            val preferHome = !fromSearch && latestLaunchUiMode.value is HomeUiMode.Home &&
+                latestOpenFolderId.value == null
+            val transition = latestLaunchTransitionHost.value?.buildTransitionFor(app, preferHome = preferHome)
+            val ok = AppLauncher.launch(
+                context = context,
+                packageName = app.packageName,
+                activityClassName = app.activityClassName,
+                userHandle = app.userHandle,
+                transition = transition,
+            )
+            if (ok) {
+                if (fromSearch) viewModel.recordSearchLaunch(app)
+                viewModel.returnHome()
+            } else {
+                context.showToast(resources.getString(R.string.app_not_found))
+            }
         }
     }
 
@@ -945,6 +961,8 @@ fun HomeScreen(
                         dateTextSizeSp = homePrefs.dateTextSizeSp,
                         weatherTextSizeSp = homePrefs.weatherTextSizeSp,
                         showWeather = homePrefs.weatherEnabled,
+                        // Shared ticker: the header no longer registers its own time receiver.
+                        nowMillis = nowMillis,
                     )
                 }
 
@@ -1079,41 +1097,70 @@ fun HomeScreen(
                     items(
                         items = homeEntries,
                         key = { it.stableKey },
+                        // Rows of the same kind share one reusable slot; without this the list
+                        // recreated the composition of every row when the entry types differed.
+                        contentType = { it::class },
                     ) { entry ->
+                        // Notification maps are read through derived state inside the row scope:
+                        // a new notification then recomposes only the row whose count changed
+                        // instead of the whole Home list.
+                        val previewsNow = rememberUpdatedState(notificationPreviews)
+                        val inlineNow = rememberUpdatedState(inlineNotifications)
+                        val showPreviewsNow = rememberUpdatedState(homePrefs.showNotificationPreviews)
                         when (entry) {
                             is HomeEntry.App -> {
                                 val resolved = entry.appInfo
-                                val notifCount = if (homePrefs.showNotificationPreviews) {
-                                    notificationPreviews[resolved.appKey]?.count ?: 0
-                                } else {
-                                    0
+                                val appKey = resolved.appKey
+                                val notifCount by remember(appKey) {
+                                    derivedStateOf {
+                                        if (showPreviewsNow.value) {
+                                            previewsNow.value[appKey]?.count ?: 0
+                                        } else {
+                                            0
+                                        }
+                                    }
+                                }
+                                val rowNotifications by remember(appKey) {
+                                    derivedStateOf { inlineNow.value[appKey].orEmpty() }
+                                }
+                                // Stable callbacks: the row keeps skipping on recomposition when
+                                // nothing it displays has changed.
+                                val onRowClick = remember(appKey, resolved) { { launchApp(resolved, false) } }
+                                val onRowLongClick = remember(appKey, resolved) {
+                                    {
+                                        modals.modalFolderContextId = null
+                                        modals.modalApp = resolved
+                                    }
+                                }
+                                val onRowSwipeAction = remember(appKey, resolved) {
+                                    {
+                                        modals.modalFolderContextId = null
+                                        modals.modalApp = resolved
+                                    }
+                                }
+                                val onRowExpandedChange = remember(appKey) {
+                                    { open: Boolean ->
+                                        expandedFavoriteKeys = if (open) {
+                                            expandedFavoriteKeys + appKey
+                                        } else {
+                                            expandedFavoriteKeys - appKey
+                                        }
+                                    }
                                 }
                                 ExpandableAppRow(
                                     app = resolved,
                                     badgeCount = notifCount,
-                                    notifications = inlineNotifications[resolved.appKey].orEmpty(),
+                                    notifications = rowNotifications,
                                     inlineEnabled = homePrefs.inlineNotificationsFavorites,
-                                    expanded = resolved.appKey in expandedFavoriteKeys,
-                                    onExpandedChange = { open ->
-                                        expandedFavoriteKeys = if (open) {
-                                            expandedFavoriteKeys + resolved.appKey
-                                        } else {
-                                            expandedFavoriteKeys - resolved.appKey
-                                        }
-                                    },
+                                    expanded = appKey in expandedFavoriteKeys,
+                                    onExpandedChange = onRowExpandedChange,
                                     actions = inlineNotificationActions,
                                     nowMillis = nowMillis,
                                     showIcon = homePrefs.showFavoriteIcons,
                                     showLabel = homePrefs.showFavoriteLabels,
-                                    onClick = { launchApp(resolved, false) },
-                                    onLongClick = {
-                                        modals.modalFolderContextId = null
-                                        modals.modalApp = resolved
-                                    },
-                                    onSwipeAction = {
-                                        modals.modalFolderContextId = null
-                                        modals.modalApp = resolved
-                                    },
+                                    onClick = onRowClick,
+                                    onLongClick = onRowLongClick,
+                                    onSwipeAction = onRowSwipeAction,
                                     swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
                                     rowVerticalPadding = homeRowPadding,
                                     rowMinHeight = homeTextRowMinHeight,
@@ -1121,24 +1168,36 @@ fun HomeScreen(
                             }
 
                             is HomeEntry.Folder -> {
-                                val folderNotifCount = aggregateFolderNotifications(
-                                    folderApps = entry.apps,
-                                    previews = notificationPreviews,
-                                    showPreviews = homePrefs.showNotificationPreviews,
-                                )
+                                val folderNotifCount by remember(entry.id, entry.apps) {
+                                    derivedStateOf {
+                                        aggregateFolderNotifications(
+                                            folderApps = entry.apps,
+                                            previews = previewsNow.value,
+                                            showPreviews = showPreviewsNow.value,
+                                        )
+                                    }
+                                }
                                 // Non-state holder: bounds are read only when the row is tapped,
                                 // so scrolling Home never triggers a recomposition per frame.
                                 val rowBounds = remember(entry.id) { object { var rect: Rect = Rect.Zero } }
+                                val onFolderBounds: (Rect) -> Unit = remember(entry.id) {
+                                    { rect -> rowBounds.rect = rect }
+                                }
+                                val onFolderClick = remember(entry.id) {
+                                    { modals.openFolderCard(entry.id, rowBounds.rect) }
+                                }
+                                val onFolderLongClick = remember(entry.id) { { modals.editingFolderId = entry.id } }
+                                val onFolderSwipeAction = remember(entry.id) { { modals.editingFolderId = entry.id } }
                                 FolderRow(
                                     folder = entry,
                                     notificationCount = folderNotifCount,
                                     showIcon = homePrefs.showFavoriteIcons,
                                     showLabel = homePrefs.showFavoriteLabels,
                                     iconStyle = homePrefs.resolvedFolderIconStyle,
-                                    onBounds = { rowBounds.rect = it },
-                                    onClick = { modals.openFolderCard(entry.id, rowBounds.rect) },
-                                    onLongClick = { modals.editingFolderId = entry.id },
-                                    onSwipeAction = { modals.editingFolderId = entry.id },
+                                    onBounds = onFolderBounds,
+                                    onClick = onFolderClick,
+                                    onLongClick = onFolderLongClick,
+                                    onSwipeAction = onFolderSwipeAction,
                                     swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
                                     rowVerticalPadding = homeRowPadding,
                                     rowMinHeight = homeTextRowMinHeight,
@@ -1148,19 +1207,24 @@ fun HomeScreen(
 
                             is HomeEntry.Shortcut -> {
                                 val unavailableText = stringResource(R.string.shortcut_unavailable)
-                                HomeShortcutRow(
-                                    entry = entry,
-                                    showIcon = homePrefs.showFavoriteIcons,
-                                    showLabel = homePrefs.showFavoriteLabels,
-                                    onClick = {
+                                val onShortcutClick = remember(entry, unavailableText) {
+                                    {
                                         if (!viewModel.launchHomeShortcut(entry)) {
                                             context.showToast(
                                                 entry.disabledMessage ?: unavailableText
                                             )
                                         }
-                                    },
-                                    onLongClick = { modals.modalShortcut = entry },
-                                    onSwipeAction = { modals.modalShortcut = entry },
+                                    }
+                                }
+                                val onShortcutLongClick = remember(entry) { { modals.modalShortcut = entry } }
+                                val onShortcutSwipeAction = remember(entry) { { modals.modalShortcut = entry } }
+                                HomeShortcutRow(
+                                    entry = entry,
+                                    showIcon = homePrefs.showFavoriteIcons,
+                                    showLabel = homePrefs.showFavoriteLabels,
+                                    onClick = onShortcutClick,
+                                    onLongClick = onShortcutLongClick,
+                                    onSwipeAction = onShortcutSwipeAction,
                                     swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
                                     rowVerticalPadding = homeRowPadding,
                                     rowMinHeight = homeTextRowMinHeight,

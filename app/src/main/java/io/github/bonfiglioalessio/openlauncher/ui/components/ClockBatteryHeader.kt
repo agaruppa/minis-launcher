@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -89,6 +90,12 @@ fun ClockBatteryHeader(
     weatherTextSizeSp: Int = DEFAULT_WEATHER_TEXT_SIZE_SP,
     /** Settings → Appearance → Weather: the line under the date. */
     showWeather: Boolean = true,
+    /**
+     * Current time from a shared ticker (Home already listens to ACTION_TIME_TICK). When set,
+     * this header registers no time receiver of its own, so one minute produces one recomposition
+     * instead of two independent broadcasts waking two composables.
+     */
+    nowMillis: Long? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -98,6 +105,7 @@ fun ClockBatteryHeader(
     var weather by remember { mutableStateOf<WeatherSnapshot?>(null) }
     var weatherRefreshTick by remember { mutableIntStateOf(0) }
 
+    val externalTime = rememberUpdatedState(nowMillis)
     DisposableEffect(context, lifecycleOwner) {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context?, intent: Intent?) {
@@ -113,16 +121,19 @@ fun ClockBatteryHeader(
                     Intent.ACTION_TIME_CHANGED,
                     Intent.ACTION_TIMEZONE_CHANGED,
                     -> {
-                        currentTimeMs = System.currentTimeMillis()
+                        // Only used when nobody hands us a clock (standalone previews).
+                        if (externalTime.value == null) currentTimeMs = System.currentTimeMillis()
                     }
                 }
             }
         }
         val filter = IntentFilter().apply {
-            addAction(Intent.ACTION_TIME_TICK)
-            addAction(Intent.ACTION_TIME_CHANGED)
-            addAction(Intent.ACTION_TIMEZONE_CHANGED)
             addAction(Intent.ACTION_BATTERY_CHANGED)
+            if (externalTime.value == null) {
+                addAction(Intent.ACTION_TIME_TICK)
+                addAction(Intent.ACTION_TIME_CHANGED)
+                addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            }
         }
         var isRegistered = false
 
@@ -181,10 +192,11 @@ fun ClockBatteryHeader(
         }
     }
 
-    val date = remember(currentTimeMs / 60_000L) { Date(currentTimeMs) }
+    val timeMs = nowMillis ?: currentTimeMs
+    val date = remember(timeMs / 60_000L) { Date(timeMs) }
     val locale = rememberAppLocale()
     // Re-read each minute: the phone's 24-hour setting can change while Home is open.
-    val use24h = remember(clockFormat, currentTimeMs / 60_000L) {
+    val use24h = remember(clockFormat, timeMs / 60_000L) {
         ClockFormat.fromId(clockFormat).is24Hour(context)
     }
     val hoursFormat = remember(locale, use24h) { SimpleDateFormat(if (use24h) "HH" else "h", locale) }
