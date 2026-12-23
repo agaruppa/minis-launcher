@@ -535,43 +535,31 @@ fun SettingsScreen(
                             onSelectCategory = { selectedCategory = it },
                         )
 
-                        SettingsCategory.APPEARANCE -> AppearanceSettingsContent(
+                        SettingsCategory.HOME -> HomeSettingsContent(
                             homePrefs = homePrefs,
-                            themeMode = themeMode,
-                            selectedPackLabel = selectedPackLabel,
+                            homeItemsCount = favorites.size + folders.size + homeShortcuts.size,
+                            isCalendarGranted = isCalendarGranted,
                             selectedClockStyle = selectedClockStyle,
                             selectedClockFontLabel = selectedClockFontLabel,
                             selectedClockFormat = selectedClockFormat,
-                            onOpenThemeDialog = { showThemeDialog = true },
-                            onOpenIconPackDialog = { showIconPackDialog = true },
                             onOpenClockDialog = { showClockDialog = true },
-                            onTextScaleChangeFinished = { percent ->
-                                scope.launch { prefsRepository.setTextSizeScale(percent) }
-                            },
-                            onSeparateTextSizesChange = { enabled ->
-                                scope.launch { prefsRepository.setSeparateTextSizes(enabled) }
-                            },
-                            onHomeTextSpChangeFinished = { sp ->
-                                scope.launch { prefsRepository.setHomeTextSizeSp(sp) }
-                            },
-                            onDrawerTextSpChangeFinished = { sp ->
-                                scope.launch { prefsRepository.setDrawerTextSizeSp(sp) }
-                            },
-                            onWallpaperDimChangeFinished = { percent ->
-                                scope.launch { prefsRepository.setWallpaperDimPercent(percent) }
-                            },
-                            onHideStatusBarChange = { enabled ->
-                                scope.launch { prefsRepository.setHideStatusBar(enabled) }
-                            },
-                            onHideNavBarChange = { enabled ->
-                                scope.launch { prefsRepository.setHideNavBar(enabled) }
-                            },
                             onClockSizeSpChangeFinished = { sp ->
                                 scope.launch { prefsRepository.setClockSizeSp(sp) }
                             },
                             onDateTextSizeSpChangeFinished = { sp ->
                                 scope.launch { prefsRepository.setDateTextSizeSp(sp) }
                             },
+                            onWeatherEnabledChange = { enabled ->
+                                if (enabled && !isLocationGranted) {
+                                    locationPermLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                                } else {
+                                    scope.launch { prefsRepository.setWeatherEnabled(enabled) }
+                                }
+                            },
+                            onRequestLocationPermission = {
+                                locationPermLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                            },
+                            locationPermissionMissing = !isLocationGranted,
                             onHomeOffsetXChangeFinished = { dp ->
                                 scope.launch { prefsRepository.setHomeOffsetXDp(dp) }
                             },
@@ -596,27 +584,8 @@ fun SettingsScreen(
                             onWidgetOffsetXChangeFinished = { dp ->
                                 scope.launch { prefsRepository.setWidgetOffsetXDp(dp) }
                             },
-                            onWeatherEnabledChange = { enabled ->
-                                if (enabled && !isLocationGranted) {
-                                    locationPermLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-                                } else {
-                                    scope.launch { prefsRepository.setWeatherEnabled(enabled) }
-                                }
-                            },
-                            onRequestLocationPermission = {
-                                locationPermLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-                            },
-                            locationPermissionMissing = !isLocationGranted,
-                        )
-
-                        SettingsCategory.HOME -> HomeSettingsContent(
-                            homePrefs = homePrefs,
-                            homeItemsCount = favorites.size + folders.size + homeShortcuts.size,
-                            notifAccessMissing = notifAccessMissing,
-                            isCalendarGranted = isCalendarGranted,
                             onOpenEditFavorites = { showEditFavorites = true },
                             onOpenFavoritesDisplayModeDialog = { showFavoritesDisplayModeDialog = true },
-                            onOpenFolderIconStyleDialog = { showFolderIconStyleDialog = true },
                             onShowHomeWidgetsChange = { enabled ->
                                 scope.launch { prefsRepository.setShowHomeWidgets(enabled) }
                             },
@@ -627,13 +596,6 @@ fun SettingsScreen(
                             },
                             onRequestCalendarAccess = {
                                 calendarPermLauncher.launch(Manifest.permission.READ_CALENDAR)
-                            },
-                            onOpenNotifAccess = { MediaNotificationListener.openSettings(context) },
-                            onShowNotificationPreviewsChange = { enabled ->
-                                scope.launch { prefsRepository.setShowNotificationPreviews(enabled) }
-                            },
-                            onOpenInlineNotificationsDialog = {
-                                showInlineNotificationsDialog = true
                             },
                             onOrganizeIntoFolders = {
                                 scope.launch {
@@ -669,6 +631,47 @@ fun SettingsScreen(
                             },
                             onFolderCardSideInsetChangeFinished = { dp ->
                                 scope.launch { prefsRepository.setFolderCardSideInsetDp(dp) }
+                            },
+                        )
+
+                        SettingsCategory.APPEARANCE -> AppearanceSettingsContent(
+                            homePrefs = homePrefs,
+                            themeMode = themeMode,
+                            selectedPackLabel = selectedPackLabel,
+                            onOpenThemeDialog = { showThemeDialog = true },
+                            onOpenIconPackDialog = { showIconPackDialog = true },
+                            onTextScaleChangeFinished = { percent ->
+                                scope.launch { prefsRepository.setTextSizeScale(percent) }
+                            },
+                            onSeparateTextSizesChange = { enabled ->
+                                scope.launch { prefsRepository.setSeparateTextSizes(enabled) }
+                            },
+                            onHomeTextSpChangeFinished = { sp ->
+                                scope.launch { prefsRepository.setHomeTextSizeSp(sp) }
+                            },
+                            onDrawerTextSpChangeFinished = { sp ->
+                                scope.launch { prefsRepository.setDrawerTextSizeSp(sp) }
+                            },
+                            onWallpaperDimChangeFinished = { percent ->
+                                scope.launch { prefsRepository.setWallpaperDimPercent(percent) }
+                            },
+                            onHideStatusBarChange = { enabled ->
+                                scope.launch { prefsRepository.setHideStatusBar(enabled) }
+                            },
+                            onHideNavBarChange = { enabled ->
+                                scope.launch { prefsRepository.setHideNavBar(enabled) }
+                            },
+                        )
+
+                        SettingsCategory.NOTIFICATIONS -> NotificationsSettingsContent(
+                            homePrefs = homePrefs,
+                            notifAccessMissing = notifAccessMissing,
+                            onOpenNotifAccess = { MediaNotificationListener.openSettings(context) },
+                            onShowNotificationPreviewsChange = { enabled ->
+                                scope.launch { prefsRepository.setShowNotificationPreviews(enabled) }
+                            },
+                            onOpenInlineNotificationsDialog = {
+                                showInlineNotificationsDialog = true
                             },
                         )
 

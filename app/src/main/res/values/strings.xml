@@ -447,6 +447,7 @@
     <string name="settings_category_home_desc">Favorites, widgets, quick chips, media, notifications</string>
     <string name="settings_category_navigation_search_desc">Search, gestures, hidden apps, alphabet rail</string>
     <string name="settings_category_system_backup_desc">Export, import, refresh apps, default launcher, language</string>
+    <string name="settings_category_notifications_desc">Notification access, badges, inline notifications</string>
     <string name="settings_subsection_style">Style</string>
     <string name="settings_clock_title">Clock</string>
     <string name="settings_clock_size">Clock size</string>
@@ -475,6 +476,7 @@
     <string name="settings_home_padding_reset">Reset padding</string>
     <string name="settings_home_padding_reset_desc">Back to the default 24 dp on both sides</string>
     <string name="settings_subsection_widget_spacing">Home widget spacing</string>
+    <string name="settings_subsection_clock_date">Clock, date &amp; weather</string>
     <string name="settings_widget_spacing_top">Extra space above widget</string>
     <string name="settings_widget_spacing_bottom">Extra space below widget</string>
     <string name="settings_widget_spacing_desc">On top of the built-in 14 dp gap, in dp; 0 keeps the default look, negative values also shrink the widget box</string>

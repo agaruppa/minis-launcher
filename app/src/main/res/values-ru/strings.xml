@@ -463,6 +463,7 @@
     <string name="settings_category_home_desc">Избранное, виджеты, быстрые кнопки, медиа, уведомления</string>
     <string name="settings_category_navigation_search_desc">Поиск, жесты, скрытые приложения, алфавитный указатель</string>
     <string name="settings_category_system_backup_desc">Выгрузка, загрузка, обновление приложений, лаунчер по умолчанию, язык</string>
+    <string name="settings_category_notifications_desc">Доступ, счётчики, уведомления в строке</string>
     <string name="settings_subsection_style">Стиль</string>
     <string name="settings_clock_title">Часы</string>
     <string name="settings_clock_size">Размер часов</string>
@@ -491,6 +492,7 @@
     <string name="settings_home_padding_reset">Сбросить отступы</string>
     <string name="settings_home_padding_reset_desc">Вернуть обычные 24 dp с обеих сторон</string>
     <string name="settings_subsection_widget_spacing">Отступы виджетов</string>
+    <string name="settings_subsection_clock_date">Часы, дата и погода</string>
     <string name="settings_widget_spacing_top">Дополнительный отступ над виджетом</string>
     <string name="settings_widget_spacing_bottom">Дополнительный отступ под виджетом</string>
     <string name="settings_widget_spacing_desc">Сверх встроенных 14 dp, в dp; 0 — обычный вид, отрицательные значения ещё и уменьшают рамку виджета</string>

@@ -8,12 +8,13 @@ import org.junit.Test
 class SettingsCategoryTest {
 
     @Test
-    fun `categories are ordered into four distinct groups with unique resources`() {
+    fun `categories are ordered into five distinct groups with unique resources`() {
         val entries = SettingsCategory.entries
         assertEquals(
             listOf(
-                SettingsCategory.APPEARANCE,
                 SettingsCategory.HOME,
+                SettingsCategory.APPEARANCE,
+                SettingsCategory.NOTIFICATIONS,
                 SettingsCategory.NAVIGATION_AND_SEARCH,
                 SettingsCategory.SYSTEM_AND_BACKUP,
             ),
@@ -38,12 +39,19 @@ class SettingsCategoryTest {
     }
 
     @Test
-    fun `needsAttention flags only Home when notification access is missing`() {
+    fun `needsAttention flags only Notifications when notification access is missing`() {
         assertTrue(
-            SettingsCategory.HOME.needsAttention(
+            SettingsCategory.NOTIFICATIONS.needsAttention(
                 notifAccessMissing = true,
                 accessibilityMissing = false,
                 contactsPermissionMissing = false,
+            ),
+        )
+        assertFalse(
+            SettingsCategory.HOME.needsAttention(
+                notifAccessMissing = true,
+                accessibilityMissing = true,
+                contactsPermissionMissing = true,
             ),
         )
         assertFalse(
