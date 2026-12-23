@@ -920,220 +920,226 @@ fun HomeScreen(
             }
 
             CompositionLocalProvider(LocalIsHomeSurface provides true) {
-                LazyColumn(
-                    state = homeListState,
-                    overscrollEffect = null,
-                contentPadding = PaddingValues(
-                    start = startPad,
-                    end = endPad,
-                    top = contentTopPaddingDp,
-                    bottom = bottomListPadding,
-                ),
-                modifier = Modifier
-                    .fillMaxSize()
-                    // Whole-content shift (Settings → Appearance → Home layout): the list keeps
-                    // its own padding and the safe areas, only its placement moves.
-                    .offset(x = homePrefs.homeOffsetXDp.dp, y = homePrefs.homeOffsetYDp.dp)
-                    .padding(top = safeTopDp)
-                    // Finger lens: the observer only watches, it never consumes, so scrolling,
-                    // taps, long presses and the row swipes keep the same gesture pipeline.
-                    .onGloballyPositioned { coordinates ->
-                        homeRowMagnifier.listOriginY = coordinates.positionInRoot().y
-                    }
-                    .pointerInput(homeRowMagnifier) {
-                        try {
-                            awaitEachGesture {
-                                val down = awaitFirstDown(
-                                    requireUnconsumed = false,
-                                    pass = PointerEventPass.Initial,
+                // Owner's layout: the clock/date/weather, the quick chips and the widget
+                // carousel are a fixed header, only the rows of apps and folders below scroll.
+                // The header keeps the old top step (a share of the screen height) and the
+                // list keeps its own padding and the bottom room for the overlay, so the
+                // shift, spacing and size settings keep working exactly as before.
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        // Whole-content shift (Settings → Appearance → Home layout): the header
+                        // and the list move together, the placement is the only thing that moves.
+                        .offset(x = homePrefs.homeOffsetXDp.dp, y = homePrefs.homeOffsetYDp.dp)
+                        .padding(top = safeTopDp),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = startPad, end = endPad, top = contentTopPaddingDp),
+                    ) {
+                        ClockBatteryHeader(
+                            onClockClick = {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(AlarmClock.ACTION_SHOW_ALARMS)
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                }
+                            },
+                            onDateClick = {
+                                viewModel.openTimeline()
+                            },
+                            clockFontPreset = homePrefs.clockFontPreset,
+                            clockFontCustomName = homePrefs.clockFontCustomName,
+                            clockStyle = homePrefs.clockStyle,
+                            clockFormat = homePrefs.clockFormat,
+                            clockSizeSp = homePrefs.clockSizeSp,
+                            dateTextSizeSp = homePrefs.dateTextSizeSp,
+                            weatherTextSizeSp = homePrefs.weatherTextSizeSp,
+                            showWeather = homePrefs.weatherEnabled,
+                            // Shared ticker: the header no longer registers its own time receiver.
+                            nowMillis = nowMillis,
+                        )
+
+                        // Settings > Widgets > chips position: right under the clock and weather block.
+                        // No extra side padding: the row starts on the header padding, like the rows below.
+                        if (showChipsInline && chipsPosition == QuickChipsPosition.UNDER_WEATHER) {
+                            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                                chipsRow(PaddingValues(horizontal = 0.dp))
+                            }
+                        }
+
+                        if (hasCarouselWidgets) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                // Built-in 14 dp gap plus the owner's spacing setting, never below 0.
+                                Spacer(
+                                    modifier = Modifier.height(
+                                        widgetSpacingDp(homePrefs.widgetSpacingTopDp).dp
+                                    )
                                 )
-                                homeRowMagnifier.onFingerDown(down.position.y)
+                                HomeWidgetCarousel(
+                                    hasGlanceContent = hasGlanceContent,
+                                    glanceContent = {
+                                        HomeGlanceSection(
+                                            upcomingItem = upcomingItem,
+                                            todoTasks = todoTasks,
+                                            nowMillis = nowMillis,
+                                            inCarousel = true,
+                                            onOpenTimeline = { viewModel.openTimeline() },
+                                            onOpenCalendarEvent = { item ->
+                                                context.openCalendarEvent(
+                                                    eventId = item.event.eventId,
+                                                    startMillis = item.event.startMillis,
+                                                    endMillis = item.event.endMillis,
+                                                )
+                                            },
+                                            onCompleteUpcomingTask = { task -> viewModel.toggleTodoTask(task) },
+                                            onToggleTask = { task -> viewModel.toggleTodoTask(task) },
+                                            onEditTask = { task -> modals.openEditTodo(task) },
+                                            onAddTask = { modals.openNewTodo() },
+                                            onClearDoneTasks = { viewModel.clearDoneTodoTasks() },
+                                        )
+                                    },
+                                    widgets = resolvedHomeWidgets,
+                                    hostManager = hostManager,
+                                    carouselHeight = carouselHeight,
+                                    // Negative spacing also tightens the widget box, not just the gaps.
+                                    extraHeightDp = widgetBoxShrinkDp(
+                                        homePrefs.widgetSpacingTopDp,
+                                        homePrefs.widgetSpacingBottomDp,
+                                    ),
+                                    // Horizontal shift, limited to the list padding so the box
+                                    // never leaves the screen.
+                                    offsetXDp = widgetBoxOffsetXDp(
+                                        homePrefs.widgetOffsetXDp,
+                                        slackStartDp = startPad.value.roundToInt(),
+                                        slackEndDp = endPad.value.roundToInt(),
+                                    ),
+                                    monochromeTheme = homePrefs.widgetMonochromeTheme,
+                                    cornerRadiusDp = homePrefs.widgetCornerRadiusDp,
+                                    onOpenWidgetManager = { modals.showEditWidgets = true },
+                                    onBoundsChanged = { carouselBoundsHolder.rect = it },
+                                    dotsContentDescription = stringResource(R.string.edit_widgets_carousel_dots_cd),
+                                )
+                                Spacer(
+                                    modifier = Modifier.height(
+                                        widgetSpacingDp(homePrefs.widgetSpacingBottomDp).dp
+                                    )
+                                )
+                            }
+                        } else if (hasGlanceContent) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Spacer(modifier = Modifier.height(14.dp))
+                                HomeGlanceSection(
+                                    upcomingItem = upcomingItem,
+                                    todoTasks = todoTasks,
+                                    nowMillis = nowMillis,
+                                    onOpenTimeline = { viewModel.openTimeline() },
+                                    onOpenCalendarEvent = { item ->
+                                        context.openCalendarEvent(
+                                            eventId = item.event.eventId,
+                                            startMillis = item.event.startMillis,
+                                            endMillis = item.event.endMillis,
+                                        )
+                                    },
+                                    onCompleteUpcomingTask = { task -> viewModel.toggleTodoTask(task) },
+                                    onToggleTask = { task -> viewModel.toggleTodoTask(task) },
+                                    onEditTask = { task -> modals.openEditTodo(task) },
+                                    onAddTask = { modals.openNewTodo() },
+                                    onClearDoneTasks = { viewModel.clearDoneTodoTasks() },
+                                )
+                                Spacer(modifier = Modifier.height(14.dp))
+                            }
+                        } else {
+                            Spacer(modifier = Modifier.height(24.dp))
+                        }
+
+                        // Settings > Widgets > chips position: under the widget carousel, above the list.
+                        if (showChipsInline && chipsPosition == QuickChipsPosition.UNDER_WIDGET) {
+                            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                                chipsRow(PaddingValues(horizontal = 0.dp))
+                            }
+                        }
+                    }
+
+                    // Only the rows of apps, folders and shortcuts scroll now. The finger lens
+                    // observer sits on this list, so the row under the finger is looked up in
+                    // the list's own coordinates and the header never starts the lens.
+                    LazyColumn(
+                        state = homeListState,
+                        overscrollEffect = null,
+                        contentPadding = PaddingValues(
+                            start = startPad,
+                            end = endPad,
+                            bottom = bottomListPadding,
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            // Finger lens: the observer only watches, it never consumes, so scrolling,
+                            // taps, long presses and the row swipes keep the same gesture pipeline.
+                            .onGloballyPositioned { coordinates ->
+                                homeRowMagnifier.listOriginY = coordinates.positionInRoot().y
+                            }
+                            .pointerInput(homeRowMagnifier) {
                                 try {
-                                    while (true) {
-                                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                                        val change = event.changes.firstOrNull { it.id == down.id }
-                                            ?: event.changes.firstOrNull()
-                                        if (change == null || !change.pressed) break
-                                        homeRowMagnifier.onFingerMove(change.position.y)
-                                        if (event.changes.none { it.pressed }) break
+                                    awaitEachGesture {
+                                        val down = awaitFirstDown(
+                                            requireUnconsumed = false,
+                                            pass = PointerEventPass.Initial,
+                                        )
+                                        homeRowMagnifier.onFingerDown(down.position.y)
+                                        try {
+                                            while (true) {
+                                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                                val change = event.changes.firstOrNull { it.id == down.id }
+                                                    ?: event.changes.firstOrNull()
+                                                if (change == null || !change.pressed) break
+                                                homeRowMagnifier.onFingerMove(change.position.y)
+                                                if (event.changes.none { it.pressed }) break
+                                            }
+                                        } finally {
+                                            homeRowMagnifier.onFingerUp()
+                                        }
                                     }
                                 } finally {
-                                    homeRowMagnifier.onFingerUp()
+                                    homeRowMagnifier.reset()
                                 }
                             }
-                        } finally {
-                            homeRowMagnifier.reset()
-                        }
-                    }
-                    .pointerInput(homeListState, homeSwipeController) {
-                        try {
-                            awaitEachGesture {
-                                awaitFirstDown(
-                                    requireUnconsumed = false,
-                                    pass = PointerEventPass.Initial,
-                                )
-                                if (modals.openFolderId != null) {
-                                    // A folder card is open: the scrim/card owns this gesture.
-                                    homeSwipeController.onGestureCancel()
-                                } else {
-                                    homeSwipeController.onGestureStart(
-                                        isScrollInProgress = homeListState.isScrollInProgress,
-                                        canScrollForward = homeListState.canScrollForward,
-                                        canScrollBackward = homeListState.canScrollBackward,
-                                    )
-                                }
-                                do {
-                                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                                    if (event.changes.size > 1 ||
-                                        event.changes.any { it.changedToUpIgnoreConsumed() && it.isConsumed }
-                                    ) {
-                                        homeSwipeController.onGestureCancel()
-                                    }
-                                } while (event.changes.any { it.pressed })
-                            }
-                        } finally {
-                            homeSwipeController.onGestureCancel()
-                        }
-                    }
-                    .overscroll(homeOverscroll)
-                    .nestedScroll(homeNestedScroll),
-            ) {
-                item(key = "home_clock_header") {
-                    ClockBatteryHeader(
-                        onClockClick = {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(AlarmClock.ACTION_SHOW_ALARMS)
-                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                )
-                            }
-                        },
-                        onDateClick = {
-                            viewModel.openTimeline()
-                        },
-                        clockFontPreset = homePrefs.clockFontPreset,
-                        clockFontCustomName = homePrefs.clockFontCustomName,
-                        clockStyle = homePrefs.clockStyle,
-                        clockFormat = homePrefs.clockFormat,
-                        clockSizeSp = homePrefs.clockSizeSp,
-                        dateTextSizeSp = homePrefs.dateTextSizeSp,
-                        weatherTextSizeSp = homePrefs.weatherTextSizeSp,
-                        showWeather = homePrefs.weatherEnabled,
-                        // Shared ticker: the header no longer registers its own time receiver.
-                        nowMillis = nowMillis,
-                    )
-                }
-
-                // Settings > Widgets > chips position: right under the clock and weather block.
-                // No extra side padding: the row starts on the list padding, like the rows below.
-                if (showChipsInline && chipsPosition == QuickChipsPosition.UNDER_WEATHER) {
-                    item(key = "home_quick_chips_under_weather") {
-                        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                            chipsRow(PaddingValues(horizontal = 0.dp))
-                        }
-                    }
-                }
-
-                if (hasCarouselWidgets) {
-                    item(key = "home_widget_carousel") {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            // Built-in 14 dp gap plus the owner's spacing setting, never below 0.
-                            Spacer(
-                                modifier = Modifier.height(
-                                    widgetSpacingDp(homePrefs.widgetSpacingTopDp).dp
-                                )
-                            )
-                            HomeWidgetCarousel(
-                                hasGlanceContent = hasGlanceContent,
-                                glanceContent = {
-                                    HomeGlanceSection(
-                                        upcomingItem = upcomingItem,
-                                        todoTasks = todoTasks,
-                                        nowMillis = nowMillis,
-                                        inCarousel = true,
-                                        onOpenTimeline = { viewModel.openTimeline() },
-                                        onOpenCalendarEvent = { item ->
-                                            context.openCalendarEvent(
-                                                eventId = item.event.eventId,
-                                                startMillis = item.event.startMillis,
-                                                endMillis = item.event.endMillis,
+                            .pointerInput(homeListState, homeSwipeController) {
+                                try {
+                                    awaitEachGesture {
+                                        awaitFirstDown(
+                                            requireUnconsumed = false,
+                                            pass = PointerEventPass.Initial,
+                                        )
+                                        if (modals.openFolderId != null) {
+                                            // A folder card is open: the scrim/card owns this gesture.
+                                            homeSwipeController.onGestureCancel()
+                                        } else {
+                                            homeSwipeController.onGestureStart(
+                                                isScrollInProgress = homeListState.isScrollInProgress,
+                                                canScrollForward = homeListState.canScrollForward,
+                                                canScrollBackward = homeListState.canScrollBackward,
                                             )
-                                        },
-                                        onCompleteUpcomingTask = { task -> viewModel.toggleTodoTask(task) },
-                                        onToggleTask = { task -> viewModel.toggleTodoTask(task) },
-                                        onEditTask = { task -> modals.openEditTodo(task) },
-                                        onAddTask = { modals.openNewTodo() },
-                                        onClearDoneTasks = { viewModel.clearDoneTodoTasks() },
-                                    )
-                                },
-                                widgets = resolvedHomeWidgets,
-                                hostManager = hostManager,
-                                carouselHeight = carouselHeight,
-                                // Negative spacing also tightens the widget box, not just the gaps.
-                                extraHeightDp = widgetBoxShrinkDp(
-                                    homePrefs.widgetSpacingTopDp,
-                                    homePrefs.widgetSpacingBottomDp,
-                                ),
-                                // Horizontal shift, limited to the list padding so the box
-                                // never leaves the screen.
-                                offsetXDp = widgetBoxOffsetXDp(
-                                    homePrefs.widgetOffsetXDp,
-                                    slackStartDp = startPad.value.roundToInt(),
-                                    slackEndDp = endPad.value.roundToInt(),
-                                ),
-                                monochromeTheme = homePrefs.widgetMonochromeTheme,
-                                cornerRadiusDp = homePrefs.widgetCornerRadiusDp,
-                                onOpenWidgetManager = { modals.showEditWidgets = true },
-                                onBoundsChanged = { carouselBoundsHolder.rect = it },
-                                dotsContentDescription = stringResource(R.string.edit_widgets_carousel_dots_cd),
-                            )
-                            Spacer(
-                                modifier = Modifier.height(
-                                    widgetSpacingDp(homePrefs.widgetSpacingBottomDp).dp
-                                )
-                            )
-                        }
-                    }
-                } else if (hasGlanceContent) {
-                    item(key = "home_glance_section") {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Spacer(modifier = Modifier.height(14.dp))
-                            HomeGlanceSection(
-                                upcomingItem = upcomingItem,
-                                todoTasks = todoTasks,
-                                nowMillis = nowMillis,
-                                onOpenTimeline = { viewModel.openTimeline() },
-                                onOpenCalendarEvent = { item ->
-                                    context.openCalendarEvent(
-                                        eventId = item.event.eventId,
-                                        startMillis = item.event.startMillis,
-                                        endMillis = item.event.endMillis,
-                                    )
-                                },
-                                onCompleteUpcomingTask = { task -> viewModel.toggleTodoTask(task) },
-                                onToggleTask = { task -> viewModel.toggleTodoTask(task) },
-                                onEditTask = { task -> modals.openEditTodo(task) },
-                                onAddTask = { modals.openNewTodo() },
-                                onClearDoneTasks = { viewModel.clearDoneTodoTasks() },
-                            )
-                            Spacer(modifier = Modifier.height(14.dp))
-                        }
-                    }
-                } else {
-                    item(key = "home_header_spacer") {
-                        Spacer(modifier = Modifier.height(24.dp))
-                    }
-                }
-
-                // Settings > Widgets > chips position: under the widget carousel, above the list.
-                if (showChipsInline && chipsPosition == QuickChipsPosition.UNDER_WIDGET) {
-                    item(key = "home_quick_chips_under_widget") {
-                        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                            chipsRow(PaddingValues(horizontal = 0.dp))
-                        }
-                    }
-                }
-
+                                        }
+                                        do {
+                                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                                            if (event.changes.size > 1 ||
+                                                event.changes.any { it.changedToUpIgnoreConsumed() && it.isConsumed }
+                                            ) {
+                                                homeSwipeController.onGestureCancel()
+                                            }
+                                        } while (event.changes.any { it.pressed })
+                                    }
+                                } finally {
+                                    homeSwipeController.onGestureCancel()
+                                }
+                            }
+                            .overscroll(homeOverscroll)
+                            .nestedScroll(homeNestedScroll),
+                    ) {
                 if (homeEntries.isEmpty()) {
                     item(key = "home_empty_favorites") {
                         Column(modifier = Modifier.fillMaxWidth()) {
@@ -1302,7 +1308,8 @@ fun HomeScreen(
                         }
                     }
                 }
-            }
+                    }
+                }
             }
 
             if (homePrefs.showMediaWidget || showChipsBar || showBottomBar) {
