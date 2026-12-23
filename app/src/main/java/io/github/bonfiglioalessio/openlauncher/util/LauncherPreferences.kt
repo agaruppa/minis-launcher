@@ -17,6 +17,28 @@ fun clampHomeOffsetXDp(dp: Int): Int = dp.coerceIn(MIN_HOME_OFFSET_X_DP, MAX_HOM
 fun clampHomeOffsetYDp(dp: Int): Int = dp.coerceIn(MIN_HOME_OFFSET_Y_DP, MAX_HOME_OFFSET_Y_DP)
 
 /**
+ * Extra vertical step between the rows of the Home list (favorite apps, folders, shortcuts),
+ * in dp. Every row already pads itself 10 dp above and below, so the step is split in half and
+ * added to both sides: 0 keeps today's look, negative values tighten the list, positive values
+ * loosen it. The list padding, the clock, the widget carousel and the Home shift are untouched.
+ */
+const val MIN_HOME_ROW_SPACING_DP = -8
+const val MAX_HOME_ROW_SPACING_DP = 32
+const val DEFAULT_HOME_ROW_SPACING_DP = 0
+const val HOME_ROW_SPACING_STEP_DP = 2
+
+/** Vertical padding a Home row has always carried, top and bottom. */
+const val BASE_HOME_ROW_VERTICAL_PADDING_DP = 10f
+
+fun clampHomeRowSpacingDp(dp: Int): Int =
+    dp.coerceIn(MIN_HOME_ROW_SPACING_DP, MAX_HOME_ROW_SPACING_DP)
+
+/** Padding above and below a Home row in dp: the built-in 10 dp plus half of the extra step. */
+fun homeRowVerticalPaddingDp(extraSpacingDp: Int): Float =
+    (BASE_HOME_ROW_VERTICAL_PADDING_DP + clampHomeRowSpacingDp(extraSpacingDp) / 2f)
+        .coerceAtLeast(0f)
+
+/**
  * Range of the Niagara Button shift, in dp, on top of the corner placement and the safe areas.
  * X moves the button sideways (left is negative), Y moves it up the screen (negative) — the
  * button starts in the bottom-right corner, so positive Y would push it off screen.

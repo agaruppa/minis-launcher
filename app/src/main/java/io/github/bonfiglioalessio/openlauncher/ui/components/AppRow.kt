@@ -231,6 +231,8 @@ fun AppRow(
     modifier: Modifier = Modifier,
     /** Optional control at the end of the row (e.g. the inline-notifications toggle); it handles its own taps. */
     trailing: (@Composable () -> Unit)? = null,
+    /** Padding above and below the row, in dp: 10 dp by default, Home widens it with its row spacing. */
+    rowVerticalPadding: Dp = 10.dp,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val overlayText = LocalOverlayText.current
@@ -336,7 +338,11 @@ fun AppRow(
                 onSwipeAction = onSwipeAction,
                 swipeDirection = swipeDirection,
             )
-            .padding(top = 10.dp, bottom = 10.dp, end = if (iconOnly) 16.dp else 0.dp),
+            .padding(
+                top = rowVerticalPadding,
+                bottom = rowVerticalPadding,
+                end = if (iconOnly) 16.dp else 0.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showIcon) {

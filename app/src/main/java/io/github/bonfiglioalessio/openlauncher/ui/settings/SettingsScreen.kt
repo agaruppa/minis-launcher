@@ -577,6 +577,9 @@ fun SettingsScreen(
                             onHomeOffsetYChangeFinished = { dp ->
                                 scope.launch { prefsRepository.setHomeOffsetYDp(dp) }
                             },
+                            onHomeRowSpacingChangeFinished = { dp ->
+                                scope.launch { prefsRepository.setHomeRowSpacingDp(dp) }
+                            },
                             onWidgetSpacingTopChangeFinished = { dp ->
                                 scope.launch { prefsRepository.setWidgetSpacingTopDp(dp) }
                             },

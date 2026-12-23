@@ -475,6 +475,10 @@
     <string name="settings_home_offset_desc">Сдвигает часы, дату и все строки приложений вместе, в dp</string>
     <string name="settings_home_offset_reset">Сбросить сдвиг</string>
     <string name="settings_home_offset_reset_desc">Вернуть главному экрану обычное положение</string>
+    <string name="settings_home_row_spacing">Расстояние между строками</string>
+    <string name="settings_home_row_spacing_desc">Дополнительный вертикальный шаг между строками избранного на главном экране, в dp; 0 — обычный вид, отрицательные значения уплотняют список</string>
+    <string name="settings_home_row_spacing_reset">Сбросить расстояние</string>
+    <string name="settings_home_row_spacing_reset_desc">Вернуть обычное расстояние между строками</string>
     <string name="settings_subsection_widget_spacing">Отступы виджетов</string>
     <string name="settings_widget_spacing_top">Дополнительный отступ над виджетом</string>
     <string name="settings_widget_spacing_bottom">Дополнительный отступ под виджетом</string>

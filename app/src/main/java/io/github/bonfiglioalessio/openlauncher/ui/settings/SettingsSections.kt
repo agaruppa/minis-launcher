@@ -42,6 +42,9 @@ import io.github.bonfiglioalessio.openlauncher.util.FOLDER_CARD_SIDE_INSET_STEP_
 import io.github.bonfiglioalessio.openlauncher.util.MAX_FOLDER_CARD_SIDE_INSET_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_OFFSET_Y_DP
+import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_ROW_SPACING_DP
+import io.github.bonfiglioalessio.openlauncher.util.MIN_HOME_ROW_SPACING_DP
+import io.github.bonfiglioalessio.openlauncher.util.HOME_ROW_SPACING_STEP_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_DATE_TEXT_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_WIDGET_SPACING_DP
@@ -103,6 +106,7 @@ internal fun AppearanceSettingsContent(
     onDateTextSizeSpChangeFinished: (Int) -> Unit = {},
     onHomeOffsetXChangeFinished: (Int) -> Unit,
     onHomeOffsetYChangeFinished: (Int) -> Unit,
+    onHomeRowSpacingChangeFinished: (Int) -> Unit = {},
     onWidgetSpacingTopChangeFinished: (Int) -> Unit = {},
     onWidgetSpacingBottomChangeFinished: (Int) -> Unit = {},
     onWidgetOffsetXChangeFinished: (Int) -> Unit = {},
@@ -133,6 +137,9 @@ internal fun AppearanceSettingsContent(
     }
     var homeOffsetYSlider by remember(homePrefs.homeOffsetYDp) {
         mutableFloatStateOf(homePrefs.homeOffsetYDp.toFloat())
+    }
+    var homeRowSpacingSlider by remember(homePrefs.homeRowSpacingDp) {
+        mutableFloatStateOf(homePrefs.homeRowSpacingDp.toFloat())
     }
     var homeTextSpSlider by remember(homePrefs.homeTextSizeSp) {
         mutableFloatStateOf(homePrefs.homeTextSizeSp.toFloat())
@@ -288,6 +295,29 @@ internal fun AppearanceSettingsContent(
                 homeOffsetYSlider = 0f
                 onHomeOffsetXChangeFinished(0)
                 onHomeOffsetYChangeFinished(0)
+            },
+        )
+    }
+    val rowSpacing = homeRowSpacingSlider.roundToInt()
+    DpValueSlider(
+        title = stringResource(R.string.settings_home_row_spacing),
+        subtitle = stringResource(R.string.settings_home_row_spacing_desc),
+        value = homeRowSpacingSlider,
+        onValueChange = { homeRowSpacingSlider = it },
+        onValueChangeFinished = {
+            onHomeRowSpacingChangeFinished(homeRowSpacingSlider.roundToInt())
+        },
+        minDp = MIN_HOME_ROW_SPACING_DP,
+        maxDp = MAX_HOME_ROW_SPACING_DP,
+        stepDp = HOME_ROW_SPACING_STEP_DP,
+    )
+    if (rowSpacing != 0) {
+        SettingsAction(
+            title = stringResource(R.string.settings_home_row_spacing_reset),
+            subtitle = stringResource(R.string.settings_home_row_spacing_reset_desc),
+            onClick = {
+                homeRowSpacingSlider = 0f
+                onHomeRowSpacingChangeFinished(0)
             },
         )
     }

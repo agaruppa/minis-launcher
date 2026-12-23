@@ -459,6 +459,10 @@
     <string name="settings_home_offset_desc">Moves the clock, the date and every app row together, in dp</string>
     <string name="settings_home_offset_reset">Reset shift</string>
     <string name="settings_home_offset_reset_desc">Back to the default Home position</string>
+    <string name="settings_home_row_spacing">Row spacing</string>
+    <string name="settings_home_row_spacing_desc">Extra vertical step between the favorite rows on Home, in dp; 0 keeps the default look, negative values tighten the list</string>
+    <string name="settings_home_row_spacing_reset">Reset row spacing</string>
+    <string name="settings_home_row_spacing_reset_desc">Back to the default distance between rows</string>
     <string name="settings_subsection_widget_spacing">Home widget spacing</string>
     <string name="settings_widget_spacing_top">Extra space above widget</string>
     <string name="settings_widget_spacing_bottom">Extra space below widget</string>

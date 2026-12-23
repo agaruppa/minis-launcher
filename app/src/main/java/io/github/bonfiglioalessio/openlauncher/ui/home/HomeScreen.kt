@@ -131,6 +131,7 @@ import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
 import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.buttonUrlLabel
+import io.github.bonfiglioalessio.openlauncher.util.homeRowVerticalPaddingDp
 import io.github.bonfiglioalessio.openlauncher.util.widgetSpacingDp
 import io.github.bonfiglioalessio.openlauncher.util.widgetBoxShrinkDp
 import io.github.bonfiglioalessio.openlauncher.util.widgetBoxOffsetXDp
@@ -766,6 +767,9 @@ fun HomeScreen(
                 else -> 0.24f
             }
 
+            // Settings → Appearance → Home layout: extra vertical step between the list rows.
+            // 0 dp keeps the built-in 10 dp row padding, so the default look does not change.
+            val homeRowPadding = homeRowVerticalPaddingDp(homePrefs.homeRowSpacingDp).dp
             val startPad = if (homePrefs.showAlphabetOnHome && homePrefs.leftHandMode) 40.dp else 24.dp
             val endPad = if (homePrefs.showAlphabetOnHome && !homePrefs.leftHandMode) 40.dp else 24.dp
             val containerHeightDp = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
@@ -997,6 +1001,7 @@ fun HomeScreen(
                                         modals.modalApp = resolved
                                     },
                                     swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
+                                    rowVerticalPadding = homeRowPadding,
                                 )
                             }
 
@@ -1019,6 +1024,7 @@ fun HomeScreen(
                                     onLongClick = { modals.editingFolderId = entry.id },
                                     onSwipeAction = { modals.editingFolderId = entry.id },
                                     swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
+                                    rowVerticalPadding = homeRowPadding,
                                 )
                             }
 
@@ -1038,6 +1044,7 @@ fun HomeScreen(
                                     onLongClick = { modals.modalShortcut = entry },
                                     onSwipeAction = { modals.modalShortcut = entry },
                                     swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
+                                    rowVerticalPadding = homeRowPadding,
                                 )
                             }
                         }

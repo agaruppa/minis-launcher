@@ -39,6 +39,7 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_CLOCK_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_DATE_TEXT_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_FOLDER_CARD_SIDE_INSET_DP
+import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_HOME_ROW_SPACING_DP
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_WIDGET_SPACING_DP
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_WIDGET_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
@@ -51,6 +52,7 @@ import io.github.bonfiglioalessio.openlauncher.util.clampWidgetSpacingDp
 import io.github.bonfiglioalessio.openlauncher.util.clampWidgetOffsetXDp
 import io.github.bonfiglioalessio.openlauncher.util.clampFolderCardSideInsetDp
 import io.github.bonfiglioalessio.openlauncher.util.clampHomeOffsetXDp
+import io.github.bonfiglioalessio.openlauncher.util.clampHomeRowSpacingDp
 import io.github.bonfiglioalessio.openlauncher.util.clampHomeOffsetYDp
 import io.github.bonfiglioalessio.openlauncher.util.clampNiagaraButtonOffsetXDp
 import io.github.bonfiglioalessio.openlauncher.util.clampNiagaraButtonOffsetYDp
@@ -101,6 +103,8 @@ data class HomePrefs(
     /** Shift of the whole Home content (clock, date, rows), in dp, on top of the safe insets. */
     val homeOffsetXDp: Int = 0,
     val homeOffsetYDp: Int = 0,
+    /** Extra vertical step between the Home list rows, in dp; 0 keeps the default look. */
+    val homeRowSpacingDp: Int = DEFAULT_HOME_ROW_SPACING_DP,
     /** Side inset of the Home folder card, in dp: the card is `screenWidth - 2 * inset` wide. */
     val folderCardSideInsetDp: Int = DEFAULT_FOLDER_CARD_SIDE_INSET_DP,
     /** Floating Niagara Button in the bottom-right corner of Home. */
@@ -206,6 +210,8 @@ class PrefsRepository internal constructor(
         /** Shift of the whole Home content, in dp. */
         val HOME_OFFSET_X_DP = intPreferencesKey("home_offset_x_dp")
         val HOME_OFFSET_Y_DP = intPreferencesKey("home_offset_y_dp")
+        /** Extra vertical step between the Home list rows, in dp. */
+        val HOME_ROW_SPACING_DP = intPreferencesKey("home_row_spacing_dp")
         /** Side inset of the Home folder card, in dp. */
         val FOLDER_CARD_SIDE_INSET_DP = intPreferencesKey("folder_card_side_inset_dp")
         val NIAGARA_BUTTON_ENABLED = booleanPreferencesKey("niagara_button_enabled")
@@ -336,6 +342,8 @@ class PrefsRepository internal constructor(
             widgetOffsetXDp = p[WIDGET_OFFSET_X_DP]?.let(::clampWidgetOffsetXDp) ?: DEFAULT_WIDGET_OFFSET_X_DP,
             homeOffsetXDp = p[HOME_OFFSET_X_DP]?.let(::clampHomeOffsetXDp) ?: 0,
             homeOffsetYDp = p[HOME_OFFSET_Y_DP]?.let(::clampHomeOffsetYDp) ?: 0,
+            homeRowSpacingDp = p[HOME_ROW_SPACING_DP]?.let(::clampHomeRowSpacingDp)
+                ?: DEFAULT_HOME_ROW_SPACING_DP,
             folderCardSideInsetDp = p[FOLDER_CARD_SIDE_INSET_DP]?.let(::clampFolderCardSideInsetDp)
                 ?: DEFAULT_FOLDER_CARD_SIDE_INSET_DP,
             niagaraButtonEnabled = p[NIAGARA_BUTTON_ENABLED] ?: true,
@@ -498,6 +506,10 @@ class PrefsRepository internal constructor(
 
     suspend fun setHomeOffsetYDp(dp: Int) {
         dataStore.edit { it[HOME_OFFSET_Y_DP] = clampHomeOffsetYDp(dp) }
+    }
+
+    suspend fun setHomeRowSpacingDp(dp: Int) {
+        dataStore.edit { it[HOME_ROW_SPACING_DP] = clampHomeRowSpacingDp(dp) }
     }
 
     suspend fun setFolderCardSideInsetDp(dp: Int) {
