@@ -22,7 +22,7 @@ fun clampHomeOffsetYDp(dp: Int): Int = dp.coerceIn(MIN_HOME_OFFSET_Y_DP, MAX_HOM
  * added to both sides: 0 keeps today's look, negative values tighten the list, positive values
  * loosen it. The list padding, the clock, the widget carousel and the Home shift are untouched.
  */
-const val MIN_HOME_ROW_SPACING_DP = -8
+const val MIN_HOME_ROW_SPACING_DP = -28
 const val MAX_HOME_ROW_SPACING_DP = 32
 const val DEFAULT_HOME_ROW_SPACING_DP = 0
 const val HOME_ROW_SPACING_STEP_DP = 2
@@ -30,23 +30,42 @@ const val HOME_ROW_SPACING_STEP_DP = 2
 /** Vertical padding a Home row has always carried, top and bottom. */
 const val BASE_HOME_ROW_VERTICAL_PADDING_DP = 10f
 
+/**
+ * Floor for the padding of a row that still shows an icon: 2 dp above and below leave 4 dp
+ * between two rows, so icons never touch and the ripple keeps its own band even at -28 dp.
+ */
+const val MIN_HOME_ROW_VERTICAL_PADDING_DP = 2f
+
 fun clampHomeRowSpacingDp(dp: Int): Int =
     dp.coerceIn(MIN_HOME_ROW_SPACING_DP, MAX_HOME_ROW_SPACING_DP)
 
-/** Padding above and below a Home row in dp: the built-in 10 dp plus half of the extra step. */
+/**
+ * Padding above and below an icon Home row in dp: the built-in 10 dp plus half of the extra
+ * step, floored at [MIN_HOME_ROW_VERTICAL_PADDING_DP] (6 dp at -8 dp, 2 dp from -16 dp down).
+ */
 fun homeRowVerticalPaddingDp(extraSpacingDp: Int): Float =
+    (BASE_HOME_ROW_VERTICAL_PADDING_DP + clampHomeRowSpacingDp(extraSpacingDp) / 2f)
+        .coerceAtLeast(MIN_HOME_ROW_VERTICAL_PADDING_DP)
+
+/**
+ * Padding above and below a text-only Home row (icons hidden): unlike an icon row it may
+ * collapse all the way to 0 dp, because there the glyph line alone sets the row height and any
+ * leftover padding would stop the list from getting tighter.
+ */
+fun homeTextRowVerticalPaddingDp(extraSpacingDp: Int): Float =
     (BASE_HOME_ROW_VERTICAL_PADDING_DP + clampHomeRowSpacingDp(extraSpacingDp) / 2f)
         .coerceAtLeast(0f)
 
 /**
  * A text-only Home row (icons hidden: Settings > Appearance > Favorites display) has no icon to
- * set its height, so it carried a fixed 48 dp minimum. That floor swallowed the row spacing
- * setting: at -8 dp the padding dropped to 6 dp but the row stayed 48 dp tall, and the list did
- * not move. The minimum now follows the spacing (48 dp + the step) so the slider works in both
- * directions, and never drops below 44 dp so the tap target stays usable.
+ * set its height, so it carried a fixed 48 dp minimum. The minimum now follows the spacing
+ * (48 dp + the step) so the slider works in both directions, down to a 20 dp floor reached at
+ * -28 dp (no 44 dp tap-target floor any more: the owner asked to be able to go tighter).
+ * The floor only guards against a tiny font scale — the label (bodyLarge, 24 sp line height) is
+ * taller than 20 dp, so the row never gets shorter than its glyphs and the text is not clipped.
  */
 const val BASE_HOME_TEXT_ROW_MIN_HEIGHT_DP = 48f
-const val MIN_HOME_TEXT_ROW_MIN_HEIGHT_DP = 44f
+const val MIN_HOME_TEXT_ROW_MIN_HEIGHT_DP = 20f
 
 fun homeTextRowMinHeightDp(extraSpacingDp: Int): Float =
     (BASE_HOME_TEXT_ROW_MIN_HEIGHT_DP + clampHomeRowSpacingDp(extraSpacingDp))

@@ -132,6 +132,7 @@ import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.buttonUrlLabel
 import io.github.bonfiglioalessio.openlauncher.util.homeRowVerticalPaddingDp
+import io.github.bonfiglioalessio.openlauncher.util.homeTextRowVerticalPaddingDp
 import io.github.bonfiglioalessio.openlauncher.util.homeTextRowMinHeightDp
 import io.github.bonfiglioalessio.openlauncher.util.widgetSpacingDp
 import io.github.bonfiglioalessio.openlauncher.util.widgetBoxShrinkDp
@@ -770,7 +771,15 @@ fun HomeScreen(
 
             // Settings → Appearance → Home layout: extra vertical step between the list rows.
             // 0 dp keeps the built-in 10 dp row padding, so the default look does not change.
-            val homeRowPadding = homeRowVerticalPaddingDp(homePrefs.homeRowSpacingDp).dp
+            // Icon rows keep a 2 dp padding floor so the icons never touch; text-only rows may
+            // collapse to 0 dp, so the list can go all the way down to the glyph height.
+            val homeRowPadding = (
+                if (homePrefs.showFavoriteIcons) {
+                    homeRowVerticalPaddingDp(homePrefs.homeRowSpacingDp)
+                } else {
+                    homeTextRowVerticalPaddingDp(homePrefs.homeRowSpacingDp)
+                }
+                ).dp
             // Text-only rows (icons hidden) are floored at a minimum height instead of the padding,
             // so the same setting has to lower that floor too, otherwise the slider does nothing.
             val homeTextRowMinHeight = homeTextRowMinHeightDp(homePrefs.homeRowSpacingDp).dp
