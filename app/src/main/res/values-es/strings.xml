@@ -573,6 +573,8 @@
     <string name="settings_weather_text_size_reset_desc">Volver a los 13 sp predeterminados</string>
     <string name="settings_weather_enabled">Mostrar el tiempo</string>
     <string name="settings_weather_enabled_desc">Temperatura, probabilidad de lluvia, viento y sensación térmica bajo la fecha</string>
+    <string name="settings_show_battery">Mostrar batería</string>
+    <string name="settings_show_battery_desc">Porcentaje de batería al final de la línea de la fecha</string>
     <string name="settings_weather_needs_location">Se necesita permiso de ubicación</string>
     <string name="settings_weather_needs_location_desc">Toca para que el launcher detecte tu zona y muestre el tiempo</string>
     <string name="weather_temp">%1$s°</string>

@@ -111,6 +111,8 @@ data class HomePrefs(
     val weatherTextSizeSp: Int = DEFAULT_WEATHER_TEXT_SIZE_SP,
     /** Weather line under the date (Open-Meteo); needs the location permission. */
     val weatherEnabled: Boolean = true,
+    /** Battery percentage at the end of the date line; off leaves just the date. */
+    val showBatteryPercent: Boolean = true,
     /** Extra gap above the Home widget, in dp, on top of the built-in 14 dp. */
     val widgetSpacingTopDp: Int = DEFAULT_WIDGET_SPACING_DP,
     /** Extra gap below the Home widget, in dp, on top of the built-in 14 dp. */
@@ -257,6 +259,8 @@ class PrefsRepository internal constructor(
         val WEATHER_TEXT_SIZE_SP = intPreferencesKey("weather_text_size_sp")
         /** Weather line under the date; the reading itself is cached outside DataStore. */
         val WEATHER_ENABLED = booleanPreferencesKey("weather_enabled")
+        /** Battery percentage at the end of the date line (`Tuesday 22 December · 85%`). */
+        val SHOW_BATTERY_PERCENT = booleanPreferencesKey("show_battery_percent")
         /** Extra gap above the Home widget, in dp. */
         val WIDGET_SPACING_TOP_DP = intPreferencesKey("widget_spacing_top_dp")
         /** Extra gap below the Home widget, in dp. */
@@ -366,6 +370,7 @@ class PrefsRepository internal constructor(
             DATE_TEXT_SIZE_SP,
             WEATHER_TEXT_SIZE_SP,
             WEATHER_ENABLED,
+            SHOW_BATTERY_PERCENT,
             WIDGET_SPACING_TOP_DP,
             WIDGET_SPACING_BOTTOM_DP,
             WIDGET_OFFSET_X_DP,
@@ -510,6 +515,7 @@ class PrefsRepository internal constructor(
             weatherTextSizeSp = p[WEATHER_TEXT_SIZE_SP]?.let(::clampWeatherTextSizeSp)
                 ?: DEFAULT_WEATHER_TEXT_SIZE_SP,
             weatherEnabled = p[WEATHER_ENABLED] ?: true,
+            showBatteryPercent = p[SHOW_BATTERY_PERCENT] ?: true,
             widgetSpacingTopDp = p[WIDGET_SPACING_TOP_DP]?.let(::clampWidgetSpacingDp) ?: DEFAULT_WIDGET_SPACING_DP,
             widgetSpacingBottomDp = p[WIDGET_SPACING_BOTTOM_DP]?.let(::clampWidgetSpacingDp) ?: DEFAULT_WIDGET_SPACING_DP,
             widgetOffsetXDp = p[WIDGET_OFFSET_X_DP]?.let(::clampWidgetOffsetXDp) ?: DEFAULT_WIDGET_OFFSET_X_DP,
@@ -684,6 +690,10 @@ class PrefsRepository internal constructor(
 
     suspend fun setWeatherEnabled(enabled: Boolean) {
         dataStore.edit { it[WEATHER_ENABLED] = enabled }
+    }
+
+    suspend fun setShowBatteryPercent(enabled: Boolean) {
+        dataStore.edit { it[SHOW_BATTERY_PERCENT] = enabled }
     }
 
     suspend fun setWidgetSpacingTopDp(dp: Int) {

@@ -12,8 +12,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
@@ -49,6 +53,7 @@ import io.github.agaruppa.minislauncher.ui.theme.ClockOrangeDark
 import io.github.agaruppa.minislauncher.ui.theme.ClockOrangeLight
 import io.github.agaruppa.minislauncher.R
 import io.github.agaruppa.minislauncher.data.weather.WeatherFormat
+import io.github.agaruppa.minislauncher.data.weather.WeatherIcons
 import io.github.agaruppa.minislauncher.data.weather.WeatherLabels
 import io.github.agaruppa.minislauncher.data.weather.WeatherRepository
 import io.github.agaruppa.minislauncher.data.weather.WeatherSnapshot
@@ -90,6 +95,8 @@ fun ClockBatteryHeader(
     weatherTextSizeSp: Int = DEFAULT_WEATHER_TEXT_SIZE_SP,
     /** Settings → Appearance → Weather: the line under the date. */
     showWeather: Boolean = true,
+    /** Settings → Appearance → Clock → Show battery: the `· 85%` tail of the date line. */
+    showBattery: Boolean = true,
     /**
      * Current time from a shared ticker (Home already listens to ACTION_TIME_TICK). When set,
      * this header registers no time receiver of its own, so one minute produces one recomposition
@@ -204,7 +211,7 @@ fun ClockBatteryHeader(
     // Full weekday and month: "Tuesday 22 December" instead of "Tue 22 dec".
     val dateFormat = remember(locale) { SimpleDateFormat("EEEE d MMMM", locale) }
     val overlayTextColor = LocalOverlayText.current.text
-    val dateAnnotated = remember(date, batteryPercent, locale, overlayTextColor) {
+    val dateAnnotated = remember(date, batteryPercent, showBattery, locale, overlayTextColor) {
         // Keep the formatter's own casing (English gives "Tuesday 22 December") and only
         // capitalise the very first letter for languages that write the weekday lowercase.
         val rawDate = dateFormat.format(date)
@@ -214,7 +221,7 @@ fun ClockBatteryHeader(
             }
         buildAnnotatedString {
             append(rawDate)
-            if (batteryPercent >= 0) {
+            if (showBattery && batteryPercent >= 0) {
                 withStyle(SpanStyle(color = overlayTextColor.copy(alpha = 0.50f))) {
                     append("  ·  ")
                 }
@@ -290,28 +297,46 @@ fun ClockBatteryHeader(
             // Own size setting (default 13 sp, the size the date used to give it), clamped to
             // a positive range so a wrapped line never clips; the text wraps, not cut off.
             val weatherSizeSp = clampWeatherTextSizeSp(weatherTextSizeSp).toFloat()
-            Text(
-                text = weatherLine,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontSize = weatherSizeSp.sp,
-                    lineHeight = (weatherSizeSp * 1.35f).sp,
-                    fontWeight = FontWeight.Normal,
-                    letterSpacing = (-0.1).sp,
-                    fontFeatureSettings = "tnum",
-                    shadow = LocalOverlayText.current.shadow,
-                ),
-                color = LocalOverlayText.current.text.copy(alpha = 0.88f),
-                maxLines = 2,
-                softWrap = true,
-                overflow = TextOverflow.Visible,
+            val weatherKind = remember(weather) { WeatherIcons.kindFor(weather) }
+            val density = LocalDensity.current
+            // The glyph is sized off the weather text, not a fixed dp, so it grows with the
+            // size slider and the system font scale.
+            val iconSizeDp = with(density) { (weatherSizeSp * WEATHER_ICON_SCALE).sp.toDp() }
+            val iconGapDp = with(density) { (weatherSizeSp * WEATHER_ICON_GAP_SCALE).sp.toDp() }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(top = 2.dp),
-            )
+            ) {
+                if (weatherKind != null) {
+                    WeatherIcon(kind = weatherKind, sizeDp = iconSizeDp)
+                    Spacer(Modifier.width(iconGapDp))
+                }
+                Text(
+                    text = weatherLine,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = weatherSizeSp.sp,
+                        lineHeight = (weatherSizeSp * 1.35f).sp,
+                        fontWeight = FontWeight.Normal,
+                        letterSpacing = (-0.1).sp,
+                        fontFeatureSettings = "tnum",
+                        shadow = LocalOverlayText.current.shadow,
+                    ),
+                    color = LocalOverlayText.current.text.copy(alpha = 0.88f),
+                    maxLines = 2,
+                    softWrap = true,
+                    overflow = TextOverflow.Visible,
+                )
+            }
         }
     }
 }
 
 /** While Home stays on screen, re-check the weather this often (the cache lasts 45 minutes). */
 private const val WEATHER_REFRESH_INTERVAL_MS = 30 * 60_000L
+
+/** Weather glyph size and its gap to the text, as fractions of the weather font size. */
+private const val WEATHER_ICON_SCALE = 1.05f
+private const val WEATHER_ICON_GAP_SCALE = 0.30f
 
 @Composable
 fun ClockTimeText(

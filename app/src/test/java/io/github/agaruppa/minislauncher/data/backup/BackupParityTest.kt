@@ -317,4 +317,30 @@ class BackupParityTest {
         assertEquals(listOf("compose"), backup.shortcuts?.map { it.shortcutId })
         assertNull(backup.fontFile)
     }
+
+    @Test
+    fun `the show-battery switch is carried by a backup and restored`() {
+        // The key has to be in the allow-list, otherwise the parity test above fails.
+        assertTrue(
+            BackupSetting.all.any { it.name == PrefsRepository.SHOW_BATTERY_PERCENT.name },
+        )
+        assertTrue(RESTORED_PREF_KEYS.any { it.name == PrefsRepository.SHOW_BATTERY_PERCENT.name })
+
+        val prefs = mutablePreferencesOf(PrefsRepository.SHOW_BATTERY_PERCENT to false)
+        val settings = exportSettings(prefs, phone)
+        assertEquals(false, settings.flags[PrefsRepository.SHOW_BATTERY_PERCENT.name])
+
+        val backup = roundTrip(
+            LauncherBackup(
+                appVersion = "1.0.14",
+                language = "en",
+                settings = settings,
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        val plan = planRestore(backup, target(emptyList()))
+        assertEquals(false, plan.prefValues[PrefsRepository.SHOW_BATTERY_PERCENT])
+    }
+
 }

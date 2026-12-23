@@ -574,6 +574,8 @@
     <string name="settings_weather_text_size_reset_desc">Voltar aos 13 sp padrão</string>
     <string name="settings_weather_enabled">Mostrar clima</string>
     <string name="settings_weather_enabled_desc">Temperatura, chance de chuva, vento e sensação térmica abaixo da data</string>
+    <string name="settings_show_battery">Mostrar bateria</string>
+    <string name="settings_show_battery_desc">Porcentagem de bateria no fim da linha da data</string>
     <string name="settings_weather_needs_location">Permissão de localização necessária</string>
     <string name="settings_weather_needs_location_desc">Toque para o launcher localizar sua região para o clima</string>
     <string name="weather_temp">%1$s°</string>

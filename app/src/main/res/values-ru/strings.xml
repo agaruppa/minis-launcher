@@ -579,6 +579,8 @@
     <string name="settings_weather_text_size_reset_desc">Вернуть стандартные 13 sp</string>
     <string name="settings_weather_enabled">Показывать погоду</string>
     <string name="settings_weather_enabled_desc">Температура, вероятность осадков, ветер и ощущаемая температура под датой</string>
+    <string name="settings_show_battery">Показывать батарею</string>
+    <string name="settings_show_battery_desc">Заряд батареи в конце строки даты</string>
     <string name="settings_weather_needs_location">Нужно разрешение на геолокацию</string>
     <string name="settings_weather_needs_location_desc">Нажмите, чтобы лаунчер определил ваш район для прогноза</string>
     <string name="weather_temp">%1$s°</string>

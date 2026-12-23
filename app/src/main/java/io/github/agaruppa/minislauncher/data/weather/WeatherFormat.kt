@@ -29,15 +29,27 @@ data class WeatherLabels(
 /** Pure parsing and formatting of the weather line, so both can be unit tested without Android. */
 object WeatherFormat {
     private const val SEPARATOR = " · "
+    /** Typographic minus (U+2212) for temperatures below zero. */
+    private const val MINUS = "\u2212"
 
-    /** Whole degrees: `3`, `0`, `-4`. */
-    fun degrees(value: Double): String = value.roundToInt().toString()
+    /**
+     * Whole degrees with an explicit sign: `+3`, `+0`, `−4` (the minus is the typographic
+     * U+2212, not the hyphen). The degree sign itself comes from the string template.
+     */
+    fun degrees(value: Double): String {
+        val rounded = value.roundToInt()
+        return when {
+            rounded > 0 -> "+$rounded"
+            rounded < 0 -> "$MINUS${-rounded}"
+            else -> "+0"
+        }
+    }
 
     /** Whole km/h. */
     fun wind(value: Double): String = value.roundToInt().toString()
 
     /**
-     * The line under the date, e.g. `3° · 20% rain · 12 km/h · feels 1°`.
+     * The line under the date, e.g. `+3° · 20% rain · 12 km/h · feels +1°`.
      * Missing values are left out, so a null rain chance or wind never prints "null".
      * Returns null when there is nothing to show at all.
      */
@@ -56,6 +68,56 @@ object WeatherFormat {
 
     private fun fill(template: String, locale: Locale, vararg args: Any): String =
         runCatching { String.format(locale, template, *args) }.getOrElse { template }
+}
+
+/**
+ * The picture that stands in front of the weather line, chosen from the Open-Meteo
+ * [WeatherSnapshot.weatherCode] (WMO code). Pure data, so the mapping is unit tested.
+ */
+enum class WeatherIconKind {
+    /** Clear sky (0): a yellow sun. */
+    SUN,
+
+    /** Mainly clear / partly cloudy (1, 2): sun behind a cloud. */
+    SUN_CLOUD,
+
+    /** Overcast (3): a grey-blue cloud. */
+    CLOUD,
+
+    /** Fog and rime fog (45, 48): grey horizontal bars. */
+    FOG,
+
+    /** Drizzle, rain, freezing rain and rain showers (51–57, 61–67, 80–82). */
+    RAIN,
+
+    /** Snow, snow grains and snow showers (71–77, 85, 86): a light-blue snowflake. */
+    SNOW,
+
+    /** Thunderstorm with or without hail (95, 96, 99): a cloud with a bolt. */
+    THUNDERSTORM,
+}
+
+object WeatherIcons {
+    /**
+     * WMO weather code → icon, or null when there is no reading or the code is one this build
+     * does not know (no icon is drawn then, the line keeps its text alone).
+     */
+    fun kindFor(code: Int?): WeatherIconKind? = when (code) {
+        null -> null
+        0 -> WeatherIconKind.SUN
+        1, 2 -> WeatherIconKind.SUN_CLOUD
+        3 -> WeatherIconKind.CLOUD
+        45, 48 -> WeatherIconKind.FOG
+        51, 53, 55, 56, 57 -> WeatherIconKind.RAIN
+        61, 63, 65, 66, 67 -> WeatherIconKind.RAIN
+        80, 81, 82 -> WeatherIconKind.RAIN
+        71, 73, 75, 77 -> WeatherIconKind.SNOW
+        85, 86 -> WeatherIconKind.SNOW
+        95, 96, 99 -> WeatherIconKind.THUNDERSTORM
+        else -> null
+    }
+
+    fun kindFor(snapshot: WeatherSnapshot?): WeatherIconKind? = kindFor(snapshot?.weatherCode)
 }
 
 /** Reads the Open-Meteo `current` block. */

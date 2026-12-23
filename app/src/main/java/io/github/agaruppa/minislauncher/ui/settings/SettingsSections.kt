@@ -294,6 +294,7 @@ internal fun ClockWeatherSettingsContent(
     onDateTextSizeSpChangeFinished: (Int) -> Unit,
     onWeatherTextSizeSpChangeFinished: (Int) -> Unit = {},
     onWeatherEnabledChange: (Boolean) -> Unit,
+    onShowBatteryPercentChange: (Boolean) -> Unit = {},
     onRequestLocationPermission: () -> Unit,
     locationPermissionMissing: Boolean = false,
 ) {
@@ -360,6 +361,12 @@ internal fun ClockWeatherSettingsContent(
         subtitle = stringResource(R.string.settings_weather_enabled_desc),
         checked = homePrefs.weatherEnabled,
         onCheckedChange = onWeatherEnabledChange,
+    )
+    SettingsToggle(
+        title = stringResource(R.string.settings_show_battery),
+        subtitle = stringResource(R.string.settings_show_battery_desc),
+        checked = homePrefs.showBatteryPercent,
+        onCheckedChange = onShowBatteryPercentChange,
     )
     if (homePrefs.weatherEnabled && locationPermissionMissing) {
         SettingsAction(

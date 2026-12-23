@@ -1290,6 +1290,7 @@ fun HomeScreen(
                             dateTextSizeSp = homePrefs.dateTextSizeSp,
                             weatherTextSizeSp = homePrefs.weatherTextSizeSp,
                             showWeather = homePrefs.weatherEnabled,
+                            showBattery = homePrefs.showBatteryPercent,
                             // Shared ticker: the header no longer registers its own time receiver.
                             nowMillis = nowMillis,
                         )

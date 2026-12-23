@@ -643,6 +643,9 @@ fun SettingsScreen(
                                     scope.launch { prefsRepository.setWeatherEnabled(enabled) }
                                 }
                             },
+                            onShowBatteryPercentChange = { enabled ->
+                                scope.launch { prefsRepository.setShowBatteryPercent(enabled) }
+                            },
                             onRequestLocationPermission = {
                                 locationPermLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                             },

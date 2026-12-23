@@ -573,6 +573,8 @@
     <string name="settings_weather_text_size_reset_desc">Torna ai 13 sp predefiniti</string>
     <string name="settings_weather_enabled">Mostra meteo</string>
     <string name="settings_weather_enabled_desc">Temperatura, probabilità di pioggia, vento e temperatura percepita sotto la data</string>
+    <string name="settings_show_battery">Mostra batteria</string>
+    <string name="settings_show_battery_desc">Percentuale di carica in fondo alla riga della data</string>
     <string name="settings_weather_needs_location">Serve il permesso di posizione</string>
     <string name="settings_weather_needs_location_desc">Tocca per far rilevare al launcher la tua zona per il meteo</string>
     <string name="weather_temp">%1$s°</string>

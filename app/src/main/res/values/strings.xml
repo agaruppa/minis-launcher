@@ -563,6 +563,8 @@
     <string name="settings_weather_text_size_reset_desc">Back to the default 13 sp</string>
     <string name="settings_weather_enabled">Show weather</string>
     <string name="settings_weather_enabled_desc">Temperature, rain chance, wind and feels-like under the date</string>
+    <string name="settings_show_battery">Show battery</string>
+    <string name="settings_show_battery_desc">Battery percentage at the end of the date line</string>
     <string name="settings_weather_needs_location">Location permission needed</string>
     <string name="settings_weather_needs_location_desc">Tap to let the launcher find your area for the weather</string>
     <string name="weather_temp">%1$s°</string>

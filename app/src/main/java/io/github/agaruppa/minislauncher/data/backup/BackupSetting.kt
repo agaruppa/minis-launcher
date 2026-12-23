@@ -90,6 +90,7 @@ sealed class BackupSetting(val name: String) {
             Flag(PrefsRepository.SEARCH_CONTACTS),
             Flag(PrefsRepository.NIAGARA_BUTTON_ENABLED),
             Flag(PrefsRepository.WEATHER_ENABLED),
+            Flag(PrefsRepository.SHOW_BATTERY_PERCENT),
             Flag(PrefsRepository.HAPTICS_ENABLED),
             Flag(PrefsRepository.HAPTICS_RAIL_ENABLED),
             Flag(PrefsRepository.HAPTICS_HOME_ENABLED),
