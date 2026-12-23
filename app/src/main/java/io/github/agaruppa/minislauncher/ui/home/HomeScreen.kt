@@ -73,7 +73,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import kotlin.math.abs
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
@@ -236,6 +238,11 @@ fun HomeScreen(
     var isTorchOn by remember { mutableStateOf(false) }
     val carouselBoundsHolder = remember { object { var rect: Rect = Rect.Zero } }
     val homeListState = rememberLazyListState()
+    // Finger lens over the Home list: the row under the finger scales up, purely visually.
+    val homeRowMagnifier = remember { HomeRowMagnifier() }
+    DisposableEffect(homeRowMagnifier) {
+        onDispose { homeRowMagnifier.reset() }
+    }
     val homeOverscroll = rememberOverscrollEffect()
     var expandedFavoriteKeys by remember { mutableStateOf(emptySet<String>()) }
     var activeScrubSide by remember { mutableStateOf<RailSide?>(null) }
@@ -839,6 +846,7 @@ fun HomeScreen(
             // Text-only rows (icons hidden) are floored at a minimum height instead of the padding,
             // so the same setting has to lower that floor too, otherwise the slider does nothing.
             val homeTextRowMinHeight = homeTextRowMinHeightDp(homePrefs.homeRowSpacingDp).dp
+            val homeRowMagnifyRadiusPx = with(density) { HOME_ROW_MAGNIFY_RADIUS_DP.dp.toPx() }
             val containerHeightDp = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
             // Settings > Appearance > Home layout: the side padding of the Home list, so the list
             // can sit further right like Niagara without ever sliding off the right edge. The
@@ -927,6 +935,36 @@ fun HomeScreen(
                     // its own padding and the safe areas, only its placement moves.
                     .offset(x = homePrefs.homeOffsetXDp.dp, y = homePrefs.homeOffsetYDp.dp)
                     .padding(top = safeTopDp)
+                    // Finger lens: the observer only watches, it never consumes, so scrolling,
+                    // taps, long presses and the row swipes keep the same gesture pipeline.
+                    .onGloballyPositioned { coordinates ->
+                        homeRowMagnifier.listOriginY = coordinates.positionInRoot().y
+                    }
+                    .pointerInput(homeRowMagnifier) {
+                        try {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(
+                                    requireUnconsumed = false,
+                                    pass = PointerEventPass.Initial,
+                                )
+                                homeRowMagnifier.onFingerDown(down.position.y)
+                                try {
+                                    while (true) {
+                                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                                        val change = event.changes.firstOrNull { it.id == down.id }
+                                            ?: event.changes.firstOrNull()
+                                        if (change == null || !change.pressed) break
+                                        homeRowMagnifier.onFingerMove(change.position.y)
+                                        if (event.changes.none { it.pressed }) break
+                                    }
+                                } finally {
+                                    homeRowMagnifier.onFingerUp()
+                                }
+                            }
+                        } finally {
+                            homeRowMagnifier.reset()
+                        }
+                    }
                     .pointerInput(homeListState, homeSwipeController) {
                         try {
                             awaitEachGesture {
@@ -1121,6 +1159,14 @@ fun HomeScreen(
                         // recreated the composition of every row when the entry types differed.
                         contentType = { it::class },
                     ) { entry ->
+                        // One lens slot per row: it remembers where the row was placed, so the
+                        // scale follows the finger even while the list scrolls under it.
+                        val magnifySlot = remember { HomeRowMagnifySlot() }
+                        val magnifyModifier = rememberHomeRowMagnifierModifier(
+                            magnifier = homeRowMagnifier,
+                            slot = magnifySlot,
+                            radiusPx = homeRowMagnifyRadiusPx,
+                        )
                         // Notification maps are read through derived state inside the row scope:
                         // a new notification then recomposes only the row whose count changed
                         // instead of the whole Home list.
@@ -1184,6 +1230,7 @@ fun HomeScreen(
                                     swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
                                     rowVerticalPadding = homeRowPadding,
                                     rowMinHeight = homeTextRowMinHeight,
+                                    modifier = magnifyModifier,
                                 )
                             }
 
@@ -1222,6 +1269,7 @@ fun HomeScreen(
                                     rowVerticalPadding = homeRowPadding,
                                     rowMinHeight = homeTextRowMinHeight,
                                     rowSpacingExtra = homePrefs.homeRowSpacingDp,
+                                    modifier = magnifyModifier,
                                 )
                             }
 
@@ -1248,6 +1296,7 @@ fun HomeScreen(
                                     swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
                                     rowVerticalPadding = homeRowPadding,
                                     rowMinHeight = homeTextRowMinHeight,
+                                    modifier = magnifyModifier,
                                 )
                             }
                         }

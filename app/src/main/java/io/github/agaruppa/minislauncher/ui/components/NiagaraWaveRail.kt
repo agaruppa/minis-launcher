@@ -94,6 +94,21 @@ fun computeWaveTransform(
     )
 }
 
+/** Extra pop of the rail letter that sits exactly under the finger: 30 % on top of the wave. */
+const val RAIL_FINGER_POP_MAX = 0.30f
+
+/**
+ * Niagara's finger pop on the alphabet rail: the wave lifts every letter near the finger, and
+ * this adds a sharper peak to the one slot the finger is actually on. Returns 0 outside
+ * [radiusPx] and 1 at the finger centre, following the same raised cosine as the wave.
+ */
+fun computeFingerPopFactor(distancePx: Float, radiusPx: Float): Float {
+    if (radiusPx <= 0f || distancePx.isNaN() || radiusPx.isNaN()) return 0f
+    val dist = abs(distancePx)
+    if (dist >= radiusPx) return 0f
+    return 0.5f * (1f + cos(PI.toFloat() * (dist / radiusPx)))
+}
+
 fun railIndexForY(y: Float, railHeightPx: Float, count: Int): Int {
     if (count <= 0 || railHeightPx <= 0f) return -1
     return ((y / railHeightPx) * count).toInt().coerceIn(0, count - 1)
@@ -270,10 +285,10 @@ fun computeRailMetrics(
         letterLineHeightDp = letterLineHeightDp,
         letterWidthDp = letterWidthDp,
         hitWidthDp = hitWidthDp,
-        bubbleOuterSizeDp = 44f * bubbleScale,
-        bubbleInnerSizeDp = 42f * bubbleScale,
-        bubbleFontSizeDp = 19f * bubbleScale,
-        bubbleIconSizeDp = 20f * bubbleScale,
+        bubbleOuterSizeDp = 50f * bubbleScale,
+        bubbleInnerSizeDp = 48f * bubbleScale,
+        bubbleFontSizeDp = 23f * bubbleScale,
+        bubbleIconSizeDp = 24f * bubbleScale,
     )
 }
 
@@ -727,7 +742,12 @@ fun NiagaraWaveRail(
                         leftHandMode = leftHandMode,
                     )
                     translationX = wave.translationX * progress
-                    val scale = 1f + (wave.scale - 1f) * progress
+                    val slotHeightPx = railH / count
+                    val pop = computeFingerPopFactor(
+                        distancePx = abs(itemCenterY - fingerYState.floatValue),
+                        radiusPx = slotHeightPx * 0.62f,
+                    )
+                    val scale = (1f + (wave.scale - 1f) * progress) * (1f + RAIL_FINGER_POP_MAX * pop * progress)
                     scaleX = scale
                     scaleY = scale
                     alpha = currentRailAlpha * (if (progress > 0.01f) wave.alpha else currentRestingAlpha)
@@ -803,6 +823,10 @@ fun NiagaraWaveRail(
                     translationX = direction * badgeShift * progress
                     translationY = fingerYState.floatValue
                         .coerceIn(effectiveTop, effectiveTop + railH) - badgeHalfPx
+                    // The big letter grows out of the rail instead of just fading in.
+                    val bubbleScale = 0.72f + 0.28f * progress
+                    scaleX = bubbleScale
+                    scaleY = bubbleScale
                     alpha = progress
                 },
             contentAlignment = Alignment.Center,

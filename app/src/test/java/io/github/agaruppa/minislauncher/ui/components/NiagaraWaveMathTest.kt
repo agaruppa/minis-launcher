@@ -69,6 +69,19 @@ class NiagaraWaveMathTest {
     }
 
     @Test
+    fun `computeFingerPopFactor peaks on the finger slot and fades out at the slot edge`() {
+        assertEquals(1f, computeFingerPopFactor(0f, 10f), 0.001f)
+        assertEquals(0.5f, computeFingerPopFactor(5f, 10f), 0.001f)
+        assertEquals(1f, computeFingerPopFactor(-0.0001f, 10f), 0.001f)
+        assertEquals(0f, computeFingerPopFactor(10f, 10f), 0.001f)
+        assertEquals(0f, computeFingerPopFactor(40f, 10f), 0.001f)
+        assertEquals(0f, computeFingerPopFactor(0f, 0f), 0.001f)
+        assertEquals(0f, computeFingerPopFactor(Float.NaN, 10f), 0.001f)
+        // Same raised cosine as the wave: a quarter of the radius gives 0.8535.
+        assertEquals(0.853553f, computeFingerPopFactor(2.5f, 10f), 0.001f)
+    }
+
+    @Test
     fun `computeInitialRailTop centers near finger when hidden and preserves when visible`() {
         val centered = computeInitialRailTop(
             downY = 500f,
@@ -227,9 +240,9 @@ class NiagaraWaveMathTest {
         assertEquals(13f, rightHand.letterFontSizeDp, 0.001f)
         assertEquals(14f, rightHand.letterLineHeightDp, 0.001f)
         assertEquals(44f, rightHand.hitWidthDp, 0.001f)
-        assertEquals(44f, rightHand.bubbleOuterSizeDp, 0.001f)
-        assertEquals(42f, rightHand.bubbleInnerSizeDp, 0.001f)
-        assertEquals(19f, rightHand.bubbleFontSizeDp, 0.001f)
+        assertEquals(50f, rightHand.bubbleOuterSizeDp, 0.001f)
+        assertEquals(48f, rightHand.bubbleInnerSizeDp, 0.001f)
+        assertEquals(23f, rightHand.bubbleFontSizeDp, 0.001f)
 
         val leftHand = computeRailMetrics(
             entryCount = 20,
@@ -252,8 +265,8 @@ class NiagaraWaveMathTest {
         val tallSlotDp = tallScreen.railHeightDp / 28f
         assertTrue(tallScreen.letterLineHeightDp <= tallSlotDp + 0.001f)
         assertTrue(tallScreen.letterWidthDp + 12f <= tallScreen.hitWidthDp + 0.001f)
-        assertEquals(44f * 1.35f, tallScreen.bubbleOuterSizeDp, 0.001f)
-        assertEquals(19f * 1.35f, tallScreen.bubbleFontSizeDp, 0.001f)
+        assertEquals(50f * 1.35f, tallScreen.bubbleOuterSizeDp, 0.001f)
+        assertEquals(23f * 1.35f, tallScreen.bubbleFontSizeDp, 0.001f)
 
         val compactScreen = computeRailMetrics(
             entryCount = 28,
