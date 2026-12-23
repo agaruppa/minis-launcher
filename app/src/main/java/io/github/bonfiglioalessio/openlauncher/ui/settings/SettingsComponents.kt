@@ -37,6 +37,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.MIN_AREA_TEXT_SP
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
+import io.github.bonfiglioalessio.openlauncher.util.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import kotlin.math.roundToInt
 
@@ -449,6 +450,18 @@ internal fun favoritesDisplayModeLabel(mode: FavoritesDisplayMode): String = whe
     FavoritesDisplayMode.DEFAULT -> stringResource(R.string.favorites_display_default)
     FavoritesDisplayMode.ICONS_ONLY -> stringResource(R.string.favorites_display_icons_only)
     FavoritesDisplayMode.NAMES_ONLY -> stringResource(R.string.favorites_display_names_only)
+}
+
+@Composable
+internal fun folderIconStyleLabel(style: FolderIconStyle): String = when (style) {
+    FolderIconStyle.GRID -> stringResource(R.string.folder_icon_style_grid)
+    FolderIconStyle.CATEGORY -> stringResource(R.string.folder_icon_style_category)
+}
+
+@Composable
+internal fun folderIconStyleDesc(style: FolderIconStyle): String = when (style) {
+    FolderIconStyle.GRID -> stringResource(R.string.folder_icon_style_grid_desc)
+    FolderIconStyle.CATEGORY -> stringResource(R.string.folder_icon_style_category_desc)
 }
 
 @Composable

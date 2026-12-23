@@ -35,6 +35,7 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
+import io.github.bonfiglioalessio.openlauncher.util.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.util.IconPackInfo
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
@@ -415,6 +416,43 @@ internal fun FavoritesDisplayModePickerSheet(
                     subtitle = favoritesDisplayModeDesc(mode),
                     selected = selectedMode == mode,
                     onClick = { onSelect(mode) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun FolderIconStylePickerSheet(
+    selectedStyle: FolderIconStyle,
+    onSelect: (FolderIconStyle) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 6.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_folder_icon_style),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SheetInk,
+            )
+            Text(
+                text = stringResource(R.string.settings_folder_icon_style_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = SheetInk.copy(alpha = 0.7f),
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            FolderIconStyle.entries.forEach { style ->
+                PickerOptionRow(
+                    title = folderIconStyleLabel(style),
+                    subtitle = folderIconStyleDesc(style),
+                    selected = selectedStyle == style,
+                    onClick = { onSelect(style) },
                 )
             }
         }

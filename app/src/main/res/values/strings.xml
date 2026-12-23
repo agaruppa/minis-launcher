@@ -459,6 +459,12 @@
     <string name="settings_home_offset_desc">Moves the clock, the date and every app row together, in dp</string>
     <string name="settings_home_offset_reset">Reset shift</string>
     <string name="settings_home_offset_reset_desc">Back to the default Home position</string>
+    <string name="settings_folder_icon_style">Folder icon</string>
+    <string name="settings_folder_icon_style_desc">How a folder is drawn in the Home list</string>
+    <string name="folder_icon_style_grid">App previews</string>
+    <string name="folder_icon_style_grid_desc">A folder shows a 2×2 grid of the icons of its apps</string>
+    <string name="folder_icon_style_category">Category icon</string>
+    <string name="folder_icon_style_category_desc">A folder shows one icon of its category: a chat bubble for Messengers, a card for Finance, and so on</string>
     <string name="settings_home_row_spacing">Row spacing</string>
     <string name="settings_home_row_spacing_desc">Extra vertical step between the favorite rows on Home, in dp; 0 keeps the default look, negative values tighten the list</string>
     <string name="settings_home_row_spacing_reset">Reset row spacing</string>

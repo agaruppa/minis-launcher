@@ -49,6 +49,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.notification.formatNotificationBadge
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
+import io.github.bonfiglioalessio.openlauncher.util.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import io.github.bonfiglioalessio.openlauncher.util.IconBoundsTarget
@@ -135,6 +136,8 @@ fun FolderRow(
     rowVerticalPadding: Dp = 10.dp,
     /** Minimum height of the row when the icon is hidden (text-only list): 48 dp unless Home lowers it. */
     rowMinHeight: Dp = 48.dp,
+    /** Folder icon style: 2x2 app preview (default) or one icon of the folder category. */
+    iconStyle: FolderIconStyle = FolderIconStyle.GRID,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val overlayText = LocalOverlayText.current
@@ -241,12 +244,21 @@ fun FolderRow(
                 contentAlignment = Alignment.Center,
                 modifier = boundsModifier,
             ) {
-                FolderPreviewIcon(
-                    apps = folder.apps,
-                    boxSize = 38.dp,
-                    iconSize = 14.dp,
-                    cornerRadius = 14.dp,
-                )
+                if (iconStyle == FolderIconStyle.CATEGORY) {
+                    FolderCategoryIcon(
+                        name = folder.name,
+                        apps = folder.apps,
+                        boxSize = 38.dp,
+                        cornerRadius = 14.dp,
+                    )
+                } else {
+                    FolderPreviewIcon(
+                        apps = folder.apps,
+                        boxSize = 38.dp,
+                        iconSize = 14.dp,
+                        cornerRadius = 14.dp,
+                    )
+                }
                 if (badgeLabel != null) {
                     NotificationCountBadge(
                         badgeLabel = badgeLabel,

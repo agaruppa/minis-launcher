@@ -475,6 +475,12 @@
     <string name="settings_home_offset_desc">Сдвигает часы, дату и все строки приложений вместе, в dp</string>
     <string name="settings_home_offset_reset">Сбросить сдвиг</string>
     <string name="settings_home_offset_reset_desc">Вернуть главному экрану обычное положение</string>
+    <string name="settings_folder_icon_style">Иконка папки</string>
+    <string name="settings_folder_icon_style_desc">Как папка рисуется в списке на главном экране</string>
+    <string name="folder_icon_style_grid">Превью приложений</string>
+    <string name="folder_icon_style_grid_desc">Папка показывает сетку 2×2 из иконок своих приложений</string>
+    <string name="folder_icon_style_category">Иконка категории</string>
+    <string name="folder_icon_style_category_desc">Папка показывает одну иконку своей категории: чат для «Мессенджеров», карту для «Финансов» и так далее</string>
     <string name="settings_home_row_spacing">Расстояние между строками</string>
     <string name="settings_home_row_spacing_desc">Дополнительный вертикальный шаг между строками избранного на главном экране, в dp; 0 — обычный вид, отрицательные значения уплотняют список</string>
     <string name="settings_home_row_spacing_reset">Сбросить расстояние</string>

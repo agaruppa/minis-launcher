@@ -1024,6 +1024,7 @@ fun HomeScreen(
                                     notificationCount = folderNotifCount,
                                     showIcon = homePrefs.showFavoriteIcons,
                                     showLabel = homePrefs.showFavoriteLabels,
+                                    iconStyle = homePrefs.resolvedFolderIconStyle,
                                     onBounds = { rowBounds.rect = it },
                                     onClick = { modals.openFolderCard(entry.id, rowBounds.rect) },
                                     onLongClick = { modals.editingFolderId = entry.id },

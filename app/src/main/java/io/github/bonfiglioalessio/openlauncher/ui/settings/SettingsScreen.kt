@@ -147,6 +147,7 @@ fun SettingsScreen(
     var showSearchEngineDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
     var showFavoritesDisplayModeDialog by remember { mutableStateOf(false) }
+    var showFolderIconStyleDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
     var editingSwipeDirection by remember { mutableStateOf<HorizontalSwipeDirection?>(null) }
@@ -609,6 +610,7 @@ fun SettingsScreen(
                             isCalendarGranted = isCalendarGranted,
                             onOpenEditFavorites = { showEditFavorites = true },
                             onOpenFavoritesDisplayModeDialog = { showFavoritesDisplayModeDialog = true },
+                            onOpenFolderIconStyleDialog = { showFolderIconStyleDialog = true },
                             onShowHomeWidgetsChange = { enabled ->
                                 scope.launch { prefsRepository.setShowHomeWidgets(enabled) }
                             },
@@ -911,6 +913,17 @@ fun SettingsScreen(
                 showFavoritesDisplayModeDialog = false
             },
             onDismiss = { showFavoritesDisplayModeDialog = false },
+        )
+    }
+
+    if (showFolderIconStyleDialog) {
+        FolderIconStylePickerSheet(
+            selectedStyle = homePrefs.resolvedFolderIconStyle,
+            onSelect = { style ->
+                scope.launch { prefsRepository.setFolderIconStyle(style) }
+                showFolderIconStyleDialog = false
+            },
+            onDismiss = { showFolderIconStyleDialog = false },
         )
     }
 

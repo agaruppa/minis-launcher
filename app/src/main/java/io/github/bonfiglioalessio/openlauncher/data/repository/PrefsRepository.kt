@@ -43,6 +43,7 @@ import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_HOME_ROW_SPACING_DP
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_WIDGET_SPACING_DP
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_WIDGET_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
+import io.github.bonfiglioalessio.openlauncher.util.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
@@ -140,6 +141,8 @@ data class HomePrefs(
     val mutedHubPackages: Set<String> = emptySet(),
     val showFavoriteLabels: Boolean = true,
     val favoritesDisplayMode: String = FavoritesDisplayMode.DEFAULT.id,
+    /** One icon per folder: 2x2 app preview (default) or the folder category glyph. */
+    val folderIconStyle: String = FolderIconStyle.GRID.id,
     val homeWidgets: List<StoredHomeWidget> = emptyList(),
     val widgetCarouselHeight: String = WidgetCarouselHeight.MEDIUM.id,
     val widgetMonochromeTheme: Boolean = true,
@@ -150,6 +153,9 @@ data class HomePrefs(
 
     val showFavoriteIcons: Boolean
         get() = resolvedFavoritesDisplayMode.showIcon
+
+    val resolvedFolderIconStyle: FolderIconStyle
+        get() = FolderIconStyle.fromId(folderIconStyle)
 
     /** True when at least one surface shows notifications inline, so their texts must be read. */
     val anyInlineNotifications: Boolean
@@ -252,6 +258,8 @@ class PrefsRepository internal constructor(
         val MUTED_HUB_PACKAGES = stringSetPreferencesKey("muted_hub_packages")
         val SHOW_FAVORITE_LABELS = booleanPreferencesKey("show_favorite_labels")
         val FAVORITES_DISPLAY_MODE = stringPreferencesKey("favorites_display_mode")
+        /** Folder icon style on Home: "grid" (2x2 preview) or "category" (one icon). */
+        val FOLDER_ICON_STYLE = stringPreferencesKey("folder_icon_style")
         val HOME_WIDGETS_RAW = stringPreferencesKey("home_widgets_raw")
         val WIDGET_CAROUSEL_HEIGHT = stringPreferencesKey("widget_carousel_height")
         val WIDGET_MONOCHROME_THEME = booleanPreferencesKey("widget_monochrome_theme")
@@ -370,6 +378,8 @@ class PrefsRepository internal constructor(
             mutedHubPackages = p[MUTED_HUB_PACKAGES] ?: emptySet(),
             showFavoriteLabels = resolvedFavoritesDisplayMode.showLabel,
             favoritesDisplayMode = resolvedFavoritesDisplayMode.id,
+            folderIconStyle = p[FOLDER_ICON_STYLE]?.let(FolderIconStyle::fromId)?.id
+                ?: FolderIconStyle.GRID.id,
             homeWidgets = parseStoredHomeWidgets(p[HOME_WIDGETS_RAW]),
             widgetCarouselHeight = WidgetCarouselHeight.fromId(p[WIDGET_CAROUSEL_HEIGHT]).id,
             widgetMonochromeTheme = p[WIDGET_MONOCHROME_THEME] ?: true,
@@ -716,6 +726,10 @@ class PrefsRepository internal constructor(
             prefs[FAVORITES_DISPLAY_MODE] = mode.id
             prefs[SHOW_FAVORITE_LABELS] = mode.showLabel
         }
+    }
+
+    suspend fun setFolderIconStyle(style: FolderIconStyle) {
+        dataStore.edit { prefs -> prefs[FOLDER_ICON_STYLE] = style.id }
     }
 
     suspend fun setShowFavoriteLabels(show: Boolean) {

@@ -297,3 +297,20 @@ enum class FavoritesDisplayMode(val id: String) {
             entries.firstOrNull { it.id == id } ?: DEFAULT
     }
 }
+
+/**
+ * How a Home folder is drawn in the favorites list.
+ *
+ * [GRID] is the built-in look: a 2x2 preview of the apps inside. [CATEGORY] draws one icon per
+ * folder — the glyph of the folder's category when its name matches one (the auto organiser
+ * names folders after AppCategory.displayName), otherwise the first app of the folder.
+ */
+enum class FolderIconStyle(val id: String) {
+    GRID("grid"),
+    CATEGORY("category");
+
+    companion object {
+        fun fromId(id: String?): FolderIconStyle =
+            entries.firstOrNull { it.id == id } ?: GRID
+    }
+}

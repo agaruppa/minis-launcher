@@ -399,6 +399,7 @@ internal fun HomeSettingsContent(
     onShowNotificationPreviewsChange: (Boolean) -> Unit,
     onOpenInlineNotificationsDialog: () -> Unit,
     onOrganizeIntoFolders: () -> Unit = {},
+    onOpenFolderIconStyleDialog: () -> Unit = {},
     organizeSubtitle: String? = null,
     niagaraTapAppLabel: String = "",
     niagaraSwipeAppLabel: String = "",
@@ -423,6 +424,11 @@ internal fun HomeSettingsContent(
         title = stringResource(R.string.settings_organize_folders),
         subtitle = organizeSubtitle ?: stringResource(R.string.settings_organize_folders_desc),
         onClick = onOrganizeIntoFolders,
+    )
+    SettingsAction(
+        title = stringResource(R.string.settings_folder_icon_style),
+        subtitle = folderIconStyleLabel(homePrefs.resolvedFolderIconStyle),
+        onClick = onOpenFolderIconStyleDialog,
     )
     DpValueSlider(
         title = stringResource(R.string.settings_folder_card_side_inset),

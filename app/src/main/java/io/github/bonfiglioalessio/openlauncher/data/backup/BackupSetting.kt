@@ -37,6 +37,7 @@ import io.github.bonfiglioalessio.openlauncher.util.MIN_NIAGARA_BUTTON_OFFSET_X_
 import io.github.bonfiglioalessio.openlauncher.util.MIN_NIAGARA_BUTTON_OFFSET_Y_DP
 import io.github.bonfiglioalessio.openlauncher.util.normalizeButtonUrl
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
+import io.github.bonfiglioalessio.openlauncher.util.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 
@@ -114,6 +115,9 @@ sealed class BackupSetting(val name: String) {
             },
             Choice(PrefsRepository.FAVORITES_DISPLAY_MODE) { id ->
                 FavoritesDisplayMode.entries.idOrNull(id) { it.id }
+            },
+            Choice(PrefsRepository.FOLDER_ICON_STYLE) { id ->
+                FolderIconStyle.entries.idOrNull(id) { it.id }
             },
             Choice(PrefsRepository.ICON_PACK_PACKAGE) { id ->
                 id.trim().takeIf { it == BUILTIN_OUTLINE_ICON_PACK || isPlausiblePackageName(it) }
