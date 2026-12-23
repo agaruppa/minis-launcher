@@ -812,8 +812,8 @@ fun HomeScreen(
             // overlay. A short list that already ends above it gets none, so there is no empty gap
             // to drag into and nothing to scroll; a long list gets exactly the overlay height, so
             // its last row stops on top of the overlay and the scroll never runs past the rows.
-            // The list height is only known while the first and the last row are both laid out;
-            // otherwise the padding is 0 and homeListBottomPaddingPx keeps the full reserve.
+            // The height of the rows is only known while the first and the last row are both laid
+            // out; otherwise it reads 0 and homeListBottomPaddingPx keeps the full reserve.
             val bottomListPaddingPx by remember(homeListState, requiredBottomListPaddingPx) {
                 derivedStateOf {
                     val info = homeListState.layoutInfo
