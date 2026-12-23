@@ -173,7 +173,7 @@
     <string name="clock_style_classic">Clássico</string>
     <string name="clock_style_classic_desc">Grande e limpo, com dois-pontos suaves</string>
     <string name="clock_style_minimal">Minimalista claro</string>
-    <string name="clock_style_minimal_desc">Elegante e leve, no estilo Niagara</string>
+    <string name="clock_style_minimal_desc">Elegante e leve, estilo minimalista</string>
     <string name="clock_style_outline">Contorno</string>
     <string name="clock_style_outline_desc">Dígitos brancos em contorno, combinando com os ícones</string>
     <string name="clock_style_stacked">Empilhado</string>

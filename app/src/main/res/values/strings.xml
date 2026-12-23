@@ -185,7 +185,7 @@
     <string name="clock_style_classic">Classic</string>
     <string name="clock_style_classic_desc">Large and clean with a soft colon</string>
     <string name="clock_style_minimal">Minimal light</string>
-    <string name="clock_style_minimal_desc">Sleek and lightweight Niagara-style</string>
+    <string name="clock_style_minimal_desc">Sleek and lightweight minimal style</string>
     <string name="clock_style_outline">Outline</string>
     <string name="clock_style_outline_desc">White outlined digits matching the icons</string>
     <string name="clock_style_stacked">Stacked</string>
@@ -508,7 +508,7 @@
     <string name="settings_widget_offset_x_desc">Slides the Home widget box left or right, in dp; 0 keeps the current position, negative values line the widget up with the date and the app rows</string>
     <string name="settings_widget_spacing_reset">Reset widget spacing</string>
     <string name="settings_widget_spacing_reset_desc">Back to the default gaps around the widget</string>
-    <string name="settings_section_niagara_button">Niagara Button</string>
+    <string name="settings_section_niagara_button">Corner button</string>
     <string name="settings_niagara_button">Floating button</string>
     <string name="settings_niagara_button_desc">Round button in the bottom-right corner of Home</string>
     <string name="settings_niagara_button_tap_app">Tap opens</string>
@@ -526,7 +526,7 @@
     <string name="settings_niagara_button_offset_desc">Moves the button only, in dp; 0 is the bottom-right corner</string>
     <string name="settings_niagara_button_offset_reset">Reset button position</string>
     <string name="settings_niagara_button_offset_reset_desc">Back to the bottom-right corner</string>
-    <string name="niagara_button_cd">Niagara button</string>
+    <string name="niagara_button_cd">Corner button</string>
     <string name="settings_inline_notif_title">Inline notifications</string>
     <string name="settings_subsection_weather">Weather</string>
     <string name="settings_weather_text_size">Weather size</string>

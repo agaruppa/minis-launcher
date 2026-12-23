@@ -191,7 +191,7 @@
     <string name="clock_style_classic">Классика</string>
     <string name="clock_style_classic_desc">Крупные цифры с мягким двоеточием</string>
     <string name="clock_style_minimal">Лёгкий минимализм</string>
-    <string name="clock_style_minimal_desc">Строгий и воздушный стиль Niagara</string>
+    <string name="clock_style_minimal_desc">Строгий и воздушный минималистичный стиль</string>
     <string name="clock_style_outline">Контур</string>
     <string name="clock_style_outline_desc">Белые контурные цифры в тон значкам</string>
     <string name="clock_style_stacked">Стопка</string>
@@ -524,7 +524,7 @@
     <string name="settings_widget_offset_x_desc">Двигает рамку виджета на главном экране влево или вправо, в dp; 0 — текущее положение, отрицательные значения выравнивают виджет по дате и строкам приложений</string>
     <string name="settings_widget_spacing_reset">Сбросить отступы</string>
     <string name="settings_widget_spacing_reset_desc">Вернуть обычные отступы вокруг виджета</string>
-    <string name="settings_section_niagara_button">Кнопка Niagara</string>
+    <string name="settings_section_niagara_button">Угловая кнопка</string>
     <string name="settings_niagara_button">Плавающая кнопка</string>
     <string name="settings_niagara_button_desc">Круглая кнопка в правом нижнем углу главного экрана</string>
     <string name="settings_niagara_button_tap_app">Нажатие открывает</string>
@@ -542,7 +542,7 @@
     <string name="settings_niagara_button_offset_desc">Двигает только кнопку, в dp; 0 — правый нижний угол</string>
     <string name="settings_niagara_button_offset_reset">Сбросить положение кнопки</string>
     <string name="settings_niagara_button_offset_reset_desc">Вернуть в правый нижний угол</string>
-    <string name="niagara_button_cd">Кнопка Niagara</string>
+    <string name="niagara_button_cd">Угловая кнопка</string>
     <string name="settings_inline_notif_title">Уведомления в строке</string>
     <string name="settings_subsection_weather">Погода</string>
     <string name="settings_weather_text_size">Размер погоды</string>
