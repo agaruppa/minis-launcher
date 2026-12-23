@@ -6,6 +6,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -18,17 +20,22 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.ui.theme.NiagaraOrange
 
 /**
  * Floating "Niagara Button": a round orange button in the bottom-right corner of Home.
- * A tap opens [primaryApp]; a swipe up on the button opens [swipeApp]. The gesture is handled
- * here (and consumed), so the Home swipe/double-tap detectors do not fire under the button.
+ * A tap opens [primaryApp] (or [primaryUrl]); a swipe up opens [swipeApp] (or [swipeUrl]).
+ * The gesture is handled here (and consumed), so the Home swipe/double-tap detectors do not
+ * fire under the button.
  */
 @Composable
 fun NiagaraButton(
@@ -37,6 +44,9 @@ fun NiagaraButton(
     onTap: () -> Unit,
     onSwipeUp: () -> Unit,
     modifier: Modifier = Modifier,
+    primaryUrl: String? = null,
+    swipeUrl: String? = null,
+    primaryUrlLabel: String? = null,
     contentDescription: String? = null,
     size: Dp = 56.dp,
 ) {
@@ -45,7 +55,7 @@ fun NiagaraButton(
     val swipeUpThresholdPx = with(density) { 24.dp.toPx() }
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnSwipeUp by rememberUpdatedState(onSwipeUp)
-    val hasSwipeApp = swipeApp != null
+    val hasSwipeTarget = swipeApp != null || swipeUrl != null
 
     Box(
         modifier = modifier
@@ -60,7 +70,7 @@ fun NiagaraButton(
                     Modifier
                 }
             )
-            .pointerInput(hasSwipeApp, swipeUpThresholdPx) {
+            .pointerInput(hasSwipeTarget, swipeUpThresholdPx) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     down.consume()
@@ -81,7 +91,7 @@ fun NiagaraButton(
                         if (!firedSwipe && totalDy <= -swipeUpThresholdPx) {
                             firedSwipe = true
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            if (hasSwipeApp) currentOnSwipeUp()
+                            if (hasSwipeTarget) currentOnSwipeUp()
                         }
                         if (!change.pressed) {
                             released = true
@@ -96,16 +106,37 @@ fun NiagaraButton(
         contentAlignment = Alignment.Center,
     ) {
         val app = primaryApp
-        if (app != null) {
-            AppIcon(app = app, size = size * 0.56f)
-        } else {
-            // No app bound yet: a plain white dot keeps the button recognisable.
-            Box(
-                modifier = Modifier
-                    .size(12.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.9f)),
-            )
+        val url = primaryUrl
+        when {
+            app != null -> AppIcon(app = app, size = size * 0.56f)
+            url != null -> {
+                val label = primaryUrlLabel?.trim().orEmpty()
+                if (label.isNotEmpty()) {
+                    // A link has no launcher icon: show the first letter of its name.
+                    Text(
+                        text = label.take(1).uppercase(),
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = (size.value * 0.42f).sp,
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_open_in_new),
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(size * 0.5f),
+                    )
+                }
+            }
+            else -> {
+                // No target bound yet: a plain white dot keeps the button recognisable.
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.9f)),
+                )
+            }
         }
     }
 }

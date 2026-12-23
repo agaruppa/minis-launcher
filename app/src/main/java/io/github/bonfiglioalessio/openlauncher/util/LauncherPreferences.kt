@@ -16,6 +16,58 @@ fun clampHomeOffsetXDp(dp: Int): Int = dp.coerceIn(MIN_HOME_OFFSET_X_DP, MAX_HOM
 
 fun clampHomeOffsetYDp(dp: Int): Int = dp.coerceIn(MIN_HOME_OFFSET_Y_DP, MAX_HOME_OFFSET_Y_DP)
 
+/**
+ * Range of the Niagara Button shift, in dp, on top of the corner placement and the safe areas.
+ * X moves the button sideways (left is negative), Y moves it up the screen (negative) — the
+ * button starts in the bottom-right corner, so positive Y would push it off screen.
+ */
+const val MIN_NIAGARA_BUTTON_OFFSET_X_DP = -160
+const val MAX_NIAGARA_BUTTON_OFFSET_X_DP = 160
+const val MIN_NIAGARA_BUTTON_OFFSET_Y_DP = -600
+const val MAX_NIAGARA_BUTTON_OFFSET_Y_DP = 0
+
+fun clampNiagaraButtonOffsetXDp(dp: Int): Int =
+    dp.coerceIn(MIN_NIAGARA_BUTTON_OFFSET_X_DP, MAX_NIAGARA_BUTTON_OFFSET_X_DP)
+
+fun clampNiagaraButtonOffsetYDp(dp: Int): Int =
+    dp.coerceIn(MIN_NIAGARA_BUTTON_OFFSET_Y_DP, MAX_NIAGARA_BUTTON_OFFSET_Y_DP)
+
+/** Upper bound for a stored link, so a bad backup cannot put a huge string in prefs. */
+const val MAX_BUTTON_URL_LENGTH = 2048
+const val MAX_BUTTON_URL_LABEL_LENGTH = 60
+
+/**
+ * Normalises a link typed by the user: blank means "no link", a missing scheme becomes
+ * `https://`, and anything without a host (e.g. a bare `https://`) is rejected as invalid.
+ */
+fun normalizeButtonUrl(raw: String?): String? {
+    val trimmed = raw?.trim().orEmpty().take(MAX_BUTTON_URL_LENGTH)
+    if (trimmed.isEmpty()) return null
+    val lower = trimmed.lowercase()
+    val alreadyHasScheme = HIERARCHICAL_SCHEME.containsMatchIn(trimmed) ||
+        SPECIAL_SCHEMES.any { lower.startsWith(it) }
+    val withScheme = if (alreadyHasScheme) trimmed else "https://$trimmed"
+    val uri = runCatching { Uri.parse(withScheme) }.getOrNull() ?: return null
+    val scheme = uri.scheme?.lowercase() ?: return null
+    if (scheme == "http" || scheme == "https") {
+        if (uri.host.isNullOrBlank()) return null
+    } else if (withScheme.substringAfter(':').isBlank()) {
+        return null
+    }
+    return withScheme
+}
+
+/** Label shown for a link: the stored name, or the host when the user left the name empty. */
+fun buttonUrlLabel(url: String, label: String?): String {
+    val trimmedLabel = label?.trim().orEmpty()
+    if (trimmedLabel.isNotEmpty()) return trimmedLabel
+    val host = runCatching { Uri.parse(url).host }.getOrNull()
+    return host?.removePrefix("www.")?.takeIf { it.isNotBlank() } ?: url
+}
+
+private val HIERARCHICAL_SCHEME = Regex("^[a-zA-Z][a-zA-Z0-9+.\\-]*://")
+private val SPECIAL_SCHEMES = listOf("mailto:", "tel:", "sms:", "geo:")
+
 enum class HorizontalSwipeDirection {
     LEFT,
     RIGHT,

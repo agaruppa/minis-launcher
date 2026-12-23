@@ -24,7 +24,13 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -88,6 +94,9 @@ import io.github.bonfiglioalessio.openlauncher.util.openAppInfo
 import io.github.bonfiglioalessio.openlauncher.util.openDefaultLauncherSettings
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.resolveHomeSwipeAction
+import io.github.bonfiglioalessio.openlauncher.util.buttonUrlLabel
+import io.github.bonfiglioalessio.openlauncher.util.normalizeButtonUrl
+import io.github.bonfiglioalessio.openlauncher.util.MAX_BUTTON_URL_LABEL_LENGTH
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -312,6 +321,17 @@ fun SettingsScreen(
         } else {
             appList.firstOrNull { it.appKey == trimmedKey }?.appLabel
                 ?: trimmedKey.substringBefore('|')
+        }
+    }
+    // Niagara Button targets are either an app or a link, never both: show whichever is bound.
+    val formatNiagaraTargetLabel: (String?, String?, String?) -> String = { url, urlLabel, appKey ->
+        if (!url.isNullOrBlank()) {
+            context.getString(
+                R.string.settings_niagara_button_link_value,
+                buttonUrlLabel(url, urlLabel),
+            )
+        } else {
+            formatAppKeyLabel(appKey)
         }
     }
     val fontPickerLauncher = rememberLauncherForActivityResult(
@@ -557,13 +577,27 @@ fun SettingsScreen(
                                 }
                             },
                             organizeSubtitle = organizeSubtitle,
-                            niagaraTapAppLabel = formatAppKeyLabel(homePrefs.niagaraButtonAppKey),
-                            niagaraSwipeAppLabel = formatAppKeyLabel(homePrefs.niagaraButtonSwipeAppKey),
+                            niagaraTapAppLabel = formatNiagaraTargetLabel(
+                                homePrefs.niagaraButtonUrl,
+                                homePrefs.niagaraButtonUrlLabel,
+                                homePrefs.niagaraButtonAppKey,
+                            ),
+                            niagaraSwipeAppLabel = formatNiagaraTargetLabel(
+                                homePrefs.niagaraButtonSwipeUrl,
+                                homePrefs.niagaraButtonSwipeUrlLabel,
+                                homePrefs.niagaraButtonSwipeAppKey,
+                            ),
                             onNiagaraButtonEnabledChange = { enabled ->
                                 scope.launch { prefsRepository.setNiagaraButtonEnabled(enabled) }
                             },
                             onOpenNiagaraTapAppPicker = { showNiagaraTapPicker = true },
                             onOpenNiagaraSwipeAppPicker = { showNiagaraSwipePicker = true },
+                            onNiagaraButtonOffsetXChangeFinished = { dp ->
+                                scope.launch { prefsRepository.setNiagaraButtonOffsetXDp(dp) }
+                            },
+                            onNiagaraButtonOffsetYChangeFinished = { dp ->
+                                scope.launch { prefsRepository.setNiagaraButtonOffsetYDp(dp) }
+                            },
                         )
 
                         SettingsCategory.NAVIGATION_AND_SEARCH -> NavigationAndSearchSettingsContent(
@@ -873,10 +907,16 @@ fun SettingsScreen(
         NiagaraButtonAppPickerSheet(
             title = stringResource(R.string.settings_niagara_button_tap_app),
             selectedAppKey = homePrefs.niagaraButtonAppKey,
+            selectedUrl = homePrefs.niagaraButtonUrl,
+            selectedUrlLabel = homePrefs.niagaraButtonUrlLabel,
             apps = appList.filterNot { it.isPrivateSpace },
             iconPackKey = homePrefs.iconPackPackage,
             onSelect = { appKey ->
                 scope.launch { prefsRepository.setNiagaraButtonAppKey(appKey) }
+                showNiagaraTapPicker = false
+            },
+            onSelectUrl = { url, label ->
+                scope.launch { prefsRepository.setNiagaraButtonUrl(url, label) }
                 showNiagaraTapPicker = false
             },
             onDismiss = { showNiagaraTapPicker = false },
@@ -887,10 +927,16 @@ fun SettingsScreen(
         NiagaraButtonAppPickerSheet(
             title = stringResource(R.string.settings_niagara_button_swipe_app),
             selectedAppKey = homePrefs.niagaraButtonSwipeAppKey,
+            selectedUrl = homePrefs.niagaraButtonSwipeUrl,
+            selectedUrlLabel = homePrefs.niagaraButtonSwipeUrlLabel,
             apps = appList.filterNot { it.isPrivateSpace },
             iconPackKey = homePrefs.iconPackPackage,
             onSelect = { appKey ->
                 scope.launch { prefsRepository.setNiagaraButtonSwipeAppKey(appKey) }
+                showNiagaraSwipePicker = false
+            },
+            onSelectUrl = { url, label ->
+                scope.launch { prefsRepository.setNiagaraButtonSwipeUrl(url, label) }
                 showNiagaraSwipePicker = false
             },
             onDismiss = { showNiagaraSwipePicker = false },
@@ -961,18 +1007,23 @@ fun SettingsScreen(
 }
 
 /**
- * Sheet that binds one app to the Niagara Button (tap or swipe up). Wraps the shared app
- * picker: only apps are offered, "Off" clears the binding.
+ * Sheet that binds one target to the Niagara Button (tap or swipe up). Wraps the shared app
+ * picker: an app, a link ("Link / URL…") or "Off", which clears the binding.
  */
 @Composable
 private fun NiagaraButtonAppPickerSheet(
     title: String,
     selectedAppKey: String?,
+    selectedUrl: String?,
+    selectedUrlLabel: String?,
     apps: List<AppInfo>,
     iconPackKey: String?,
     onSelect: (String?) -> Unit,
+    onSelectUrl: (String, String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var showLinkDialog by remember { mutableStateOf(false) }
+    val hasLink = !selectedUrl.isNullOrBlank()
     NiagaraBottomSheet(onDismiss = onDismiss) {
         CompositionLocalProvider(LocalIconPackKey provides iconPackKey) {
             SwipeActionPickerSheet(
@@ -982,6 +1033,10 @@ private fun NiagaraButtonAppPickerSheet(
                     ?: HomeSwipeAction.None,
                 apps = apps,
                 showAllAppsOption = false,
+                linkTitle = stringResource(R.string.settings_niagara_button_link),
+                linkSubtitle = stringResource(R.string.settings_niagara_button_link_desc),
+                linkSelected = hasLink,
+                onSelectLink = { showLinkDialog = true },
                 onSelect = { chosen ->
                     when (chosen) {
                         is HomeSwipeAction.LaunchApp -> onSelect(chosen.appKey)
@@ -992,4 +1047,89 @@ private fun NiagaraButtonAppPickerSheet(
             )
         }
     }
+    if (showLinkDialog) {
+        NiagaraLinkDialog(
+            initialUrl = selectedUrl,
+            initialLabel = selectedUrlLabel,
+            onConfirm = { url, label ->
+                showLinkDialog = false
+                onSelectUrl(url, label)
+            },
+            onDismiss = { showLinkDialog = false },
+        )
+    }
+}
+
+/**
+ * Asks for a link the Niagara Button should open: the address is required and gets an
+ * `https://` scheme when the user left it out; the name is optional (the host is shown).
+ */
+@Composable
+private fun NiagaraLinkDialog(
+    initialUrl: String?,
+    initialLabel: String?,
+    onConfirm: (String, String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var urlText by remember { mutableStateOf(initialUrl.orEmpty()) }
+    var labelText by remember { mutableStateOf(initialLabel.orEmpty()) }
+    var showError by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_niagara_button_link_dialog_title)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = urlText,
+                    onValueChange = {
+                        urlText = it
+                        showError = false
+                    },
+                    singleLine = true,
+                    isError = showError,
+                    placeholder = {
+                        Text(stringResource(R.string.settings_niagara_button_link_url_hint))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = labelText,
+                    onValueChange = { labelText = it.take(MAX_BUTTON_URL_LABEL_LENGTH) },
+                    singleLine = true,
+                    placeholder = {
+                        Text(stringResource(R.string.settings_niagara_button_link_label_hint))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (showError) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.settings_niagara_button_link_invalid),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val normalized = normalizeButtonUrl(urlText)
+                    if (normalized == null) {
+                        showError = true
+                    } else {
+                        onConfirm(normalized, labelText.trim().takeIf { it.isNotEmpty() })
+                    }
+                },
+            ) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
 }

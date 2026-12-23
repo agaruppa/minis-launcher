@@ -67,6 +67,23 @@ fun Context.openSearch(
     }
 }
 
+/**
+ * Opens a link with whatever handles it (normally the browser). Returns false and toasts
+ * when nothing can open it, so callers can fall back or stay quiet.
+ */
+fun Context.openUrl(url: String): Boolean {
+    return try {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        startActivity(intent)
+        true
+    } catch (e: Exception) {
+        showToast(AppLocale.localizedString(this, R.string.toast_no_browser))
+        false
+    }
+}
+
 fun Context.openAppInfo(
     packageName: String,
     activityClassName: String? = null,

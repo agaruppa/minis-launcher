@@ -374,9 +374,11 @@ internal fun DpValueSlider(
     maxDp: Int,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    stepDp: Int = 1,
     @StringRes valueLabelRes: Int = R.string.settings_offset_dp_value,
 ) {
     val dp = value.roundToInt()
+    val step = stepDp.coerceAtLeast(1)
     Column(modifier = modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -402,10 +404,13 @@ internal fun DpValueSlider(
         }
         Slider(
             value = value,
-            onValueChange = onValueChange,
+            onValueChange = { raw ->
+                // Snap to the step so a wide range (the button shift) stays easy to land on.
+                onValueChange(if (step == 1) raw else (raw / step).roundToInt() * step.toFloat())
+            },
             onValueChangeFinished = onValueChangeFinished,
             valueRange = minDp.toFloat()..maxDp.toFloat(),
-            steps = maxDp - minDp - 1,
+            steps = ((maxDp - minDp) / step - 1).coerceAtLeast(0),
         )
     }
 }

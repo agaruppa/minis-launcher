@@ -130,6 +130,8 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
 import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
+import io.github.bonfiglioalessio.openlauncher.util.buttonUrlLabel
+import io.github.bonfiglioalessio.openlauncher.util.openUrl
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.HomeBoundarySwipeController
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
@@ -1089,35 +1091,59 @@ fun HomeScreen(
                 val niagaraSwipeApp = remember(allApps, homePrefs.niagaraButtonSwipeAppKey) {
                     homePrefs.niagaraButtonSwipeAppKey?.let { key -> allApps.firstOrNull { it.appKey == key } }
                 }
-                if (niagaraTapApp != null || niagaraSwipeApp != null) {
+                val niagaraTapUrl = homePrefs.niagaraButtonUrl
+                val niagaraSwipeUrl = homePrefs.niagaraButtonSwipeUrl
+                val hasTapTarget = niagaraTapApp != null || niagaraTapUrl != null
+                val hasSwipeTarget = niagaraSwipeApp != null || niagaraSwipeUrl != null
+                if (hasTapTarget || hasSwipeTarget) {
                     // Clears the media widget, the quick chips and the bottom bar, like the list does.
                     val niagaraButtonBottomPad = 20.dp +
                         (if (homePrefs.showMediaWidget && mediaState != null) 84.dp else 0.dp) +
                         (if (homePrefs.showQuickChips && resolvedQuickChips.isNotEmpty()) 48.dp else 0.dp) +
                         (if (bottomBarMode != BottomBarMode.NONE) 68.dp else 0.dp)
+                    // Opens one bound target: a link when set, otherwise the app; false when neither.
+                    val openTarget: (AppInfo?, String?) -> Boolean = { app, url ->
+                        when {
+                            url != null -> context.openUrl(url)
+                            app != null -> {
+                                launchApp(app, false)
+                                true
+                            }
+                            else -> false
+                        }
+                    }
                     NiagaraButton(
                         primaryApp = niagaraTapApp,
                         swipeApp = niagaraSwipeApp,
+                        primaryUrl = niagaraTapUrl,
+                        swipeUrl = niagaraSwipeUrl,
+                        primaryUrlLabel = niagaraTapUrl?.let {
+                            buttonUrlLabel(it, homePrefs.niagaraButtonUrlLabel)
+                        },
                         onTap = {
-                            val target = niagaraTapApp ?: niagaraSwipeApp
-                            if (target != null) {
-                                launchApp(target, false)
+                            val opened = if (hasTapTarget) {
+                                openTarget(niagaraTapApp, niagaraTapUrl)
                             } else {
-                                context.showToast(resources.getString(R.string.app_not_found))
+                                openTarget(niagaraSwipeApp, niagaraSwipeUrl)
                             }
+                            if (!opened) context.showToast(resources.getString(R.string.app_not_found))
                         },
                         onSwipeUp = {
-                            val target = niagaraSwipeApp ?: niagaraTapApp
-                            if (target != null) {
-                                launchApp(target, false)
+                            val opened = if (hasSwipeTarget) {
+                                openTarget(niagaraSwipeApp, niagaraSwipeUrl)
                             } else {
-                                context.showToast(resources.getString(R.string.app_not_found))
+                                openTarget(niagaraTapApp, niagaraTapUrl)
                             }
+                            if (!opened) context.showToast(resources.getString(R.string.app_not_found))
                         },
                         contentDescription = stringResource(R.string.niagara_button_cd),
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .navigationBarsPadding()
+                            .offset(
+                                x = homePrefs.niagaraButtonOffsetXDp.dp,
+                                y = homePrefs.niagaraButtonOffsetYDp.dp,
+                            )
                             .padding(end = 20.dp, bottom = niagaraButtonBottomPad),
                     )
                 }

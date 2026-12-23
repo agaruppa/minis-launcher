@@ -20,6 +20,12 @@ import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_OFFSET_Y_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_HOME_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_HOME_OFFSET_Y_DP
+import io.github.bonfiglioalessio.openlauncher.util.MAX_BUTTON_URL_LABEL_LENGTH
+import io.github.bonfiglioalessio.openlauncher.util.MAX_NIAGARA_BUTTON_OFFSET_X_DP
+import io.github.bonfiglioalessio.openlauncher.util.MAX_NIAGARA_BUTTON_OFFSET_Y_DP
+import io.github.bonfiglioalessio.openlauncher.util.MIN_NIAGARA_BUTTON_OFFSET_X_DP
+import io.github.bonfiglioalessio.openlauncher.util.MIN_NIAGARA_BUTTON_OFFSET_Y_DP
+import io.github.bonfiglioalessio.openlauncher.util.normalizeButtonUrl
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
@@ -34,7 +40,7 @@ sealed class BackupSetting(val name: String) {
 
     class Number(val key: Preferences.Key<Int>, val range: IntRange) : BackupSetting(key.name)
 
-    /** [normalize] returns the stored id, or null for a value this build does not know. */
+    /** [normalize] returns the stored string, or null for a value this build does not accept. */
     class Choice(
         val key: Preferences.Key<String>,
         val normalize: (String) -> String?,
@@ -67,6 +73,14 @@ sealed class BackupSetting(val name: String) {
             Number(PrefsRepository.CLOCK_SIZE_SP, MIN_CLOCK_SIZE_SP..MAX_CLOCK_SIZE_SP),
             Number(PrefsRepository.HOME_OFFSET_X_DP, MIN_HOME_OFFSET_X_DP..MAX_HOME_OFFSET_X_DP),
             Number(PrefsRepository.HOME_OFFSET_Y_DP, MIN_HOME_OFFSET_Y_DP..MAX_HOME_OFFSET_Y_DP),
+            Number(
+                PrefsRepository.NIAGARA_BUTTON_OFFSET_X_DP,
+                MIN_NIAGARA_BUTTON_OFFSET_X_DP..MAX_NIAGARA_BUTTON_OFFSET_X_DP,
+            ),
+            Number(
+                PrefsRepository.NIAGARA_BUTTON_OFFSET_Y_DP,
+                MIN_NIAGARA_BUTTON_OFFSET_Y_DP..MAX_NIAGARA_BUTTON_OFFSET_Y_DP,
+            ),
             Number(PrefsRepository.ALPHABET_RAIL_POSITION_PERCENT, 0..100),
             Number(PrefsRepository.WIDGET_CORNER_RADIUS_DP, WIDGET_CORNER_RADIUS_AUTO..MAX_WIDGET_CORNER_RADIUS_DP),
             Choice(PrefsRepository.THEME_MODE) { id -> ThemeMode.entries.idOrNull(id) { it.id } },
@@ -83,6 +97,15 @@ sealed class BackupSetting(val name: String) {
             },
             Choice(PrefsRepository.ICON_PACK_PACKAGE) { id ->
                 id.trim().takeIf { it == BUILTIN_OUTLINE_ICON_PACK || isPlausiblePackageName(it) }
+            },
+            // Niagara Button links: stored as plain text, validated on the way in and out.
+            Choice(PrefsRepository.NIAGARA_BUTTON_URL) { id -> normalizeButtonUrl(id) },
+            Choice(PrefsRepository.NIAGARA_BUTTON_URL_LABEL) { id ->
+                id.trim().take(MAX_BUTTON_URL_LABEL_LENGTH).takeIf { it.isNotEmpty() }
+            },
+            Choice(PrefsRepository.NIAGARA_BUTTON_SWIPE_URL) { id -> normalizeButtonUrl(id) },
+            Choice(PrefsRepository.NIAGARA_BUTTON_SWIPE_URL_LABEL) { id ->
+                id.trim().take(MAX_BUTTON_URL_LABEL_LENGTH).takeIf { it.isNotEmpty() }
             },
         )
     }

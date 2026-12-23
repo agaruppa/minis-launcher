@@ -44,6 +44,9 @@ import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.clampClockSizeSp
 import io.github.bonfiglioalessio.openlauncher.util.clampHomeOffsetXDp
 import io.github.bonfiglioalessio.openlauncher.util.clampHomeOffsetYDp
+import io.github.bonfiglioalessio.openlauncher.util.clampNiagaraButtonOffsetXDp
+import io.github.bonfiglioalessio.openlauncher.util.clampNiagaraButtonOffsetYDp
+import io.github.bonfiglioalessio.openlauncher.util.normalizeButtonUrl
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -82,10 +85,21 @@ data class HomePrefs(
     val homeOffsetYDp: Int = 0,
     /** Floating Niagara Button in the bottom-right corner of Home. */
     val niagaraButtonEnabled: Boolean = true,
-    /** App the button opens on a tap. */
+    /** App the button opens on a tap. Mutually exclusive with [niagaraButtonUrl]. */
     val niagaraButtonAppKey: String? = null,
-    /** App the button opens on a swipe up. */
+    /** App the button opens on a swipe up. Mutually exclusive with [niagaraButtonSwipeUrl]. */
     val niagaraButtonSwipeAppKey: String? = null,
+    /** Link the button opens on a tap; set instead of an app. */
+    val niagaraButtonUrl: String? = null,
+    /** Optional name for [niagaraButtonUrl]; the host is shown when it is empty. */
+    val niagaraButtonUrlLabel: String? = null,
+    /** Link the button opens on a swipe up; set instead of an app. */
+    val niagaraButtonSwipeUrl: String? = null,
+    /** Optional name for [niagaraButtonSwipeUrl]. */
+    val niagaraButtonSwipeUrlLabel: String? = null,
+    /** Shift of the Niagara Button only, in dp, on top of the corner placement and the safe areas. */
+    val niagaraButtonOffsetXDp: Int = 0,
+    val niagaraButtonOffsetYDp: Int = 0,
     val showGeminiBar: Boolean = false,
     val doubleTapToLock: Boolean = false,
     val showAlphabetOnHome: Boolean = false,
@@ -167,6 +181,17 @@ class PrefsRepository internal constructor(
         val NIAGARA_BUTTON_APP_KEY = stringPreferencesKey("niagara_button_app_key")
         /** `AppInfo.appKey` the Niagara Button opens on a swipe up. */
         val NIAGARA_BUTTON_SWIPE_APP_KEY = stringPreferencesKey("niagara_button_swipe_app_key")
+        /** Link the Niagara Button opens on a tap, when no app is bound to the tap. */
+        val NIAGARA_BUTTON_URL = stringPreferencesKey("niagara_button_app_url")
+        /** Name shown for [NIAGARA_BUTTON_URL]; optional. */
+        val NIAGARA_BUTTON_URL_LABEL = stringPreferencesKey("niagara_button_app_url_label")
+        /** Link the Niagara Button opens on a swipe up. */
+        val NIAGARA_BUTTON_SWIPE_URL = stringPreferencesKey("niagara_button_swipe_app_url")
+        /** Name shown for [NIAGARA_BUTTON_SWIPE_URL]; optional. */
+        val NIAGARA_BUTTON_SWIPE_URL_LABEL = stringPreferencesKey("niagara_button_swipe_app_url_label")
+        /** Shift of the Niagara Button, in dp. */
+        val NIAGARA_BUTTON_OFFSET_X_DP = intPreferencesKey("niagara_button_offset_x_dp")
+        val NIAGARA_BUTTON_OFFSET_Y_DP = intPreferencesKey("niagara_button_offset_y_dp")
         val SHOW_GEMINI_BAR = booleanPreferencesKey("show_gemini_bar")
         val DOUBLE_TAP_TO_LOCK = booleanPreferencesKey("double_tap_to_lock")
         val SHOW_ALPHABET_ON_HOME = booleanPreferencesKey("show_alphabet_on_home")
@@ -277,6 +302,12 @@ class PrefsRepository internal constructor(
             niagaraButtonEnabled = p[NIAGARA_BUTTON_ENABLED] ?: true,
             niagaraButtonAppKey = p[NIAGARA_BUTTON_APP_KEY]?.takeIf { it.isNotBlank() },
             niagaraButtonSwipeAppKey = p[NIAGARA_BUTTON_SWIPE_APP_KEY]?.takeIf { it.isNotBlank() },
+            niagaraButtonUrl = normalizeButtonUrl(p[NIAGARA_BUTTON_URL]),
+            niagaraButtonUrlLabel = p[NIAGARA_BUTTON_URL_LABEL]?.trim()?.takeIf { it.isNotEmpty() },
+            niagaraButtonSwipeUrl = normalizeButtonUrl(p[NIAGARA_BUTTON_SWIPE_URL]),
+            niagaraButtonSwipeUrlLabel = p[NIAGARA_BUTTON_SWIPE_URL_LABEL]?.trim()?.takeIf { it.isNotEmpty() },
+            niagaraButtonOffsetXDp = p[NIAGARA_BUTTON_OFFSET_X_DP]?.let(::clampNiagaraButtonOffsetXDp) ?: 0,
+            niagaraButtonOffsetYDp = p[NIAGARA_BUTTON_OFFSET_Y_DP]?.let(::clampNiagaraButtonOffsetYDp) ?: 0,
             showGeminiBar = resolvedBottomBarMode == BottomBarMode.GEMINI.id,
             doubleTapToLock = p[DOUBLE_TAP_TO_LOCK] ?: false,
             showAlphabetOnHome = p[SHOW_ALPHABET_ON_HOME] ?: false,
@@ -417,11 +448,57 @@ class PrefsRepository internal constructor(
     /** App the Niagara Button opens on a tap; null or blank clears the binding. */
     suspend fun setNiagaraButtonAppKey(appKey: String?) {
         setOptionalAppKey(NIAGARA_BUTTON_APP_KEY, appKey)
+        if (!appKey.isNullOrBlank()) clearNiagaraLink(swipe = false)
     }
 
     /** App the Niagara Button opens on a swipe up; null or blank clears the binding. */
     suspend fun setNiagaraButtonSwipeAppKey(appKey: String?) {
         setOptionalAppKey(NIAGARA_BUTTON_SWIPE_APP_KEY, appKey)
+        if (!appKey.isNullOrBlank()) clearNiagaraLink(swipe = true)
+    }
+
+    /**
+     * Link the Niagara Button opens on a tap; a blank URL clears it. A link and an app are
+     * mutually exclusive, so binding a link drops the tap app.
+     */
+    suspend fun setNiagaraButtonUrl(url: String?, label: String?) {
+        setNiagaraLink(url, label, swipe = false)
+    }
+
+    /** Link the Niagara Button opens on a swipe up; a blank URL clears it. */
+    suspend fun setNiagaraButtonSwipeUrl(url: String?, label: String?) {
+        setNiagaraLink(url, label, swipe = true)
+    }
+
+    suspend fun setNiagaraButtonOffsetXDp(dp: Int) {
+        dataStore.edit { it[NIAGARA_BUTTON_OFFSET_X_DP] = clampNiagaraButtonOffsetXDp(dp) }
+    }
+
+    suspend fun setNiagaraButtonOffsetYDp(dp: Int) {
+        dataStore.edit { it[NIAGARA_BUTTON_OFFSET_Y_DP] = clampNiagaraButtonOffsetYDp(dp) }
+    }
+
+    private suspend fun setNiagaraLink(url: String?, label: String?, swipe: Boolean) {
+        val normalized = normalizeButtonUrl(url)
+        val cleanLabel = label?.trim().orEmpty()
+        dataStore.edit { prefs ->
+            if (normalized == null) {
+                prefs.remove(if (swipe) NIAGARA_BUTTON_SWIPE_URL else NIAGARA_BUTTON_URL)
+                prefs.remove(if (swipe) NIAGARA_BUTTON_SWIPE_URL_LABEL else NIAGARA_BUTTON_URL_LABEL)
+            } else {
+                prefs[if (swipe) NIAGARA_BUTTON_SWIPE_URL else NIAGARA_BUTTON_URL] = normalized
+                val labelKey = if (swipe) NIAGARA_BUTTON_SWIPE_URL_LABEL else NIAGARA_BUTTON_URL_LABEL
+                if (cleanLabel.isEmpty()) prefs.remove(labelKey) else prefs[labelKey] = cleanLabel
+                prefs.remove(if (swipe) NIAGARA_BUTTON_SWIPE_APP_KEY else NIAGARA_BUTTON_APP_KEY)
+            }
+        }
+    }
+
+    private suspend fun clearNiagaraLink(swipe: Boolean) {
+        dataStore.edit { prefs ->
+            prefs.remove(if (swipe) NIAGARA_BUTTON_SWIPE_URL else NIAGARA_BUTTON_URL)
+            prefs.remove(if (swipe) NIAGARA_BUTTON_SWIPE_URL_LABEL else NIAGARA_BUTTON_URL_LABEL)
+        }
     }
 
     private suspend fun setOptionalAppKey(key: Preferences.Key<String>, appKey: String?) {

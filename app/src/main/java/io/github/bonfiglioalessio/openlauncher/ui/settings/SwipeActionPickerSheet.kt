@@ -55,6 +55,14 @@ fun SwipeActionPickerSheet(
     modifier: Modifier = Modifier,
     /** False for pickers that only accept one app (e.g. the Niagara Button apps). */
     showAllAppsOption: Boolean = true,
+    /**
+     * Extra row for pickers that also accept a link (the Niagara Button targets). When
+     * [onSelectLink] is set, a "Link / URL…" row is offered above the app list.
+     */
+    linkTitle: String? = null,
+    linkSubtitle: String? = null,
+    linkSelected: Boolean = false,
+    onSelectLink: (() -> Unit)? = null,
 ) {
     var query by remember { mutableStateOf("") }
     val trimmedQuery = query.trim()
@@ -166,6 +174,16 @@ fun SwipeActionPickerSheet(
                             subtitle = stringResource(R.string.swipe_action_all_apps_desc),
                             selected = selectedAction == HomeSwipeAction.AllApps,
                             onClick = { onSelect(HomeSwipeAction.AllApps) },
+                        )
+                    }
+                }
+                if (onSelectLink != null) {
+                    item(key = "__link__") {
+                        SwipePickerOptionRow(
+                            title = linkTitle ?: stringResource(R.string.settings_niagara_button_link),
+                            subtitle = linkSubtitle,
+                            selected = linkSelected,
+                            onClick = onSelectLink,
                         )
                     }
                 }

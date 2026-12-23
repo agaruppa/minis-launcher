@@ -40,6 +40,10 @@ import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_OFFSET_Y_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_HOME_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_HOME_OFFSET_Y_DP
+import io.github.bonfiglioalessio.openlauncher.util.MAX_NIAGARA_BUTTON_OFFSET_X_DP
+import io.github.bonfiglioalessio.openlauncher.util.MAX_NIAGARA_BUTTON_OFFSET_Y_DP
+import io.github.bonfiglioalessio.openlauncher.util.MIN_NIAGARA_BUTTON_OFFSET_X_DP
+import io.github.bonfiglioalessio.openlauncher.util.MIN_NIAGARA_BUTTON_OFFSET_Y_DP
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import kotlin.math.roundToInt
@@ -257,7 +261,15 @@ internal fun HomeSettingsContent(
     onNiagaraButtonEnabledChange: (Boolean) -> Unit = {},
     onOpenNiagaraTapAppPicker: () -> Unit = {},
     onOpenNiagaraSwipeAppPicker: () -> Unit = {},
+    onNiagaraButtonOffsetXChangeFinished: (Int) -> Unit = {},
+    onNiagaraButtonOffsetYChangeFinished: (Int) -> Unit = {},
 ) {
+    var niagaraOffsetXSlider by remember(homePrefs.niagaraButtonOffsetXDp) {
+        mutableFloatStateOf(homePrefs.niagaraButtonOffsetXDp.toFloat())
+    }
+    var niagaraOffsetYSlider by remember(homePrefs.niagaraButtonOffsetYDp) {
+        mutableFloatStateOf(homePrefs.niagaraButtonOffsetYDp.toFloat())
+    }
     SectionHeader(stringResource(R.string.settings_section_folders))
     SettingsAction(
         title = stringResource(R.string.settings_organize_folders),
@@ -386,8 +398,50 @@ internal fun HomeSettingsContent(
             subtitle = niagaraSwipeAppLabel,
             onClick = onOpenNiagaraSwipeAppPicker,
         )
+        SectionHeader(stringResource(R.string.settings_subsection_niagara_button_position))
+        val buttonOffsetX = niagaraOffsetXSlider.roundToInt()
+        val buttonOffsetY = niagaraOffsetYSlider.roundToInt()
+        DpValueSlider(
+            title = stringResource(R.string.settings_niagara_button_offset_x),
+            subtitle = stringResource(R.string.settings_niagara_button_offset_desc),
+            value = niagaraOffsetXSlider,
+            onValueChange = { niagaraOffsetXSlider = it },
+            onValueChangeFinished = {
+                onNiagaraButtonOffsetXChangeFinished(niagaraOffsetXSlider.roundToInt())
+            },
+            minDp = MIN_NIAGARA_BUTTON_OFFSET_X_DP,
+            maxDp = MAX_NIAGARA_BUTTON_OFFSET_X_DP,
+            stepDp = NIAGARA_BUTTON_OFFSET_STEP_DP,
+        )
+        DpValueSlider(
+            title = stringResource(R.string.settings_niagara_button_offset_y),
+            subtitle = stringResource(R.string.settings_niagara_button_offset_desc),
+            value = niagaraOffsetYSlider,
+            onValueChange = { niagaraOffsetYSlider = it },
+            onValueChangeFinished = {
+                onNiagaraButtonOffsetYChangeFinished(niagaraOffsetYSlider.roundToInt())
+            },
+            minDp = MIN_NIAGARA_BUTTON_OFFSET_Y_DP,
+            maxDp = MAX_NIAGARA_BUTTON_OFFSET_Y_DP,
+            stepDp = NIAGARA_BUTTON_OFFSET_STEP_DP,
+        )
+        if (buttonOffsetX != 0 || buttonOffsetY != 0) {
+            SettingsAction(
+                title = stringResource(R.string.settings_niagara_button_offset_reset),
+                subtitle = stringResource(R.string.settings_niagara_button_offset_reset_desc),
+                onClick = {
+                    niagaraOffsetXSlider = 0f
+                    niagaraOffsetYSlider = 0f
+                    onNiagaraButtonOffsetXChangeFinished(0)
+                    onNiagaraButtonOffsetYChangeFinished(0)
+                },
+            )
+        }
     }
 }
+
+/** Coarse step for the Niagara Button sliders: a 5 dp nudge is fine for placing a 56 dp button. */
+private const val NIAGARA_BUTTON_OFFSET_STEP_DP = 5
 
 @Composable
 internal fun NavigationAndSearchSettingsContent(
