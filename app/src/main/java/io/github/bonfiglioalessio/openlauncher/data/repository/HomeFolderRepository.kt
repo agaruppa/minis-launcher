@@ -212,6 +212,38 @@ class HomeFolderRepository @Inject constructor(
         }
     }
 
+    /** Renames [folderId] only; the folder's apps are left untouched (safe during reorder). */
+    suspend fun renameFolder(folderId: Long, name: String, fallbackName: String) {
+        database.withTransaction {
+            if (folderDao.getFolderById(folderId) == null) return@withTransaction
+            folderDao.updateFolderName(folderId, normalizeFolderName(name, fallbackName))
+        }
+    }
+
+    /**
+     * Reorders the apps of [folderId] to match [orderedKeys] (app keys `pkg|user`).
+     * Unknown keys are ignored and rows missing from the list keep their relative order
+     * at the end, so a stale key list can never drop apps from the folder.
+     */
+    suspend fun reorderFolderApps(folderId: Long, orderedKeys: List<String>) {
+        database.withTransaction {
+            val current = folderDao.getAppsForFolder(folderId)
+            if (current.isEmpty()) return@withTransaction
+            val byKey = current.associateBy { it.appKey }
+            val ordered = ArrayList<FolderApp>(current.size)
+            val seen = HashSet<String>(current.size)
+            for (key in orderedKeys) {
+                val item = byKey[key] ?: continue
+                if (seen.add(key)) ordered.add(item)
+            }
+            for (item in current) {
+                if (seen.add(item.appKey)) ordered.add(item)
+            }
+            val repositioned = ordered.mapIndexed { idx, item -> item.copy(position = idx) }
+            if (repositioned != current) folderDao.upsertFolderApps(repositioned)
+        }
+    }
+
     suspend fun deleteFolder(folderId: Long) {
         database.withTransaction {
             folderDao.deleteAllAppsInFolder(folderId)

@@ -26,6 +26,10 @@ data class SheetColors(
     val well: Color,
     /** Destructive action accent. */
     val danger: Color,
+    /** Warm container of the anchored folder card that opens in place of a Home folder row. */
+    val cardContainer: Color,
+    /** Folder card title accent. */
+    val cardAccent: Color,
 )
 
 val DarkSheetColors = SheetColors(
@@ -36,6 +40,8 @@ val DarkSheetColors = SheetColors(
     onInk = Color(0xFF0F1114),
     well = Color.Black.copy(alpha = 0.25f),
     danger = Color(0xFFFF7A7A),
+    cardContainer = Color(0xF7241D18),
+    cardAccent = NiagaraOrange,
 )
 
 val LightSheetColors = SheetColors(
@@ -47,6 +53,8 @@ val LightSheetColors = SheetColors(
     onInk = Color.White,
     well = Color.Black.copy(alpha = 0.06f),
     danger = Color(0xFFC62828),
+    cardContainer = Color(0xFFF5EFE9),
+    cardAccent = NiagaraOrange,
 )
 
 val LocalSheetColors = staticCompositionLocalOf { DarkSheetColors }

@@ -270,4 +270,69 @@ class HomeFolderRepositoryTest {
         repo.pruneRemovedApp("com.macro", 0L, isProfilePaused = false)
         assertTrue(db.homeShortcutDao().getAllOnce().isEmpty())
     }
+
+    @Test
+    fun `renameFolder updates only the name and keeps the folder apps`() = runTest {
+        val folderId = folderDao.insertFolder(HomeFolder(name = "Old", position = 0))
+        folderDao.upsertFolderApps(
+            listOf(
+                FolderApp(folderId = folderId, position = 0, packageName = "com.a", displayName = "A", userHandleString = "0"),
+                FolderApp(folderId = folderId, position = 1, packageName = "com.b", displayName = "B", userHandleString = "0"),
+            )
+        )
+
+        repo.renameFolder(folderId, "  New name  ", "Folder")
+
+        assertEquals("New name", folderDao.getFolderById(folderId)?.name)
+        assertEquals(
+            listOf("com.a", "com.b"),
+            folderDao.getAppsForFolder(folderId).map { it.packageName },
+        )
+    }
+
+    @Test
+    fun `renameFolder falls back to the default name when blank`() = runTest {
+        val folderId = folderDao.insertFolder(HomeFolder(name = "Old", position = 0))
+
+        repo.renameFolder(folderId, "   ", "Folder")
+
+        assertEquals("Folder", folderDao.getFolderById(folderId)?.name)
+    }
+
+    @Test
+    fun `reorderFolderApps persists the new order and keeps unlisted apps`() = runTest {
+        val folderId = folderDao.insertFolder(HomeFolder(name = "F", position = 0))
+        folderDao.upsertFolderApps(
+            listOf(
+                FolderApp(folderId = folderId, position = 0, packageName = "com.a", displayName = "A", userHandleString = "0"),
+                FolderApp(folderId = folderId, position = 1, packageName = "com.b", displayName = "B", userHandleString = "0"),
+                FolderApp(folderId = folderId, position = 2, packageName = "com.c", displayName = "C", userHandleString = "0"),
+            )
+        )
+
+        // c first, then an unknown key (ignored), then a: b is unlisted and stays at the end.
+        repo.reorderFolderApps(folderId, listOf("com.c|0", "com.unknown|0", "com.a|0"))
+
+        val after = folderDao.getAppsForFolder(folderId)
+        assertEquals(listOf("com.c", "com.a", "com.b"), after.map { it.packageName })
+        assertEquals(listOf(0, 1, 2), after.map { it.position })
+    }
+
+    @Test
+    fun `reorderFolderApps ignores keys of another profile`() = runTest {
+        val folderId = folderDao.insertFolder(HomeFolder(name = "F", position = 0))
+        folderDao.upsertFolderApps(
+            listOf(
+                FolderApp(folderId = folderId, position = 0, packageName = "com.slack", displayName = "Slack", userHandleString = "0"),
+                FolderApp(folderId = folderId, position = 1, packageName = "com.slack", displayName = "Slack Work", userHandleString = "10"),
+            )
+        )
+
+        repo.reorderFolderApps(folderId, listOf("com.slack|10", "com.slack|0"))
+
+        assertEquals(
+            listOf("10", "0"),
+            folderDao.getAppsForFolder(folderId).map { it.userHandleString },
+        )
+    }
 }

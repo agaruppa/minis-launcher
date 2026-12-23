@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
@@ -128,6 +129,7 @@ fun FolderRow(
     onLongClick: () -> Unit,
     onSwipeAction: (() -> Unit)? = null,
     swipeDirection: Float = 1f,
+    onBounds: ((Rect) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -200,6 +202,13 @@ fun FolderRow(
                 },
             )
             .then(if (!showIcon) boundsModifier else Modifier)
+            .then(
+                if (onBounds != null) {
+                    Modifier.onGloballyPositioned { coords -> onBounds(coords.boundsInWindow()) }
+                } else {
+                    Modifier
+                },
+            )
             .graphicsLayer {
                 translationX = swipeOffsetPx.floatValue
             }

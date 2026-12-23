@@ -5,6 +5,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
+import androidx.compose.ui.geometry.Rect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -39,7 +40,8 @@ class HomeModalStateTest {
         state.modalApp = app
         state.modalFolderContextId = 7L
         state.modalShortcut = shortcut
-        state.openFolderId = 3L
+        state.openFolderCard(3L, Rect(0f, 0f, 40f, 40f))
+        state.folderCardEditing = true
         state.editingFolderId = 4L
         state.addToFolderApp = app
         state.renameApp = app
@@ -57,6 +59,8 @@ class HomeModalStateTest {
         assertNull(state.modalFolderContextId)
         assertNull(state.modalShortcut)
         assertNull(state.openFolderId)
+        assertNull(state.folderCardAnchor)
+        assertFalse(state.folderCardEditing)
         assertNull(state.editingFolderId)
         assertNull(state.addToFolderApp)
         assertNull(state.renameApp)
@@ -67,6 +71,32 @@ class HomeModalStateTest {
         assertFalse(state.showEditQuickChips)
         assertFalse(state.showEditWidgets)
         assertFalse(state.showAccessibilityDisclosure)
+    }
+
+    @Test
+    fun `openFolderCard stores the anchor and starts outside edit mode`() {
+        val state = HomeModalState()
+        val anchor = Rect(10f, 20f, 110f, 80f)
+        state.folderCardEditing = true
+
+        state.openFolderCard(5L, anchor)
+
+        assertEquals(5L, state.openFolderId)
+        assertEquals(anchor, state.folderCardAnchor)
+        assertFalse(state.folderCardEditing)
+    }
+
+    @Test
+    fun `closeFolderCard forgets the anchor and edit mode`() {
+        val state = HomeModalState()
+        state.openFolderCard(5L, Rect(10f, 20f, 110f, 80f))
+        state.folderCardEditing = true
+
+        state.closeFolderCard()
+
+        assertNull(state.openFolderId)
+        assertNull(state.folderCardAnchor)
+        assertFalse(state.folderCardEditing)
     }
 
     @Test

@@ -742,6 +742,30 @@ class HomeViewModel internal constructor(
         }
     }
 
+    /** Renames a folder without rewriting its app list. */
+    fun renameFolder(folderId: Long, name: String, fallbackName: String) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.renameFolder(folderId, name, fallbackName)
+        }
+    }
+
+    /** Persists a new app order for a folder (drag-and-drop inside the folder card). */
+    fun reorderFolderApps(folderId: Long, orderedKeys: List<String>) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.reorderFolderApps(folderId, orderedKeys)
+        }
+    }
+
+    /** Removes a stored folder row (by its `pkg|user` key parts) without needing a resolved app. */
+    fun removeFolderApp(folderId: Long, item: FolderApp) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.removeAppFromFolder(folderId, item.packageName, item.userHandleString.toLongOrNull() ?: 0L)
+        }
+    }
+
     fun deleteFolder(folderId: Long) {
         val repo = folderRepository ?: return
         viewModelScope.launch(ioDispatcher) {

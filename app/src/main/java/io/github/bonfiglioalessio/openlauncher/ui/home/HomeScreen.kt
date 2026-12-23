@@ -662,16 +662,18 @@ fun HomeScreen(
                     var totalDy = 0f
                     var triggered = false
                     var startedInCarousel = false
+                    var startedInFolderCard = false
                     detectDragGestures(
                         onDragStart = { startOffset ->
                             totalDx = 0f
                             totalDy = 0f
                             triggered = false
+                            startedInFolderCard = modals.openFolderId != null
                             startedInCarousel = carouselBoundsHolder.rect != Rect.Zero &&
                                 carouselBoundsHolder.rect.contains(startOffset)
                         },
                         onDrag = { change, dragAmount ->
-                            if (triggered || startedInCarousel || change.isConsumed || currentUiMode !is HomeUiMode.Home) {
+                            if (triggered || startedInCarousel || startedInFolderCard || change.isConsumed || currentUiMode !is HomeUiMode.Home) {
                                 return@detectDragGestures
                             }
                             totalDx += dragAmount.x
@@ -704,6 +706,7 @@ fun HomeScreen(
                         detectTapGestures(
                             onDoubleTap = { tapOffset ->
                                 if (currentUiMode is HomeUiMode.Home &&
+                                    modals.openFolderId == null &&
                                     (carouselBoundsHolder.rect == Rect.Zero || !carouselBoundsHolder.rect.contains(tapOffset))
                                 ) {
                                     if (!ScreenLockAccessibilityService.lockScreen()) {
@@ -795,11 +798,16 @@ fun HomeScreen(
                                     requireUnconsumed = false,
                                     pass = PointerEventPass.Initial,
                                 )
-                                homeSwipeController.onGestureStart(
-                                    isScrollInProgress = homeListState.isScrollInProgress,
-                                    canScrollForward = homeListState.canScrollForward,
-                                    canScrollBackward = homeListState.canScrollBackward,
-                                )
+                                if (modals.openFolderId != null) {
+                                    // A folder card is open: the scrim/card owns this gesture.
+                                    homeSwipeController.onGestureCancel()
+                                } else {
+                                    homeSwipeController.onGestureStart(
+                                        isScrollInProgress = homeListState.isScrollInProgress,
+                                        canScrollForward = homeListState.canScrollForward,
+                                        canScrollBackward = homeListState.canScrollBackward,
+                                    )
+                                }
                                 do {
                                     val event = awaitPointerEvent(PointerEventPass.Initial)
                                     if (event.changes.size > 1 ||
@@ -989,12 +997,16 @@ fun HomeScreen(
                                     previews = notificationPreviews,
                                     showPreviews = homePrefs.showNotificationPreviews,
                                 )
+                                // Non-state holder: bounds are read only when the row is tapped,
+                                // so scrolling Home never triggers a recomposition per frame.
+                                val rowBounds = remember(entry.id) { object { var rect: Rect = Rect.Zero } }
                                 FolderRow(
                                     folder = entry,
                                     notificationCount = folderNotifCount,
                                     showIcon = homePrefs.showFavoriteIcons,
                                     showLabel = homePrefs.showFavoriteLabels,
-                                    onClick = { modals.openFolderId = entry.id },
+                                    onBounds = { rowBounds.rect = it },
+                                    onClick = { modals.openFolderCard(entry.id, rowBounds.rect) },
                                     onLongClick = { modals.editingFolderId = entry.id },
                                     onSwipeAction = { modals.editingFolderId = entry.id },
                                     swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,

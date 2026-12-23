@@ -362,186 +362,206 @@ fun EditFolderSheet(
                 }
             }
         } else {
-            var pickerQuery by remember { mutableStateOf("") }
-            var selectedKeys by remember(showingPicker) {
-                mutableStateOf(folderAppsList.map { it.appKey }.toSet())
-            }
-
-            val normalizedQuery = remember(pickerQuery) { normalizeAppLabel(pickerQuery.trim()) }
-            val filteredApps = remember(selectableApps, normalizedQuery) {
-                if (normalizedQuery.isEmpty()) selectableApps
-                else selectableApps.filter { it.normalizedLabel.contains(normalizedQuery) }
-            }
-
-            Column(
+            FolderAppPicker(
+                allApps = allApps,
+                initialSelectedKeys = folderAppsList.mapTo(HashSet()) { it.appKey },
+                onConfirm = { selectedKeys ->
+                    val kept = folderAppsList.filter { item ->
+                        item.appKey !in selectableByKey || item.appKey in selectedKeys
+                    }
+                    val keptKeys = kept.mapTo(HashSet()) { it.appKey }
+                    val added = selectableApps
+                        .asSequence()
+                        .filter { it.appKey in selectedKeys && it.appKey !in keptKeys }
+                        .map { app ->
+                            FolderApp(
+                                folderId = 0L,
+                                position = 0,
+                                packageName = app.packageName,
+                                activityClassName = app.activityClassName,
+                                displayName = app.appLabel,
+                                userHandleString = app.userSerialNumber.toString(),
+                            )
+                        }
+                        .toList()
+                    folderAppsList.clear()
+                    folderAppsList.addAll((kept + added).mapIndexed { idx, app -> app.copy(position = idx) })
+                    showingPicker = false
+                },
+                onBack = { showingPicker = false },
                 modifier = Modifier
                     .fillMaxWidth()
                     .fillMaxHeight(0.82f)
                     .imePadding()
                     .padding(horizontal = 20.dp, vertical = 6.dp),
+            )
+        }
+    }
+}
+
+/**
+ * Multi-select app picker used by [EditFolderSheet] and by the edit-in-place mode of the
+ * anchored folder card. Needs a bounded height from the caller (the list uses `weight(1f)`).
+ */
+@Composable
+fun FolderAppPicker(
+    allApps: List<AppInfo>,
+    initialSelectedKeys: Set<String>,
+    onConfirm: (Set<String>) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val selectableApps = remember(allApps) {
+        allApps.filterNot { it.isPrivateSpace || it.isProfilePaused }
+    }
+    var pickerQuery by remember { mutableStateOf("") }
+    var selectedKeys by remember { mutableStateOf(initialSelectedKeys) }
+
+    val normalizedQuery = remember(pickerQuery) { normalizeAppLabel(pickerQuery.trim()) }
+    val filteredApps = remember(selectableApps, normalizedQuery) {
+        if (normalizedQuery.isEmpty()) selectableApps
+        else selectableApps.filter { it.normalizedLabel.contains(normalizedQuery) }
+    }
+
+    Column(modifier = modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier.size(36.dp),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(
-                        onClick = { showingPicker = false },
-                        modifier = Modifier.size(36.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.action_back),
-                            tint = SheetInk,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(4.dp))
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_back),
+                    contentDescription = stringResource(R.string.action_back),
+                    tint = SheetInk,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = stringResource(R.string.folder_select_apps),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SheetInk,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(
+                onClick = { onConfirm(selectedKeys) },
+            ) {
+                Text(
+                    text = stringResource(R.string.action_save),
+                    color = SheetInk,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        val searchShape = RoundedCornerShape(14.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(searchShape)
+                .background(SheetInk.copy(alpha = 0.08f))
+                .border(1.dp, SheetInk.copy(alpha = 0.12f), searchShape)
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_search),
+                contentDescription = null,
+                tint = SheetInk.copy(alpha = 0.55f),
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(modifier = Modifier.weight(1f)) {
+                if (pickerQuery.isEmpty()) {
                     Text(
-                        text = stringResource(R.string.folder_select_apps),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = SheetInk,
-                        modifier = Modifier.weight(1f),
+                        text = stringResource(R.string.folder_search_apps_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SheetInk.copy(alpha = 0.45f),
                     )
-                    TextButton(
-                        onClick = {
-                            val kept = folderAppsList.filter { item ->
-                                item.appKey !in selectableByKey || item.appKey in selectedKeys
-                            }
-                            val keptKeys = kept.mapTo(HashSet()) { it.appKey }
-                            val added = selectableApps
-                                .asSequence()
-                                .filter { it.appKey in selectedKeys && it.appKey !in keptKeys }
-                                .map { app ->
-                                    FolderApp(
-                                        folderId = 0L,
-                                        position = 0,
-                                        packageName = app.packageName,
-                                        activityClassName = app.activityClassName,
-                                        displayName = app.appLabel,
-                                        userHandleString = app.userSerialNumber.toString(),
-                                    )
-                                }
-                                .toList()
-                            folderAppsList.clear()
-                            folderAppsList.addAll((kept + added).mapIndexed { idx, app -> app.copy(position = idx) })
-                            showingPicker = false
-                        },
-                    ) {
-                        Text(
-                            text = stringResource(R.string.action_save),
-                            color = SheetInk,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
                 }
+                BasicTextField(
+                    value = pickerQuery,
+                    onValueChange = { pickerQuery = it },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = SheetInk),
+                    cursorBrush = SolidColor(SheetInk),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (pickerQuery.isNotEmpty()) {
+                IconButton(
+                    onClick = { pickerQuery = "" },
+                    modifier = Modifier.size(24.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_close),
+                        contentDescription = stringResource(R.string.action_remove),
+                        tint = SheetInk.copy(alpha = 0.65f),
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+        }
 
-                Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
-                val searchShape = RoundedCornerShape(14.dp)
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            contentPadding = PaddingValues(bottom = 12.dp),
+        ) {
+            items(
+                items = filteredApps,
+                key = { it.appKey },
+            ) { app ->
+                val checked = app.appKey in selectedKeys
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(searchShape)
-                        .background(SheetInk.copy(alpha = 0.08f))
-                        .border(1.dp, SheetInk.copy(alpha = 0.12f), searchShape)
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            selectedKeys = if (checked) {
+                                selectedKeys - app.appKey
+                            } else {
+                                selectedKeys + app.appKey
+                            }
+                        }
+                        .padding(horizontal = 6.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_search),
-                        contentDescription = null,
-                        tint = SheetInk.copy(alpha = 0.55f),
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Box(modifier = Modifier.weight(1f)) {
-                        if (pickerQuery.isEmpty()) {
-                            Text(
-                                text = stringResource(R.string.folder_search_apps_hint),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = SheetInk.copy(alpha = 0.45f),
-                            )
-                        }
-                        BasicTextField(
-                            value = pickerQuery,
-                            onValueChange = { pickerQuery = it },
-                            singleLine = true,
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = SheetInk),
-                            cursorBrush = SolidColor(SheetInk),
-                            modifier = Modifier.fillMaxWidth(),
+                    AppIcon(app = app, size = 30.dp)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = app.appLabel,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = SheetInk,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                    }
-                    if (pickerQuery.isNotEmpty()) {
-                        IconButton(
-                            onClick = { pickerQuery = "" },
-                            modifier = Modifier.size(24.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_close),
-                                contentDescription = stringResource(R.string.action_remove),
-                                tint = SheetInk.copy(alpha = 0.65f),
-                                modifier = Modifier.size(16.dp),
+                        if (app.isWorkProfile) {
+                            Text(
+                                text = stringResource(R.string.work_section_title),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SheetInk.copy(alpha = 0.55f),
                             )
                         }
                     }
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                LazyColumn(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    contentPadding = PaddingValues(bottom = 12.dp),
-                ) {
-                    items(
-                        items = filteredApps,
-                        key = { it.appKey },
-                    ) { app ->
-                        val checked = app.appKey in selectedKeys
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable {
-                                    selectedKeys = if (checked) {
-                                        selectedKeys - app.appKey
-                                    } else {
-                                        selectedKeys + app.appKey
-                                    }
-                                }
-                                .padding(horizontal = 6.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            AppIcon(app = app, size = 30.dp)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = app.appLabel,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = SheetInk,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                if (app.isWorkProfile) {
-                                    Text(
-                                        text = stringResource(R.string.work_section_title),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = SheetInk.copy(alpha = 0.55f),
-                                    )
-                                }
-                            }
-                            Icon(
-                                painter = painterResource(
-                                    if (checked) R.drawable.ic_checkbox_checked else R.drawable.ic_checkbox_unchecked
-                                ),
-                                contentDescription = null,
-                                tint = SheetInk.copy(alpha = if (checked) 1f else 0.55f),
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
-                    }
+                    Icon(
+                        painter = painterResource(
+                            if (checked) R.drawable.ic_checkbox_checked else R.drawable.ic_checkbox_unchecked
+                        ),
+                        contentDescription = null,
+                        tint = SheetInk.copy(alpha = if (checked) 1f else 0.55f),
+                        modifier = Modifier.size(22.dp),
+                    )
                 }
             }
         }

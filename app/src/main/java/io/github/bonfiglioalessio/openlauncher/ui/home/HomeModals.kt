@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -54,6 +55,10 @@ internal class HomeModalState {
     var modalFolderContextId by mutableStateOf<Long?>(null)
     var modalShortcut by mutableStateOf<HomeEntry.Shortcut?>(null)
     var openFolderId by mutableStateOf<Long?>(null)
+    /** Bounds of the tapped Home folder row (window coordinates); anchors the folder card. */
+    var folderCardAnchor by mutableStateOf<Rect?>(null)
+    /** True while the open folder card is in edit-in-place mode. */
+    var folderCardEditing by mutableStateOf(false)
     var editingFolderId by mutableStateOf<Long?>(null)
     var addToFolderApp by mutableStateOf<AppInfo?>(null)
     var renameApp by mutableStateOf<AppInfo?>(null)
@@ -76,6 +81,20 @@ internal class HomeModalState {
         showTodoEditor = true
     }
 
+    /** Opens the anchored folder card for [folderId], attached to the tapped row [anchor]. */
+    fun openFolderCard(folderId: Long, anchor: Rect?) {
+        openFolderId = folderId
+        folderCardAnchor = anchor
+        folderCardEditing = false
+    }
+
+    /** Closes the anchored folder card and forgets its anchor and edit mode. */
+    fun closeFolderCard() {
+        openFolderId = null
+        folderCardAnchor = null
+        folderCardEditing = false
+    }
+
     fun openEditTodo(task: TodoTask) {
         editingTodoTask = task
         todoInitialDayMillis = null
@@ -87,7 +106,7 @@ internal class HomeModalState {
         modalApp = null
         modalFolderContextId = null
         modalShortcut = null
-        openFolderId = null
+        closeFolderCard()
         editingFolderId = null
         addToFolderApp = null
         renameApp = null
@@ -138,6 +157,88 @@ internal fun BoxScope.HomeModalsHost(
             widgetPrivateProfileSerials = viewModel.loadPrivateProfileSerials()
             widgetProviders = viewModel.loadWidgetProviders()
             isLoadingWidgetProviders = false
+        }
+    }
+
+    // 5b. Anchored Home Folder Card (in place of the tapped folder row). Declared before
+    // the app action modal so long-press menus ("Remove from folder") draw above the card.
+    val activePopupFolder = modals.openFolderId?.let { id ->
+        homeEntries.filterIsInstance<HomeEntry.Folder>().firstOrNull { it.id == id }
+    }
+    LaunchedEffect(modals.openFolderId, activePopupFolder) {
+        if (modals.openFolderId != null && activePopupFolder == null) {
+            modals.closeFolderCard()
+        }
+    }
+    val cardFolderFallbackName = stringResource(R.string.folder_default_name)
+    FolderCardOverlay(
+        item = activePopupFolder,
+        anchor = modals.folderCardAnchor,
+        onDismiss = { modals.closeFolderCard() },
+    ) { shownFolder ->
+        CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
+            key(shownFolder.id) {
+                FolderPopupSheet(
+                    folder = shownFolder,
+                    folderApps = folderAppsByFolderId[shownFolder.id].orEmpty(),
+                    editing = modals.folderCardEditing,
+                    notificationPreviews = notificationPreviews,
+                    showNotificationPreviews = homePrefs.showNotificationPreviews,
+                    inlineNotifications = inlineNotifications,
+                    inlineEnabled = homePrefs.inlineNotificationsFolders,
+                    nowMillis = nowMillis,
+                    inlineActions = remember(inlineNotificationActions) {
+                        InlineNotificationActions(
+                            onOpen = { item ->
+                                modals.closeFolderCard()
+                                inlineNotificationActions.onOpen(item)
+                            },
+                            onDismiss = inlineNotificationActions.onDismiss,
+                            onClearApp = inlineNotificationActions.onClearApp,
+                        )
+                    },
+                    allApps = allApps,
+                    swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
+                    onAppClick = { app ->
+                        modals.closeFolderCard()
+                        onLaunchApp(app, false)
+                    },
+                    onAppLongClick = { app ->
+                        modals.modalFolderContextId = shownFolder.id
+                        modals.modalApp = app
+                    },
+                    onToggleEdit = { modals.folderCardEditing = !modals.folderCardEditing },
+                    onRename = { name ->
+                        viewModel.renameFolder(shownFolder.id, name, cardFolderFallbackName)
+                    },
+                    onReorder = { keys -> viewModel.reorderFolderApps(shownFolder.id, keys) },
+                    onRemoveApp = { item -> viewModel.removeFolderApp(shownFolder.id, item) },
+                    onAppsPicked = { selectedKeys ->
+                        val current = folderAppsByFolderId[shownFolder.id].orEmpty()
+                        val currentKeys = current.mapTo(HashSet()) { it.appKey }
+                        val appsByKey = allApps.associateBy { it.appKey }
+                        selectedKeys
+                            .filter { it !in currentKeys }
+                            .forEach { key ->
+                                appsByKey[key]?.let { app ->
+                                    viewModel.toggleAppInFolder(app, shownFolder.id)
+                                }
+                            }
+                        current
+                            .filter { it.appKey !in selectedKeys }
+                            .forEach { item -> viewModel.removeFolderApp(shownFolder.id, item) }
+                    },
+                    onUngroup = {
+                        viewModel.ungroupFolder(shownFolder.id)
+                        modals.closeFolderCard()
+                    },
+                    onDelete = {
+                        viewModel.deleteFolder(shownFolder.id)
+                        modals.closeFolderCard()
+                    },
+                    onDismiss = { modals.closeFolderCard() },
+                )
+            }
         }
     }
 
@@ -223,56 +324,6 @@ internal fun BoxScope.HomeModalsHost(
             },
             onDismiss = { modals.modalShortcut = null },
         )
-    }
-
-    // 6b. Home Folder Popup Sheet
-    val activePopupFolder = modals.openFolderId?.let { id ->
-        homeEntries.filterIsInstance<HomeEntry.Folder>().firstOrNull { it.id == id }
-    }
-    LaunchedEffect(modals.openFolderId, activePopupFolder) {
-        if (modals.openFolderId != null && activePopupFolder == null) {
-            modals.openFolderId = null
-        }
-    }
-    // In-window sheet: ModalBottomSheet's per-open window cost a ~50 ms Binder call.
-    InWindowBottomSheet(
-        item = activePopupFolder,
-        onDismiss = { modals.openFolderId = null },
-    ) { shownFolder ->
-        CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
-            FolderPopupSheet(
-                folder = shownFolder,
-                notificationPreviews = notificationPreviews,
-                showNotificationPreviews = homePrefs.showNotificationPreviews,
-                inlineNotifications = inlineNotifications,
-                inlineEnabled = homePrefs.inlineNotificationsFolders,
-                nowMillis = nowMillis,
-                inlineActions = remember(inlineNotificationActions) {
-                    InlineNotificationActions(
-                        onOpen = { item ->
-                            modals.openFolderId = null
-                            inlineNotificationActions.onOpen(item)
-                        },
-                        onDismiss = inlineNotificationActions.onDismiss,
-                        onClearApp = inlineNotificationActions.onClearApp,
-                    )
-                },
-                onAppClick = { app ->
-                    modals.openFolderId = null
-                    onLaunchApp(app, false)
-                },
-                onAppLongClick = { app ->
-                    modals.openFolderId = null
-                    modals.modalFolderContextId = shownFolder.id
-                    modals.modalApp = app
-                },
-                onEditFolder = {
-                    modals.openFolderId = null
-                    modals.editingFolderId = shownFolder.id
-                },
-                onDismiss = { modals.openFolderId = null },
-            )
-        }
     }
 
     // 6c. Edit Folder Sheet
