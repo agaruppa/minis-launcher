@@ -835,6 +835,7 @@ fun HomeScreen(
                         clockFormat = homePrefs.clockFormat,
                         clockSizeSp = homePrefs.clockSizeSp,
                         dateTextSizeSp = homePrefs.dateTextSizeSp,
+                        showWeather = homePrefs.weatherEnabled,
                     )
                 }
 

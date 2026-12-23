@@ -99,6 +99,9 @@ internal fun AppearanceSettingsContent(
     onHomeOffsetYChangeFinished: (Int) -> Unit,
     onWidgetSpacingTopChangeFinished: (Int) -> Unit = {},
     onWidgetSpacingBottomChangeFinished: (Int) -> Unit = {},
+    onWeatherEnabledChange: (Boolean) -> Unit = {},
+    onRequestLocationPermission: () -> Unit = {},
+    locationPermissionMissing: Boolean = false,
 ) {
     var textScaleSlider by remember(homePrefs.textSizeScale) {
         mutableFloatStateOf(homePrefs.textSizeScale)
@@ -169,6 +172,22 @@ internal fun AppearanceSettingsContent(
         maxSp = MAX_DATE_TEXT_SIZE_SP,
         maxPreviewSp = MAX_DATE_TEXT_SIZE_SP,
     )
+
+    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+    SectionHeader(stringResource(R.string.settings_subsection_weather))
+    SettingsToggle(
+        title = stringResource(R.string.settings_weather_enabled),
+        subtitle = stringResource(R.string.settings_weather_enabled_desc),
+        checked = homePrefs.weatherEnabled,
+        onCheckedChange = onWeatherEnabledChange,
+    )
+    if (homePrefs.weatherEnabled && locationPermissionMissing) {
+        SettingsAction(
+            title = stringResource(R.string.settings_weather_needs_location),
+            subtitle = stringResource(R.string.settings_weather_needs_location_desc),
+            onClick = onRequestLocationPermission,
+        )
+    }
 
     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
     SectionHeader(stringResource(R.string.settings_subsection_text))

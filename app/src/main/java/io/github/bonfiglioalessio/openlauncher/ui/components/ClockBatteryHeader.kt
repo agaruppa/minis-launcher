@@ -18,9 +18,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -29,6 +31,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -43,6 +46,11 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.bonfiglioalessio.openlauncher.ui.theme.ClockOrangeDark
 import io.github.bonfiglioalessio.openlauncher.ui.theme.ClockOrangeLight
+import io.github.bonfiglioalessio.openlauncher.R
+import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherFormat
+import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherLabels
+import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherRepository
+import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherSnapshot
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.NiagaraOrangePeach
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
@@ -57,6 +65,9 @@ import io.github.bonfiglioalessio.openlauncher.util.clampDateTextSizeSp
 import io.github.bonfiglioalessio.openlauncher.util.clockScaleForSizeSp
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockOutlineTypeface
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -70,12 +81,16 @@ fun ClockBatteryHeader(
     clockFormat: String = ClockFormat.SYSTEM.id,
     clockSizeSp: Int = DEFAULT_CLOCK_SIZE_SP,
     dateTextSizeSp: Int = DEFAULT_DATE_TEXT_SIZE_SP,
+    /** Settings → Appearance → Weather: the line under the date. */
+    showWeather: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var currentTimeMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var batteryPercent by remember { mutableIntStateOf(readBatteryPercent(context)) }
+    var weather by remember { mutableStateOf<WeatherSnapshot?>(null) }
+    var weatherRefreshTick by remember { mutableIntStateOf(0) }
 
     DisposableEffect(context, lifecycleOwner) {
         val receiver = object : BroadcastReceiver() {
@@ -127,6 +142,7 @@ fun ClockBatteryHeader(
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> register()
+                Lifecycle.Event.ON_RESUME -> weatherRefreshTick++
                 Lifecycle.Event.ON_STOP -> unregister()
                 else -> Unit
             }
@@ -135,6 +151,27 @@ fun ClockBatteryHeader(
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             unregister()
+        }
+    }
+
+    // Weather: read on first show, again whenever Home comes back to the foreground and every
+    // half hour while it stays there. The repository throttles the network, keeps a cache and
+    // never throws, so an offline phone just keeps showing the last reading.
+    LaunchedEffect(showWeather, weatherRefreshTick) {
+        if (!showWeather) {
+            weather = null
+            return@LaunchedEffect
+        }
+        val loaded = withContext(Dispatchers.IO) {
+            runCatching { WeatherRepository.load(context) }.getOrNull()
+        }
+        if (loaded != null) weather = loaded
+    }
+    LaunchedEffect(showWeather) {
+        if (!showWeather) return@LaunchedEffect
+        while (true) {
+            delay(WEATHER_REFRESH_INTERVAL_MS)
+            weatherRefreshTick++
         }
     }
 
@@ -168,6 +205,16 @@ fun ClockBatteryHeader(
                 }
             }
         }
+    }
+
+    val weatherLabels = WeatherLabels(
+        temperature = stringResource(R.string.weather_temp),
+        precipitation = stringResource(R.string.weather_precip),
+        wind = stringResource(R.string.weather_wind),
+        feelsLike = stringResource(R.string.weather_feels),
+    )
+    val weatherLine = remember(weather, weatherLabels, locale) {
+        weather?.let { WeatherFormat.line(it, weatherLabels, locale) }
     }
 
     val fontSpec = remember(clockFontPreset, clockFontCustomName) {
@@ -216,8 +263,35 @@ fun ClockBatteryHeader(
                     onClick = onDateClick,
                 ),
         )
+        if (showWeather && weatherLine != null) {
+            // A touch smaller than the date, with a positive line height so a wrapped line
+            // never clips; the text wraps instead of being cut off.
+            val weatherSizeSp = (dateSizeSp * WEATHER_SIZE_RATIO).coerceAtLeast(10f)
+            Text(
+                text = weatherLine,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontSize = weatherSizeSp.sp,
+                    lineHeight = (weatherSizeSp * 1.35f).sp,
+                    fontWeight = FontWeight.Normal,
+                    letterSpacing = (-0.1).sp,
+                    fontFeatureSettings = "tnum",
+                    shadow = LocalOverlayText.current.shadow,
+                ),
+                color = LocalOverlayText.current.text.copy(alpha = 0.88f),
+                maxLines = 2,
+                softWrap = true,
+                overflow = TextOverflow.Visible,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
     }
 }
+
+/** Weather line size relative to the date line: readable, but never competing with it. */
+private const val WEATHER_SIZE_RATIO = 0.82f
+
+/** While Home stays on screen, re-check the weather this often (the cache lasts 45 minutes). */
+private const val WEATHER_REFRESH_INTERVAL_MS = 30 * 60_000L
 
 @Composable
 fun ClockTimeText(

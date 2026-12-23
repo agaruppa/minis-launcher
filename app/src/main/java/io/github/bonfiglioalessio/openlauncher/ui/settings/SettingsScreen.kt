@@ -191,6 +191,33 @@ fun SettingsScreen(
             }
         }
     }
+    var isLocationGranted by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED ||
+                ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val locationPermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        isLocationGranted = granted ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+        if (isLocationGranted) {
+            scope.launch { prefsRepository.setWeatherEnabled(true) }
+        } else {
+            val activity = context as? Activity
+            if (activity != null && !ActivityCompat.shouldShowRequestPermissionRationale(
+                    activity,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                )
+            ) {
+                context.openAppInfo(context.packageName)
+            }
+        }
+    }
     var isAccessibilityEnabled by remember {
         mutableStateOf(ScreenLockAccessibilityService.isEnabled(context))
     }
@@ -406,6 +433,14 @@ fun SettingsScreen(
                     context,
                     Manifest.permission.READ_CONTACTS,
                 ) == PackageManager.PERMISSION_GRANTED
+                isLocationGranted = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                ) == PackageManager.PERMISSION_GRANTED ||
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                    ) == PackageManager.PERMISSION_GRANTED
                 if (pendingEnableContacts) {
                     pendingEnableContacts = false
                     if (isContactsGranted) {
@@ -548,6 +583,17 @@ fun SettingsScreen(
                             onWidgetSpacingBottomChangeFinished = { dp ->
                                 scope.launch { prefsRepository.setWidgetSpacingBottomDp(dp) }
                             },
+                            onWeatherEnabledChange = { enabled ->
+                                if (enabled && !isLocationGranted) {
+                                    locationPermLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                                } else {
+                                    scope.launch { prefsRepository.setWeatherEnabled(enabled) }
+                                }
+                            },
+                            onRequestLocationPermission = {
+                                locationPermLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                            },
+                            locationPermissionMissing = !isLocationGranted,
                         )
 
                         SettingsCategory.HOME -> HomeSettingsContent(

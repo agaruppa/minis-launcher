@@ -483,6 +483,15 @@
     <string name="settings_niagara_button_offset_reset_desc">Back to the bottom-right corner</string>
     <string name="niagara_button_cd">Niagara button</string>
     <string name="settings_inline_notif_title">Inline notifications</string>
+    <string name="settings_subsection_weather">Weather</string>
+    <string name="settings_weather_enabled">Show weather</string>
+    <string name="settings_weather_enabled_desc">Temperature, rain chance, wind and feels-like under the date</string>
+    <string name="settings_weather_needs_location">Location permission needed</string>
+    <string name="settings_weather_needs_location_desc">Tap to let the launcher find your area for the weather</string>
+    <string name="weather_temp">%1$s°</string>
+    <string name="weather_precip">%1$d%% rain</string>
+    <string name="weather_wind">%1$s km/h</string>
+    <string name="weather_feels">feels %1$s°</string>
     <string name="settings_subsection_text">Text</string>
     <string name="settings_subsection_screen">Display</string>
     <string name="settings_subsection_search">Search</string>

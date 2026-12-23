@@ -86,6 +86,8 @@ data class HomePrefs(
     val clockSizeSp: Int = DEFAULT_CLOCK_SIZE_SP,
     /** Size of the date line under the clock, in sp. */
     val dateTextSizeSp: Int = DEFAULT_DATE_TEXT_SIZE_SP,
+    /** Weather line under the date (Open-Meteo); needs the location permission. */
+    val weatherEnabled: Boolean = true,
     /** Extra gap above the Home widget, in dp, on top of the built-in 14 dp. */
     val widgetSpacingTopDp: Int = DEFAULT_WIDGET_SPACING_DP,
     /** Extra gap below the Home widget, in dp, on top of the built-in 14 dp. */
@@ -185,6 +187,8 @@ class PrefsRepository internal constructor(
         val CLOCK_SIZE_SP = intPreferencesKey("clock_size_sp")
         /** Size of the date line under the clock, in sp. */
         val DATE_TEXT_SIZE_SP = intPreferencesKey("date_text_size_sp")
+        /** Weather line under the date; the reading itself is cached outside DataStore. */
+        val WEATHER_ENABLED = booleanPreferencesKey("weather_enabled")
         /** Extra gap above the Home widget, in dp. */
         val WIDGET_SPACING_TOP_DP = intPreferencesKey("widget_spacing_top_dp")
         /** Extra gap below the Home widget, in dp. */
@@ -314,6 +318,7 @@ class PrefsRepository internal constructor(
             clockFormat = ClockFormat.fromId(p[CLOCK_FORMAT]).id,
             clockSizeSp = p[CLOCK_SIZE_SP]?.let(::clampClockSizeSp) ?: DEFAULT_CLOCK_SIZE_SP,
             dateTextSizeSp = p[DATE_TEXT_SIZE_SP]?.let(::clampDateTextSizeSp) ?: DEFAULT_DATE_TEXT_SIZE_SP,
+            weatherEnabled = p[WEATHER_ENABLED] ?: true,
             widgetSpacingTopDp = p[WIDGET_SPACING_TOP_DP]?.let(::clampWidgetSpacingDp) ?: DEFAULT_WIDGET_SPACING_DP,
             widgetSpacingBottomDp = p[WIDGET_SPACING_BOTTOM_DP]?.let(::clampWidgetSpacingDp) ?: DEFAULT_WIDGET_SPACING_DP,
             homeOffsetXDp = p[HOME_OFFSET_X_DP]?.let(::clampHomeOffsetXDp) ?: 0,
@@ -450,6 +455,10 @@ class PrefsRepository internal constructor(
 
     suspend fun setDateTextSizeSp(sp: Int) {
         dataStore.edit { it[DATE_TEXT_SIZE_SP] = clampDateTextSizeSp(sp) }
+    }
+
+    suspend fun setWeatherEnabled(enabled: Boolean) {
+        dataStore.edit { it[WEATHER_ENABLED] = enabled }
     }
 
     suspend fun setWidgetSpacingTopDp(dp: Int) {

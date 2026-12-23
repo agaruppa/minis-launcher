@@ -137,6 +137,9 @@ dependencies {
     // DataStore
     implementation(libs.datastore.preferences)
 
+    // Weather: last known / low-power location for the line under the date.
+    implementation(libs.play.services.location)
+
     // Hilt
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

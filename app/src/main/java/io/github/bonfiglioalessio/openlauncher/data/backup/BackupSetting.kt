@@ -70,6 +70,7 @@ sealed class BackupSetting(val name: String) {
             Flag(PrefsRepository.SEPARATE_TEXT_SIZES),
             Flag(PrefsRepository.SEARCH_CONTACTS),
             Flag(PrefsRepository.NIAGARA_BUTTON_ENABLED),
+            Flag(PrefsRepository.WEATHER_ENABLED),
             Number(PrefsRepository.TEXT_SIZE_SCALE, MIN_TEXT_SCALE_PERCENT..MAX_TEXT_SCALE_PERCENT),
             Number(PrefsRepository.HOME_TEXT_SIZE_SP, MIN_AREA_TEXT_SP..MAX_AREA_TEXT_SP),
             Number(PrefsRepository.DRAWER_TEXT_SIZE_SP, MIN_AREA_TEXT_SP..MAX_AREA_TEXT_SP),
