@@ -1,0 +1,37 @@
+# Reference metadata for official F-Droid (`gitlab.com/fdroid/fdroiddata`)
+# Copy to `metadata/io.github.agaruppa.minislauncher.yml` when opening the MR.
+#
+# Note on v1.2.0 vs future tags:
+# - v1.2.0 still had the debug-signing fallback and embedded AGP vcsInfo, so its build
+#   entry needs the `prebuild` sed below (and Reproducible Builds require a release tag
+#   that includes `vcsInfo.include = false` + unsigned default).
+# - Starting from the next tagged release after `chore/fdroid-official-prep` is merged,
+#   you can drop `prebuild` completely and keep `Binaries:` for Reproducible Builds.
+
+Categories:
+  - Launcher
+License: GPL-3.0-only
+AuthorName: agaruppa (fork of OpenLauncher by Alessio Bonfiglio)
+SourceCode: https://github.com/agaruppa/minis-launcher
+IssueTracker: https://github.com/agaruppa/minis-launcher/issues
+Changelog: https://github.com/agaruppa/minis-launcher/blob/HEAD/CHANGELOG.md
+
+AutoName: Minis Launcher
+
+RepoType: git
+Repo: https://github.com/agaruppa/minis-launcher.git
+Binaries: https://github.com/agaruppa/minis-launcher/releases/download/v%v/minis-launcher-%v.apk
+
+Builds:
+  - versionName: 1.2.0
+    versionCode: 22
+    commit: v1.2.0
+    subdir: app
+    gradle:
+      - yes
+    prebuild: sed -i -e 's/signingConfigs.getByName("debug")/null/' build.gradle.kts
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.2.0
+CurrentVersionCode: 22

@@ -1,6 +1,6 @@
 # Google Play Store Submission Checklist — OpenLauncher
 
-Ready-to-use reference for creating and submitting **OpenLauncher** (`io.github.bonfiglioalessio.openlauncher`) on Google Play Console.
+Ready-to-use reference for creating and submitting **OpenLauncher** (`io.github.agaruppa.minislauncher`) on Google Play Console.
 
 ---
 

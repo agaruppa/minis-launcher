@@ -1,0 +1,338 @@
+package io.github.agaruppa.minislauncher.data.repository
+
+import android.os.Process
+import androidx.room.Room
+import io.github.agaruppa.minislauncher.data.db.FavoriteDao
+import io.github.agaruppa.minislauncher.data.db.FolderDao
+import io.github.agaruppa.minislauncher.data.db.OpenLauncherDatabase
+import io.github.agaruppa.minislauncher.data.model.AppInfo
+import io.github.agaruppa.minislauncher.data.model.FavoriteApp
+import io.github.agaruppa.minislauncher.data.model.FolderApp
+import io.github.agaruppa.minislauncher.data.model.HomeFolder
+import io.github.agaruppa.minislauncher.data.model.HomeShortcut
+import io.github.agaruppa.minislauncher.ui.home.HomeEditDraft
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+
+@RunWith(RobolectricTestRunner::class)
+class HomeFolderRepositoryTest {
+
+    private lateinit var db: OpenLauncherDatabase
+    private lateinit var favoriteDao: FavoriteDao
+    private lateinit var folderDao: FolderDao
+    private lateinit var repo: HomeFolderRepository
+    private val userHandle = Process.myUserHandle()
+
+    private fun app(
+        label: String,
+        pkg: String,
+        serial: Long = 0L,
+        isWork: Boolean = serial > 0L,
+        isPrivate: Boolean = false,
+    ) = AppInfo(
+        appLabel = label,
+        packageName = pkg,
+        activityClassName = "$pkg.Main",
+        userHandle = userHandle,
+        userSerialNumber = serial,
+        isWorkProfile = isWork,
+        isPrivateSpace = isPrivate,
+    )
+
+    @Before
+    fun setUp() {
+        db = Room.inMemoryDatabaseBuilder(
+            RuntimeEnvironment.getApplication(),
+            OpenLauncherDatabase::class.java,
+        ).allowMainThreadQueries().build()
+        favoriteDao = db.favoriteDao()
+        folderDao = db.folderDao()
+        repo = HomeFolderRepository(db, favoriteDao, folderDao)
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
+    }
+
+    @Test
+    fun `toggleTopLevelFavorite preserves interleaved folder positions and avoids PK collision`() = runTest {
+        folderDao.insertFolder(HomeFolder(name = "Folder0", position = 0))
+        favoriteDao.insertOrReplace(FavoriteApp(position = 1, packageName = "com.one", displayName = "One", userHandleString = "0"))
+
+        val two = app("Two", "com.two")
+        repo.toggleTopLevelFavorite(two)
+
+        val favsAfterAdd = favoriteDao.getAllFavoritesOnce()
+        assertEquals(listOf(1 to "com.one", 2 to "com.two"), favsAfterAdd.map { it.position to it.packageName })
+        assertEquals(0, folderDao.getAllFoldersOnce().single().position)
+
+        // Removing "com.one" must delete only its row, leaving folder at 0 and "com.two" at 2
+        repo.toggleTopLevelFavorite(app("One", "com.one"))
+        val favsAfterRemove = favoriteDao.getAllFavoritesOnce()
+        assertEquals(listOf(2 to "com.two"), favsAfterRemove.map { it.position to it.packageName })
+        assertEquals(0, folderDao.getAllFoldersOnce().single().position)
+    }
+
+    @Test
+    fun `moveAppToFolder deletes legacy empty userHandleString favorite row`() = runTest {
+        favoriteDao.insertOrReplace(FavoriteApp(position = 0, packageName = "com.chat", displayName = "Chat", userHandleString = ""))
+        val folderId = repo.createFolder("Comms", emptyList(), "Folder")
+
+        repo.moveAppToFolder(app("Chat", "com.chat", serial = 0L), folderId)
+
+        assertTrue(favoriteDao.getAllFavoritesOnce().isEmpty())
+        val inFolder = folderDao.getAppsForFolder(folderId)
+        assertEquals(1, inFolder.size)
+        assertEquals("com.chat", inFolder[0].packageName)
+        assertEquals("0", inFolder[0].userHandleString)
+    }
+
+    @Test
+    fun `updateFolder preserves unresolved paused Work Profile apps and dedupes top-level favorites`() = runTest {
+        val personal = app("Slack", "com.slack", serial = 0L)
+        val folderId = repo.createFolder("Work", listOf(personal), "Folder")
+        favoriteDao.insertOrReplace(FavoriteApp(position = 3, packageName = "com.mail", displayName = "Mail", userHandleString = "0"))
+
+        val pausedWorkRow = FolderApp(folderId = folderId, position = 1, packageName = "com.work.docs", displayName = "Docs", userHandleString = "10")
+        val updatedApps = listOf(
+            FolderApp(folderId = folderId, position = 0, packageName = "com.slack", displayName = "Slack", userHandleString = "0"),
+            pausedWorkRow,
+            FolderApp(folderId = folderId, position = 2, packageName = "com.mail", displayName = "Mail", userHandleString = "0"),
+        )
+        repo.updateFolder(folderId, "Work Renamed", updatedApps, "Folder")
+
+        assertEquals("Work Renamed", folderDao.getFolderById(folderId)?.name)
+        assertEquals(listOf("com.slack|0", "com.work.docs|10", "com.mail|0"), folderDao.getAppsForFolder(folderId).map { it.appKey })
+        assertTrue(favoriteDao.getAllFavoritesOnce().isEmpty())
+    }
+
+    @Test
+    fun `private space apps are never persisted by any folder or favorite mutation`() = runTest {
+        val secret = app("Vault", "com.secret", serial = 15L, isWork = false, isPrivate = true)
+        val folderId = repo.createFolder("Mixed", listOf(secret), "Folder")
+        repo.toggleTopLevelFavorite(secret)
+        repo.moveAppToFolder(secret, folderId)
+        assertFalse(repo.toggleAppInFolder(secret, folderId))
+        repo.updateFolder(
+            folderId,
+            "Mixed",
+            listOf(FolderApp(folderId, 0, "com.secret", null, "Vault", "15")),
+            "Folder",
+            privateKeys = setOf(secret.appKey),
+        )
+
+        assertTrue(favoriteDao.getAllFavoritesOnce().isEmpty())
+        assertTrue(folderDao.getAppsForFolder(folderId).isEmpty())
+    }
+
+    @Test
+    fun `ungroupFolder skips apps already pinned at top-level and compacts positions cleanly`() = runTest {
+        val fav0 = app("WhatsApp", "com.whatsapp")
+        val fav1 = app("Chrome", "com.chrome")
+        repo.toggleTopLevelFavorite(fav0) // pos 0
+        val folderId = repo.createFolder("Tools", listOf(fav0, fav1), "Folder") // pos 1 -> deletes fav0? No, let's re-pin fav0 explicitly after!
+        repo.toggleTopLevelFavorite(fav0) // explicit top-level pin at pos 2 (one-way exclusivity!)
+
+        repo.ungroupFolder(folderId)
+
+        assertTrue(folderDao.getAllFoldersOnce().isEmpty())
+        assertTrue(folderDao.getAllFolderAppsOnce().isEmpty())
+        val finalFavs = favoriteDao.getAllFavoritesOnce()
+        // Order: folder slot (position 1) expanded [Chrome] before explicit fav0 (position 2), or compacted [Chrome(0), WhatsApp(1)]
+        assertEquals(listOf(0 to "com.chrome", 1 to "com.whatsapp"), finalFavs.map { it.position to it.packageName })
+    }
+
+    @Test
+    fun `saveHomeLayout atomically commits mixed positions new folders merges and deletions`() = runTest {
+        val a = app("A", "com.a")
+        val b = app("B", "com.b")
+        val c = app("C", "com.c")
+        val folderKeep = repo.createFolder("Keep", listOf(a), "Folder")
+        val folderDelete = repo.createFolder("DeleteMe", listOf(b), "Folder")
+        repo.toggleTopLevelFavorite(c)
+
+        val rawDraft = HomeEditDraft.fromStored(
+            favorites = favoriteDao.getAllFavoritesOnce(),
+            folders = folderDao.getAllFoldersOnce(),
+            folderApps = folderDao.getAllFolderAppsOnce(),
+        )
+        // Reorder Keep -> folderDelete, delete folderDelete (index 1), create new draft folder with C, reorder new folder first
+        val withoutDeleted = rawDraft.removeEntry(1)
+        val withNewFolder = withoutDeleted.createDraftFolder(
+            name = "Fresh",
+            apps = listOf(FolderApp(0L, 0, c.packageName, c.activityClassName, c.appLabel, "0")),
+            fallbackName = "Folder",
+        ).moveEntry(1, 0)
+
+        repo.saveHomeLayout(withNewFolder, "Folder")
+
+        val savedFolders = folderDao.getAllFoldersOnce()
+        assertEquals(2, savedFolders.size)
+        assertEquals("Fresh", savedFolders[0].name)
+        assertEquals(0, savedFolders[0].position)
+        assertEquals("Keep", savedFolders[1].name)
+        assertEquals(1, savedFolders[1].position)
+        assertTrue(favoriteDao.getAllFavoritesOnce().isEmpty())
+        assertEquals(listOf("com.c|0"), folderDao.getAppsForFolder(savedFolders[0].id).map { it.appKey })
+        assertEquals(listOf("com.a|0"), folderDao.getAppsForFolder(folderKeep).map { it.appKey })
+        assertTrue(folderDao.getAppsForFolder(folderDelete).isEmpty())
+    }
+
+    @Test
+    fun `pruneRemovedApp deletes entries only when profile is unlocked`() = runTest {
+        val work = app("Work", "com.work", serial = 10L)
+        val folderId = repo.createFolder("Work", listOf(work), "Folder")
+        repo.toggleTopLevelFavorite(work)
+
+        repo.pruneRemovedApp("com.work", 10L, isProfilePaused = true)
+        assertEquals(1, folderDao.getAppsForFolder(folderId).size)
+        assertEquals(1, favoriteDao.getAllFavoritesOnce().size)
+
+        repo.pruneRemovedApp("com.work", 10L, isProfilePaused = false)
+        assertTrue(folderDao.getAppsForFolder(folderId).isEmpty())
+        assertTrue(favoriteDao.getAllFavoritesOnce().isEmpty())
+    }
+
+    private fun shortcut(pkg: String, id: String, serial: String = "0") =
+        HomeShortcut(position = 0, packageName = pkg, shortcutId = id, label = id, userHandleString = serial)
+
+    @Test
+    fun `addHomeShortcut appends after favorites and folders and ignores duplicates`() = runTest {
+        repo.toggleTopLevelFavorite(app("A", "com.a"))
+        repo.createFolder("F", listOf(app("B", "com.b")), "Folder")
+
+        assertTrue(repo.addHomeShortcut(shortcut("com.macro", "m1")))
+        assertFalse(repo.addHomeShortcut(shortcut("com.macro", "m1")))
+        // Same id in the Work profile is another shortcut.
+        assertTrue(repo.addHomeShortcut(shortcut("com.macro", "m1", serial = "10")))
+        repo.toggleTopLevelFavorite(app("C", "com.c"))
+
+        val shortcuts = db.homeShortcutDao().getAllOnce()
+        assertEquals(listOf(2, 3), shortcuts.map { it.position })
+        assertEquals(4, favoriteDao.getAllFavoritesOnce().maxOf { it.position })
+
+        repo.removeHomeShortcut("com.macro", "m1", "10")
+        assertEquals(listOf("com.macro|0|m1"), db.homeShortcutDao().getAllOnce().map { it.shortcutKey })
+    }
+
+    @Test
+    fun `saveHomeLayout persists reordered and removed shortcuts`() = runTest {
+        repo.toggleTopLevelFavorite(app("A", "com.a"))
+        repo.addHomeShortcut(shortcut("com.macro", "m1"))
+        repo.addHomeShortcut(shortcut("com.macro", "m2"))
+
+        val draft = HomeEditDraft.fromStored(
+            favorites = favoriteDao.getAllFavoritesOnce(),
+            folders = folderDao.getAllFoldersOnce(),
+            folderApps = folderDao.getAllFolderAppsOnce(),
+            shortcuts = db.homeShortcutDao().getAllOnce(),
+        )
+        assertEquals(
+            listOf("app:com.a|0", "shortcut:com.macro|0|m1", "shortcut:com.macro|0|m2"),
+            draft.entries.map { it.stableKey },
+        )
+        repo.saveHomeLayout(draft.moveEntry(2, 0).removeEntry(2), "Folder")
+
+        assertEquals(
+            listOf(0 to "com.macro|0|m2"),
+            db.homeShortcutDao().getAllOnce().map { it.position to it.shortcutKey },
+        )
+        assertEquals(listOf(1), favoriteDao.getAllFavoritesOnce().map { it.position })
+    }
+
+    @Test
+    fun `ungroupFolder restore and prune keep shortcuts consistent`() = runTest {
+        val folderId = repo.createFolder("F", listOf(app("A", "com.a"), app("B", "com.b")), "Folder")
+        repo.addHomeShortcut(shortcut("com.macro", "m1"))
+
+        repo.ungroupFolder(folderId)
+        assertEquals(listOf(0, 1), favoriteDao.getAllFavoritesOnce().map { it.position })
+        assertEquals(listOf(2), db.homeShortcutDao().getAllOnce().map { it.position })
+
+        // A restored backup has no shortcuts: they move after the restored items.
+        repo.replaceHomeLayout(
+            favorites = (0..3).map {
+                FavoriteApp(position = it, packageName = "com.r$it", displayName = "R$it", userHandleString = "0")
+            },
+            folders = emptyList(),
+        )
+        assertEquals(listOf(4), db.homeShortcutDao().getAllOnce().map { it.position })
+
+        repo.pruneRemovedApp("com.macro", 0L, isProfilePaused = false)
+        assertTrue(db.homeShortcutDao().getAllOnce().isEmpty())
+    }
+
+    @Test
+    fun `renameFolder updates only the name and keeps the folder apps`() = runTest {
+        val folderId = folderDao.insertFolder(HomeFolder(name = "Old", position = 0))
+        folderDao.upsertFolderApps(
+            listOf(
+                FolderApp(folderId = folderId, position = 0, packageName = "com.a", displayName = "A", userHandleString = "0"),
+                FolderApp(folderId = folderId, position = 1, packageName = "com.b", displayName = "B", userHandleString = "0"),
+            )
+        )
+
+        repo.renameFolder(folderId, "  New name  ", "Folder")
+
+        assertEquals("New name", folderDao.getFolderById(folderId)?.name)
+        assertEquals(
+            listOf("com.a", "com.b"),
+            folderDao.getAppsForFolder(folderId).map { it.packageName },
+        )
+    }
+
+    @Test
+    fun `renameFolder falls back to the default name when blank`() = runTest {
+        val folderId = folderDao.insertFolder(HomeFolder(name = "Old", position = 0))
+
+        repo.renameFolder(folderId, "   ", "Folder")
+
+        assertEquals("Folder", folderDao.getFolderById(folderId)?.name)
+    }
+
+    @Test
+    fun `reorderFolderApps persists the new order and keeps unlisted apps`() = runTest {
+        val folderId = folderDao.insertFolder(HomeFolder(name = "F", position = 0))
+        folderDao.upsertFolderApps(
+            listOf(
+                FolderApp(folderId = folderId, position = 0, packageName = "com.a", displayName = "A", userHandleString = "0"),
+                FolderApp(folderId = folderId, position = 1, packageName = "com.b", displayName = "B", userHandleString = "0"),
+                FolderApp(folderId = folderId, position = 2, packageName = "com.c", displayName = "C", userHandleString = "0"),
+            )
+        )
+
+        // c first, then an unknown key (ignored), then a: b is unlisted and stays at the end.
+        repo.reorderFolderApps(folderId, listOf("com.c|0", "com.unknown|0", "com.a|0"))
+
+        val after = folderDao.getAppsForFolder(folderId)
+        assertEquals(listOf("com.c", "com.a", "com.b"), after.map { it.packageName })
+        assertEquals(listOf(0, 1, 2), after.map { it.position })
+    }
+
+    @Test
+    fun `reorderFolderApps ignores keys of another profile`() = runTest {
+        val folderId = folderDao.insertFolder(HomeFolder(name = "F", position = 0))
+        folderDao.upsertFolderApps(
+            listOf(
+                FolderApp(folderId = folderId, position = 0, packageName = "com.slack", displayName = "Slack", userHandleString = "0"),
+                FolderApp(folderId = folderId, position = 1, packageName = "com.slack", displayName = "Slack Work", userHandleString = "10"),
+            )
+        )
+
+        repo.reorderFolderApps(folderId, listOf("com.slack|10", "com.slack|0"))
+
+        assertEquals(
+            listOf("10", "0"),
+            folderDao.getAppsForFolder(folderId).map { it.userHandleString },
+        )
+    }
+}

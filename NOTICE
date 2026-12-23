@@ -1,0 +1,21 @@
+Minis Launcher
+Copyright (C) 2026 agaruppa
+
+This repository is a fork of OpenLauncher (https://github.com/bonfiglioalessio/openLauncher)
+by Alessio Bonfiglio, which itself derives from yLauncher by Yoann Katchourine.
+Both are licensed under the GNU General Public License v3.0 (see LICENSE, unchanged).
+
+Modifications in this fork (date: 2026-12-23):
+- Application renamed to "Minis Launcher"; applicationId / namespace changed from
+  io.github.bonfiglioalessio.openlauncher to io.github.agaruppa.minislauncher.
+- Source packages moved to io.github.agaruppa.minislauncher (main, test, androidTest),
+  ProGuard rules, baseline profile and resource strings updated accordingly.
+- New application icon (orange gradient with a white "M"), adaptive icon layers and
+  density-specific PNG mipmaps; F-Droid/store icon regenerated at 512x512.
+- User-facing strings, F-Droid/fastlane metadata, README and fdroid metadata rewritten
+  for the new name; repository links point to https://github.com/agaruppa/minis-launcher.
+- Launcher features added in this fork: vertical app list, wave A-Z rail, ranked fuzzy
+  search with calculator, folders with category icons, home widget carousel, in-memory
+  notification badges and inline notifications, icon pack support, local backup/restore.
+
+The original code remains under GPL-3.0; the same license applies to all changes above.

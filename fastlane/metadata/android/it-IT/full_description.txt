@@ -1,6 +1,6 @@
-OpenLauncher è una schermata Home Android leggera e minimalista ispirata a Niagara Launcher, progettata in Kotlin e Jetpack Compose.
+Minis Launcher è una schermata Home Android leggera e minimalista ispirata a Niagara Launcher, progettata in Kotlin e Jetpack Compose.
 
-Zero pubblicità, zero tracciamento e zero permesso INTERNET: OpenLauncher non effettua mai connessioni di rete.
+Zero pubblicità, zero tracciamento e zero permesso INTERNET: Minis Launcher non effettua mai connessioni di rete.
 
 Funzionalità principali:
 • Home sullo sfondo: orologio e stato batteria live, 4 stili orologio (Outline, Classico, Minimal sottile, Impilato), 5 font integrati più importazione .ttf/.otf e regolazione oscuramento sfondo.

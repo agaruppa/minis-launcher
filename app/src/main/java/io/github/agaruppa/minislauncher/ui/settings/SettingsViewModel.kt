@@ -1,0 +1,179 @@
+package io.github.agaruppa.minislauncher.ui.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.agaruppa.minislauncher.data.backup.LauncherBackupRepository
+import io.github.agaruppa.minislauncher.data.category.AppFolderOrganizer
+import io.github.agaruppa.minislauncher.data.category.OrganizeResult
+import io.github.agaruppa.minislauncher.data.db.FavoriteDao
+import io.github.agaruppa.minislauncher.data.db.FolderDao
+import io.github.agaruppa.minislauncher.data.model.AppInfo
+import io.github.agaruppa.minislauncher.data.model.FavoriteApp
+import io.github.agaruppa.minislauncher.data.model.FolderApp
+import io.github.agaruppa.minislauncher.data.model.HomeFolder
+import io.github.agaruppa.minislauncher.data.model.HomeShortcut
+import io.github.agaruppa.minislauncher.data.model.QuickChip
+import io.github.agaruppa.minislauncher.data.model.StoredHomeWidget
+import io.github.agaruppa.minislauncher.data.model.applyCustomAppIcons
+import io.github.agaruppa.minislauncher.data.model.applyCustomAppLabels
+import io.github.agaruppa.minislauncher.data.repository.AppRepository
+import io.github.agaruppa.minislauncher.data.repository.HomeFolderRepository
+import io.github.agaruppa.minislauncher.data.repository.HomePrefs
+import io.github.agaruppa.minislauncher.data.repository.PrefsRepository
+import io.github.agaruppa.minislauncher.data.widget.HomeWidgetHostManager
+import io.github.agaruppa.minislauncher.data.widget.WidgetProviderItem
+import io.github.agaruppa.minislauncher.ui.home.HomeEditDraft
+import io.github.agaruppa.minislauncher.util.AppIconCache
+import io.github.agaruppa.minislauncher.util.ThemeMode
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+
+@HiltViewModel
+class SettingsViewModel internal constructor(
+    val prefsRepository: PrefsRepository,
+    favoriteDao: FavoriteDao,
+    folderDao: FolderDao,
+    private val homeFolderRepository: HomeFolderRepository,
+    private val appRepository: AppRepository,
+    val widgetHostManager: HomeWidgetHostManager,
+    val backupRepository: LauncherBackupRepository,
+    private val ioDispatcher: CoroutineDispatcher,
+    private val folderOrganizer: AppFolderOrganizer? = null,
+) : ViewModel() {
+
+    @Inject
+    constructor(
+        prefsRepository: PrefsRepository,
+        favoriteDao: FavoriteDao,
+        folderDao: FolderDao,
+        homeFolderRepository: HomeFolderRepository,
+        appRepository: AppRepository,
+        widgetHostManager: HomeWidgetHostManager,
+        backupRepository: LauncherBackupRepository,
+        folderOrganizer: AppFolderOrganizer,
+    ) : this(
+        prefsRepository = prefsRepository,
+        favoriteDao = favoriteDao,
+        folderDao = folderDao,
+        homeFolderRepository = homeFolderRepository,
+        appRepository = appRepository,
+        widgetHostManager = widgetHostManager,
+        backupRepository = backupRepository,
+        ioDispatcher = Dispatchers.IO,
+        folderOrganizer = folderOrganizer,
+    )
+
+    val homePrefs: StateFlow<HomePrefs> = prefsRepository.homePrefs
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomePrefs())
+
+    val themeMode: StateFlow<ThemeMode> = prefsRepository.themeMode
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ThemeMode.SYSTEM)
+
+    val favorites: StateFlow<List<FavoriteApp>> = favoriteDao.getAllFavorites()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val folders: StateFlow<List<HomeFolder>> = folderDao.observeAllFolders()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val folderAppsByFolderId: StateFlow<Map<Long, List<FolderApp>>> = folderDao.observeAllFolderApps()
+        .map { rows -> rows.groupBy { it.folderId } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    val homeShortcuts: StateFlow<List<HomeShortcut>> = homeFolderRepository.observeHomeShortcuts()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val appList: StateFlow<List<AppInfo>> = combine(
+        appRepository.appList,
+        prefsRepository.customAppLabels,
+        prefsRepository.customAppIcons,
+    ) { raw, labels, icons ->
+        applyCustomAppIcons(applyCustomAppLabels(raw, labels), icons)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val hiddenApps: StateFlow<List<AppInfo>> = combine(
+        appList,
+        prefsRepository.hiddenAppKeys,
+    ) { apps, hiddenKeys ->
+        if (hiddenKeys.isEmpty()) {
+            emptyList()
+        } else {
+            apps.filter { !it.isPrivateSpace && it.appKey in hiddenKeys }.sorted()
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun saveHomeLayout(draft: HomeEditDraft, folderFallbackName: String) {
+        val privateKeys = appList.value
+            .asSequence()
+            .filter { it.isPrivateSpace }
+            .mapTo(HashSet()) { it.appKey }
+        viewModelScope.launch(ioDispatcher) {
+            homeFolderRepository.saveHomeLayout(
+                draft = draft,
+                folderFallbackName = folderFallbackName,
+                privateKeys = privateKeys,
+            )
+        }
+    }
+
+    fun saveQuickChips(chips: List<QuickChip>) {
+        // Private Space apps must never be persisted to quick chips.
+        val privateKeys = appList.value
+            .asSequence()
+            .filter { it.isPrivateSpace }
+            .mapTo(HashSet()) { it.appKey }
+        val sanitized = chips.filterNot { it is QuickChip.App && it.appKey in privateKeys }
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setQuickChips(sanitized)
+        }
+    }
+
+    suspend fun loadWidgetProvidersWithPrivateSerials(): Pair<Set<Long>, List<WidgetProviderItem>> =
+        withContext(ioDispatcher) {
+            val priv = appRepository.privateProfileSerials()
+            val paused = appRepository.pausedProfileSerials()
+            priv to widgetHostManager.loadInstalledProviders(
+                privateProfileSerials = priv,
+                pausedProfileSerials = paused,
+            )
+        }
+
+    fun reorderHomeWidgets(reordered: List<StoredHomeWidget>) {
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setHomeWidgets(reordered)
+        }
+    }
+
+    fun removeHomeWidget(appWidgetId: Int) {
+        widgetHostManager.deleteAppWidgetId(appWidgetId)
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.removeHomeWidget(appWidgetId)
+        }
+    }
+
+    /**
+     * Sorts every installed app into the folder of its category (Settings → Home → Folders).
+     * Safe to run repeatedly: existing folders are reused and apps are never duplicated.
+     */
+    suspend fun organizeAppsIntoFolders(): OrganizeResult? = withContext(ioDispatcher) {
+        val organizer = folderOrganizer ?: return@withContext null
+        if (appRepository.appList.value.isEmpty()) {
+            runCatching { appRepository.refreshApps() }
+        }
+        runCatching { organizer.organize(appRepository.appList.value) }.getOrNull()
+    }
+
+    suspend fun refreshAppsAndClearIconCache(): Int = withContext(ioDispatcher) {
+        AppIconCache.clear()
+        appRepository.refreshApps()
+        appRepository.appList.value.size
+    }
+}
