@@ -39,8 +39,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.overscroll
-import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -57,12 +55,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -86,6 +86,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -140,7 +141,10 @@ import io.github.agaruppa.minislauncher.util.buttonUrlLabel
 import io.github.agaruppa.minislauncher.util.HOME_ALPHABET_RAIL_PADDING_EXTRA_DP
 import io.github.agaruppa.minislauncher.util.QuickChipsPosition
 import io.github.agaruppa.minislauncher.util.homeContentPadding
+import io.github.agaruppa.minislauncher.util.HOME_LIST_BOTTOM_GAP_DP
 import io.github.agaruppa.minislauncher.util.homeListBottomPaddingPx
+import io.github.agaruppa.minislauncher.util.homeListBottomReservePx
+import io.github.agaruppa.minislauncher.util.HomeRubberBand
 import io.github.agaruppa.minislauncher.util.quickChipsOffsetXDp
 import io.github.agaruppa.minislauncher.util.homeRowVerticalPaddingDp
 import io.github.agaruppa.minislauncher.util.homeTextRowVerticalPaddingDp
@@ -260,7 +264,13 @@ fun HomeScreen(
     DisposableEffect(homeRowMagnifier) {
         onDispose { homeRowMagnifier.reset() }
     }
-    val homeOverscroll = rememberOverscrollEffect()
+    // Rubber band of the Home list: the owner's spring instead of the platform stretch, which
+    // painted the rows over the header. The curve lives in HomeRubberBand, the state here.
+    val rubberBandScope = rememberCoroutineScope()
+    val rubberBandLimitPx = with(density) { HomeRubberBand.LIMIT_DP.dp.toPx() }
+    val homeRubberBand = remember(rubberBandScope, rubberBandLimitPx) {
+        HomeRubberBandState(scope = rubberBandScope, limitPx = rubberBandLimitPx)
+    }
     var expandedFavoriteKeys by remember { mutableStateOf(emptySet<String>()) }
     var activeScrubSide by remember { mutableStateOf<RailSide?>(null) }
     // Bumped on every return to Home so the icon prewarm below runs again in the background.
@@ -609,23 +619,25 @@ fun HomeScreen(
     }
     LaunchedEffect(uiMode) {
         homeSwipeController.reset()
+        homeRubberBand.snapToRest()
     }
     LaunchedEffect(Unit) {
         viewModel.autoOrganizeOnFirstRun()
     }
-    val homeNestedScroll = remember(homeSwipeController, homeListState, homeOverscroll) {
+    // The bottom edge stretches the list only while the swipe-up gesture of this very touch is
+    // not armed: Recents / Search keeps firing on the same flick it always did, and the list
+    // never pulls away first.
+    val swipeUpActionEnabled by rememberUpdatedState(swipeUpAction != HomeSwipeUpAction.None)
+    val homeNestedScroll = remember(homeSwipeController, homeListState, homeRubberBand) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 if (currentUiMode is HomeUiMode.Home && source == NestedScrollSource.UserInput) {
                     homeSwipeController.onPreScrollDelta(available.y)
                 }
-                if (homeOverscroll?.isInProgress != true) return Offset.Zero
-                var forwarded = Offset.Zero
-                val consumed = homeOverscroll.applyToScroll(Offset(0f, available.y), source) { delta ->
-                    forwarded = delta
-                    delta
-                }
-                return consumed - forwarded
+                if (source != NestedScrollSource.UserInput) return Offset.Zero
+                // Finger coming back towards the rows: the stretch is given back first, only
+                // then does the list scroll, so nothing jumps under the finger.
+                return Offset(0f, homeRubberBand.unwindDelta(available.y))
             }
 
             override fun onPostScroll(
@@ -644,8 +656,15 @@ fun HomeScreen(
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     }
                 }
-                return homeOverscroll?.applyToScroll(Offset(0f, available.y), source) { Offset.Zero }
-                    ?: Offset.Zero
+                if (source != NestedScrollSource.UserInput) return Offset.Zero
+                // Only the leftover the list could not use stretches it: at an edge of a long
+                // list, and on a list too short to scroll at all. A programmatic scroll (the
+                // alphabet rail) is not user input, so it never reaches this branch.
+                val allowed = HomeRubberBand.allowsStretch(
+                    availableY = available.y,
+                    upSwipeArmed = homeSwipeController.isUpSwipeArmed && swipeUpActionEnabled,
+                )
+                return Offset(0f, homeRubberBand.onScrollDelta(available.y, allowed))
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
@@ -662,17 +681,24 @@ fun HomeScreen(
                             SwipeDirection.UP -> onSwipeUp()
                             SwipeDirection.DOWN -> context.expandNotificationDrawer()
                         }
-                        homeOverscroll?.applyToFling(Velocity(0f, available.y)) { Velocity.Zero }
+                        // The swipe owns the screen now: the list is dropped back at once.
+                        homeRubberBand.snapToRest()
                         return Velocity(0f, available.y)
                     }
                 }
-                return Velocity.Zero
+                if (!homeRubberBand.isStretched) return Velocity.Zero
+                // The list is still away from its resting place: keep only the velocity that
+                // would drag it further into the edge, hand the opposite direction to the list.
+                val stretchSign = if (homeRubberBand.offsetPx > 0f) 1f else -1f
+                val held = if (available.y * stretchSign > 0f) available.y else 0f
+                homeRubberBand.release(held)
+                return Velocity(0f, held)
             }
 
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
                 homeSwipeController.onPostFling()
-                homeOverscroll?.applyToFling(Velocity(0f, available.y)) { Velocity.Zero }
-                return if (homeOverscroll == null) Velocity.Zero else Velocity(0f, available.y)
+                if (homeRubberBand.isStretched) homeRubberBand.release()
+                return Velocity.Zero
             }
         }
     }
@@ -792,7 +818,12 @@ fun HomeScreen(
             // Measured height of the bottom overlay (media widget + chips row + search bar),
             // in px: the list pads itself by it so the last row is never hidden under it.
             var bottomOverlayHeightPx by remember { mutableStateOf(0) }
-            val overlayHeightDp = with(density) { bottomOverlayHeightPx.toDp() }
+            // Height of the list itself. The list's own measured height is the only honest
+            // viewport: layoutInfo.viewportEndOffset - viewportStartOffset counts the content
+            // padding as well, and since the padding is derived from the viewport that fed back
+            // into a measure loop, flipping the padding between 0 and the full reserve on every
+            // pass and making a short list scrollable for no reason.
+            var listViewportHeightPx by remember { mutableStateOf(0) }
             val showMedia = homePrefs.showMediaWidget && mediaState != null
             val showChipsBar = homePrefs.showQuickChips && resolvedQuickChips.isNotEmpty()
             // Settings > Widgets: the chips row can live in the bottom overlay (default),
@@ -815,9 +846,17 @@ fun HomeScreen(
                 (if (showMedia) 84.dp else 0.dp) +
                 (if (showChipsInBottomBar) 48.dp else 0.dp) +
                 (if (showBottomBar) 68.dp else 0.dp)
-            // Room the overlay really needs, before the list knows whether it reaches it.
-            val requiredBottomListPadding = maxOf(baseBottomListPadding, overlayHeightDp + 12.dp)
-            val requiredBottomListPaddingPx = with(density) { requiredBottomListPadding.roundToPx() }
+            // Room the overlay really needs. The measured height of the overlay node already
+            // contains the navigation bar inset and the overlay's own paddings, so it is the
+            // exact distance from the bottom of the screen to the first visible overlay pixel:
+            // nothing is counted twice, and a bigger text scale moves it with the text. A small
+            // gap keeps the last row just above the buttons. Before the first measurement the
+            // starting guess above is used.
+            val requiredBottomListPaddingPx = homeListBottomReservePx(
+                overlayClearancePx = bottomOverlayHeightPx,
+                gapPx = with(density) { HOME_LIST_BOTTOM_GAP_DP.dp.roundToPx() },
+                fallbackPx = with(density) { baseBottomListPadding.roundToPx() },
+            )
             // No bottom overlay on screen (nothing shown, or the owner turned every piece off):
             // drop the last measured height so a hidden overlay stops reserving room.
             val hasBottomOverlay = homePrefs.showMediaWidget || showChipsBar || showBottomBar
@@ -830,7 +869,11 @@ fun HomeScreen(
             // its last row stops on top of the overlay and the scroll never runs past the rows.
             // The height of the rows is only known while the first and the last row are both laid
             // out; otherwise it reads 0 and homeListBottomPaddingPx keeps the full reserve.
-            val bottomListPaddingPx by remember(homeListState, requiredBottomListPaddingPx) {
+            val bottomListPaddingPx by remember(
+                homeListState,
+                requiredBottomListPaddingPx,
+                listViewportHeightPx,
+            ) {
                 derivedStateOf {
                     val info = homeListState.layoutInfo
                     val visible = info.visibleItemsInfo
@@ -846,7 +889,7 @@ fun HomeScreen(
                         0
                     }
                     homeListBottomPaddingPx(
-                        viewportHeightPx = info.viewportEndOffset - info.viewportStartOffset,
+                        viewportHeightPx = listViewportHeightPx,
                         contentHeightPx = contentHeightPx,
                         requiredBottomPx = requiredBottomListPaddingPx,
                     )
@@ -1120,6 +1163,14 @@ fun HomeScreen(
                     // Only the rows of apps, folders and shortcuts scroll now. The finger lens
                     // observer sits on this list, so the row under the finger is looked up in
                     // the list's own coordinates and the header never starts the lens.
+                    // The clipping box around the list keeps the rubber-band shift inside the
+                    // list area: a stretched list can never paint its rows over the header.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .clipToBounds(),
+                    ) {
                     LazyColumn(
                         state = homeListState,
                         overscrollEffect = null,
@@ -1129,8 +1180,15 @@ fun HomeScreen(
                             bottom = bottomListPadding,
                         ),
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
+                            .fillMaxSize()
+                            // Rubber band: the list is drawn shifted while a finger pulls it past
+                            // an edge. It is a placement offset, so the finger lens stays honest:
+                            // the lens origin and every row bound are read in root coordinates
+                            // and move together with the list.
+                            .offset { IntOffset(0, homeRubberBand.offsetPx.roundToInt()) }
+                            // The list's own height, content padding excluded: the viewport the
+                            // bottom padding is decided on (see listViewportHeightPx).
+                            .onSizeChanged { listViewportHeightPx = it.height }
                             // Finger lens: the observer only watches, it never consumes, so scrolling,
                             // taps, long presses and the row swipes keep the same gesture pipeline.
                             .onGloballyPositioned { coordinates ->
@@ -1186,12 +1244,15 @@ fun HomeScreen(
                                                 homeSwipeController.onGestureCancel()
                                             }
                                         } while (event.changes.any { it.pressed })
+                                        // Finger up: the rubber band springs back here, not in a
+                                        // fling callback, so it also returns when the list had
+                                        // nothing to fling. It never blocks the next gesture.
+                                        homeRubberBand.release()
                                     }
                                 } finally {
                                     homeSwipeController.onGestureCancel()
                                 }
                             }
-                            .overscroll(homeOverscroll)
                             .nestedScroll(homeNestedScroll),
                     ) {
                 if (homeEntries.isEmpty()) {
@@ -1363,6 +1424,7 @@ fun HomeScreen(
                     }
                 }
                     }
+                    }
                 }
             }
 
@@ -1371,9 +1433,14 @@ fun HomeScreen(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
+                        // The node's own size: it already carries the navigation bar inset and the
+                        // 18 dp paddings of the overlay, so it is the exact distance from the
+                        // bottom of the screen to the first visible overlay pixel. Measuring the
+                        // content alone (as onSizeChanged inside the paddings did) leaves the row
+                        // under the bar, measuring it twice pushes the row too far up.
+                        .onGloballyPositioned { bottomOverlayHeightPx = it.size.height }
                         .navigationBarsPadding()
-                        .padding(vertical = 18.dp)
-                        .onSizeChanged { bottomOverlayHeightPx = it.height },
+                        .padding(vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (showChipsInBottomBar) {

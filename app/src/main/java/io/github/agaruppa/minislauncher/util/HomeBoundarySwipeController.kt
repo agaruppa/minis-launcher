@@ -23,6 +23,13 @@ class HomeBoundarySwipeController(
     private var edgePull = 0f
     private var thresholdFeedbackSent = false
 
+    /**
+     * True while the UP swipe (Recents / Search) can still fire in this gesture: the touch
+     * started on a list resting at its bottom edge. The rubber band of the list asks this
+     * before it stretches the bottom edge, so an upward flick keeps the gesture it always had.
+     */
+    val isUpSwipeArmed: Boolean get() = armed && canPullUp
+
     fun onGestureStart(
         isScrollInProgress: Boolean,
         canScrollForward: Boolean,

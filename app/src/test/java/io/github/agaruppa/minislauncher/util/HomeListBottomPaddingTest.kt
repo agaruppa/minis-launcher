@@ -78,4 +78,89 @@ class HomeListBottomPaddingTest {
         // And the last row stays above the overlay (viewport - required = 1100).
         assertTrue(shortContent <= viewport - required)
     }
+
+    // --- the measure loop the owner saw: "I shortened the list, the screen still moves" --------
+
+    @Test
+    fun `the padding is decided once and stays put pass after pass`() {
+        val viewport = 1400          // the list's own height, content padding excluded
+        val required = 300
+        // The threshold is viewport - required: below it the rows already clear the overlay.
+        for ((content, expected) in listOf(
+            (viewport - required - 1) to 0,       // one pixel short of the threshold
+            (viewport - required) to 0,           // rows end exactly at the top of the overlay
+            (viewport - required + 1) to required,
+            (viewport - 1) to required,           // rows end just above the bottom of the viewport
+            (viewport) to required,
+            (viewport + 1) to required,
+            (viewport + 500) to required,
+        )) {
+            var pad = 0
+            repeat(5) {
+                pad = homeListBottomPaddingPx(viewport, content, required)
+                assertEquals("content=$content pass=$it", expected, pad)
+            }
+        }
+    }
+
+    @Test
+    fun `the viewport that counted the padding did flip between zero and the reserve`() {
+        // Regression note for the old call site: layoutInfo.viewportEndOffset - viewportStartOffset
+        // also counts the content padding, so with a padding of `required` the test
+        // content + required > viewport + required reduced to content > viewport and the padding
+        // flipped on every measuring pass for any content inside the band.
+        val viewport = 1400
+        val required = 300
+        val content = 1300               // viewport - required < content <= viewport
+        var pad = 0
+        val seen = mutableListOf<Int>()
+        repeat(4) {
+            pad = homeListBottomPaddingPx(viewport + pad, content, required)
+            seen += pad
+        }
+        assertEquals(listOf(300, 0, 300, 0), seen)
+
+        // The same rows with the list's own height as the viewport: one decision, no flip.
+        repeat(4) { assertEquals(300, homeListBottomPaddingPx(viewport, content, required)) }
+    }
+
+    // --- the reserve itself -------------------------------------------------------------------
+
+    @Test
+    fun `the reserve is the measured overlay clearance plus a small gap`() {
+        val density = 3                                  // 3x phone like the owner's
+        val gapPx = (HOME_LIST_BOTTOM_GAP_DP * density).toInt()   // 4 dp
+        for (navBarDp in listOf(24, 48)) {                // gesture navigation, three buttons
+            for (textScale in listOf(1.0f, 1.3f)) {
+                // What the overlay node measures: its own 2 x 18 dp paddings, the navigation bar
+                // inset and the content (chips + media card + search bar), which grows with text.
+                val contentDp = 192f * textScale
+                val clearancePx = ((navBarDp + 36f + contentDp) * density).toInt()
+                // The starting guess the screen uses before the first measurement.
+                val fallbackPx = ((32f + navBarDp + 84f + 48f + 68f) * density).toInt()
+
+                val reserve = homeListBottomReservePx(clearancePx, gapPx, fallbackPx)
+
+                // The last row can be scrolled to `reserve` above the bottom of the list, the
+                // first visible overlay pixel is `clearancePx` above it: the row clears the
+                // buttons by the gap, at either navigation mode and either text scale.
+                assertTrue(
+                    "nav=$navBarDp scale=$textScale reserve=$reserve clearance=$clearancePx",
+                    reserve >= clearancePx + gapPx,
+                )
+                assertTrue(
+                    "reserve must not overshoot by more than the gap: $reserve vs $clearancePx",
+                    reserve <= clearancePx + gapPx + 2,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `a hidden overlay only leaves the starting guess`() {
+        assertEquals(200, homeListBottomReservePx(0, 12, 200))
+        // A negative gap can never eat into the clearance.
+        assertEquals(300, homeListBottomReservePx(300, -12, 0))
+        assertEquals(0, homeListBottomReservePx(0, 12, 0))
+    }
 }
