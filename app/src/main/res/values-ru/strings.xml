@@ -456,13 +456,13 @@
     <string name="shortcut_pin_from_app">Из %1$s</string>
 
     <!-- Settings categories and subsections -->
-    <string name="settings_category_home">Главный экран и уведомления</string>
+    <string name="settings_category_home">Главный экран</string>
     <string name="settings_category_navigation_search">Навигация и поиск</string>
     <string name="settings_category_system_backup">Система и резервные копии</string>
-    <string name="settings_category_appearance_desc">Тема, набор значков, часы, размер текста, экран</string>
-    <string name="settings_category_home_desc">Избранное, виджеты, быстрые кнопки, медиа, уведомления</string>
+    <string name="settings_category_appearance_desc">Тема, набор значков, размер текста, экран</string>
+    <string name="settings_category_home_desc">Часы, раскладка, виджеты, избранное, папки, плавающая кнопка</string>
     <string name="settings_category_navigation_search_desc">Поиск, жесты, скрытые приложения, алфавитный указатель</string>
-    <string name="settings_category_system_backup_desc">Выгрузка, загрузка, обновление приложений, лаунчер по умолчанию, язык</string>
+    <string name="settings_category_system_backup_desc">Язык, обновление приложений, лаунчер по умолчанию, выгрузка, загрузка</string>
     <string name="settings_category_notifications_desc">Доступ, счётчики, уведомления в строке</string>
     <string name="settings_subsection_style">Стиль</string>
     <string name="settings_clock_title">Часы</string>
@@ -491,7 +491,7 @@
     <string name="settings_home_padding_desc">Боковой отступ списка на главном экране, в dp; 24 — обычный вид. Значения всегда ограничиваются, чтобы список не уходил за правый край экрана</string>
     <string name="settings_home_padding_reset">Сбросить отступы</string>
     <string name="settings_home_padding_reset_desc">Вернуть обычные 24 dp с обеих сторон</string>
-    <string name="settings_subsection_widget_spacing">Отступы виджетов</string>
+    <string name="settings_subsection_widget_spacing">Отступы и сдвиг виджета</string>
     <string name="settings_subsection_clock_date">Часы, дата и погода</string>
     <string name="settings_widget_spacing_top">Дополнительный отступ над виджетом</string>
     <string name="settings_widget_spacing_bottom">Дополнительный отступ под виджетом</string>
