@@ -106,8 +106,6 @@ object HomeListSnap {
     ): Target {
         // An empty or a one-row list has nothing to align to.
         if (rowCount <= 1) return NONE
-        // A list that fits its viewport (or sits at its very end) cannot move: no snap.
-        if (!canScrollForward) return NONE
         if (firstVisibleRowHeightPx <= 0) return NONE
         val hidden = firstVisibleItemScrollOffset
         if (hidden <= tolerancePx) return NONE
@@ -115,14 +113,24 @@ object HomeListSnap {
         if (hidden >= firstVisibleRowHeightPx) return NONE
         val visible = firstVisibleRowHeightPx - hidden
         // Less than half of the row is on screen: send it up and let the next row take the top.
-        // Without a next row there is nothing to take its place, so the row is shown whole.
-        if (hasNextRow && visible * 2 < firstVisibleRowHeightPx) {
+        // Without a next row, or at the very end of the list where nothing is left below to
+        // take its place, the row is shown whole instead.
+        if (hasNextRow && canScrollForward && visible * 2 < firstVisibleRowHeightPx) {
             return Target(Mode.PUSH_ROW_UP, visible)
         }
         // The row is more than half on screen: bring it back whole, so the list scrolls back by
         // the hidden part (negative: towards the top of the list).
         return Target(Mode.SHOW_FULL_ROW, -hidden)
     }
+
+    /**
+     * How long to stay quiet before the snap. A list that cannot scroll forward has nothing left
+     * below to show: a cut top row is brought back at once instead of after the settle delay,
+     * so the list rests with its first row whole. The delay still applies while there is more
+     * content below to scroll into.
+     */
+    fun settleDelayMs(canScrollForward: Boolean, baseDelayMs: Long = SETTLE_DELAY_MS): Long =
+        if (canScrollForward) baseDelayMs else 0L
 }
 
 /**

@@ -328,7 +328,7 @@ fun HomeScreen(
     // only the trigger and the glide.
     var lastSnapKey by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     LaunchedEffect(homeListState) {
-        val settler = HomeListSnapSettler(HomeListSnap.SETTLE_DELAY_MS)
+        var settler = HomeListSnapSettler(HomeListSnap.SETTLE_DELAY_MS)
         // True only while the snap's own glide is moving the list. A plain local, not snapshot
         // state: it is read by isQuiet() alone, and the glide must not be mistaken for the owner
         // scrolling - `animateScrollBy` runs inside ScrollableState.scroll, so the list reports
@@ -356,8 +356,15 @@ fun HomeScreen(
                     return@collectLatest
                 }
                 var nowMs = SystemClock.uptimeMillis()
+                // At the end of the list there is nothing left below to scroll into, so a cut top
+                // row is brought back at once: the list rests with its first row whole instead of
+                // staying tucked under the widget for the whole settle delay.
+                val settleDelayMs = HomeListSnap.settleDelayMs(
+                    canScrollForward = homeListState.canScrollForward,
+                )
+                settler = HomeListSnapSettler(settleDelayMs)
                 settler.onQuiet(nowMs)
-                Log.d(SNAP_LOG_TAG, "quiet: countdown ${HomeListSnap.SETTLE_DELAY_MS} ms " +
+                Log.d(SNAP_LOG_TAG, "quiet: countdown $settleDelayMs ms " +
                     "from index=${homeListState.firstVisibleItemIndex} " +
                     "offset=${homeListState.firstVisibleItemScrollOffset}")
                 // Wait the settle delay out in short steps, looking at the list on every step:

@@ -76,11 +76,33 @@ class HomeListSnapTest {
     }
 
     @Test
-    fun `a list that fits its viewport is left alone`() {
-        // Short list: it cannot scroll forward, whatever the offset says.
-        val target = resolve(offset = 40, canScrollForward = false)
-        assertEquals(HomeListSnap.Mode.NONE, target.mode)
-        assertEquals(0, target.deltaPx)
+    fun `a list at its end still brings the cut row back`() {
+        // The owner's case: 92 of a 108 px row hidden, nothing more to scroll into.
+        val target = resolve(offset = 92, rowHeight = 108, rowCount = 12, canScrollForward = false)
+        assertEquals(HomeListSnap.Mode.SHOW_FULL_ROW, target.mode)
+        assertEquals(-92, target.deltaPx)
+    }
+
+    @Test
+    fun `a list at its end brings back even a row with less than half on screen`() {
+        // Pushing the row up would need content below it, and at the end there is none.
+        val target = resolve(offset = 100, rowHeight = 108, rowCount = 12, canScrollForward = false)
+        assertEquals(HomeListSnap.Mode.SHOW_FULL_ROW, target.mode)
+        assertEquals(-100, target.deltaPx)
+    }
+
+    @Test
+    fun `the same cut pushes the row up while content is still below`() {
+        val target = resolve(offset = 100, rowHeight = 108, rowCount = 12, canScrollForward = true)
+        assertEquals(HomeListSnap.Mode.PUSH_ROW_UP, target.mode)
+        assertEquals(8, target.deltaPx)
+    }
+
+    @Test
+    fun `the settle delay is dropped when the list cannot scroll forward`() {
+        assertEquals(0L, HomeListSnap.settleDelayMs(canScrollForward = false))
+        assertEquals(HomeListSnap.SETTLE_DELAY_MS, HomeListSnap.settleDelayMs(canScrollForward = true))
+        assertEquals(5000L, HomeListSnap.settleDelayMs(canScrollForward = true, baseDelayMs = 5000L))
     }
 
     @Test
