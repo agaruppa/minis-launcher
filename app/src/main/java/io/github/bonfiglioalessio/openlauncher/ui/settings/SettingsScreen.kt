@@ -583,6 +583,9 @@ fun SettingsScreen(
                             onWidgetSpacingBottomChangeFinished = { dp ->
                                 scope.launch { prefsRepository.setWidgetSpacingBottomDp(dp) }
                             },
+                            onWidgetOffsetXChangeFinished = { dp ->
+                                scope.launch { prefsRepository.setWidgetOffsetXDp(dp) }
+                            },
                             onWeatherEnabledChange = { enabled ->
                                 if (enabled && !isLocationGranted) {
                                     locationPermLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)

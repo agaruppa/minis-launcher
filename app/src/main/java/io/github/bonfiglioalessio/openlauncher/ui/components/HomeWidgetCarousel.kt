@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
@@ -80,6 +81,13 @@ fun HomeWidgetCarousel(
      * [MIN_WIDGET_CAROUSEL_HEIGHT_DP].
      */
     extraHeightDp: Int = 0,
+    /**
+     * Horizontal shift of the widget box in dp (left is negative), so the owner can line the
+     * widget text up with the date and the app rows. Only the box moves: its size and the
+     * widget layout stay the same, the value is already clamped to the room the list padding
+     * leaves (see `widgetBoxOffsetXDp`).
+     */
+    offsetXDp: Int = 0,
     onOpenWidgetManager: () -> Unit,
     onBoundsChanged: (Rect) -> Unit,
     modifier: Modifier = Modifier,
@@ -179,7 +187,10 @@ fun HomeWidgetCarousel(
                         is CarouselSlot.Widget -> "widget:${slot.appWidgetId}"
                     }
                 },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    // Shift only the widget box; the dots row below stays centred.
+                    .offset(x = offsetXDp.dp),
             ) { pageIndex ->
                 val pageMotionModifier = Modifier.graphicsLayer {
                     val pageOffset = pagerState.getOffsetDistanceInPages(pageIndex).absoluteValue.coerceIn(0f, 1f)

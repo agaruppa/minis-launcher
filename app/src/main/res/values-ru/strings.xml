@@ -479,6 +479,8 @@
     <string name="settings_widget_spacing_top">Дополнительный отступ над виджетом</string>
     <string name="settings_widget_spacing_bottom">Дополнительный отступ под виджетом</string>
     <string name="settings_widget_spacing_desc">Сверх встроенных 14 dp, в dp; 0 — обычный вид, отрицательные значения ещё и уменьшают рамку виджета</string>
+    <string name="settings_widget_offset_x">Сдвиг виджета по горизонтали</string>
+    <string name="settings_widget_offset_x_desc">Двигает рамку виджета на главном экране влево или вправо, в dp; 0 — текущее положение, отрицательные значения выравнивают виджет по дате и строкам приложений</string>
     <string name="settings_widget_spacing_reset">Сбросить отступы</string>
     <string name="settings_widget_spacing_reset_desc">Вернуть обычные отступы вокруг виджета</string>
     <string name="settings_section_niagara_button">Кнопка Niagara</string>

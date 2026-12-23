@@ -40,6 +40,7 @@ import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_CLOCK_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_DATE_TEXT_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_FOLDER_CARD_SIDE_INSET_DP
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_WIDGET_SPACING_DP
+import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_WIDGET_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
@@ -47,6 +48,7 @@ import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.clampClockSizeSp
 import io.github.bonfiglioalessio.openlauncher.util.clampDateTextSizeSp
 import io.github.bonfiglioalessio.openlauncher.util.clampWidgetSpacingDp
+import io.github.bonfiglioalessio.openlauncher.util.clampWidgetOffsetXDp
 import io.github.bonfiglioalessio.openlauncher.util.clampFolderCardSideInsetDp
 import io.github.bonfiglioalessio.openlauncher.util.clampHomeOffsetXDp
 import io.github.bonfiglioalessio.openlauncher.util.clampHomeOffsetYDp
@@ -94,6 +96,8 @@ data class HomePrefs(
     val widgetSpacingTopDp: Int = DEFAULT_WIDGET_SPACING_DP,
     /** Extra gap below the Home widget, in dp, on top of the built-in 14 dp. */
     val widgetSpacingBottomDp: Int = DEFAULT_WIDGET_SPACING_DP,
+    /** Horizontal shift of the Home widget box, in dp (left is negative). */
+    val widgetOffsetXDp: Int = DEFAULT_WIDGET_OFFSET_X_DP,
     /** Shift of the whole Home content (clock, date, rows), in dp, on top of the safe insets. */
     val homeOffsetXDp: Int = 0,
     val homeOffsetYDp: Int = 0,
@@ -197,6 +201,8 @@ class PrefsRepository internal constructor(
         val WIDGET_SPACING_TOP_DP = intPreferencesKey("widget_spacing_top_dp")
         /** Extra gap below the Home widget, in dp. */
         val WIDGET_SPACING_BOTTOM_DP = intPreferencesKey("widget_spacing_bottom_dp")
+        /** Horizontal shift of the Home widget box, in dp. */
+        val WIDGET_OFFSET_X_DP = intPreferencesKey("widget_offset_x_dp")
         /** Shift of the whole Home content, in dp. */
         val HOME_OFFSET_X_DP = intPreferencesKey("home_offset_x_dp")
         val HOME_OFFSET_Y_DP = intPreferencesKey("home_offset_y_dp")
@@ -327,6 +333,7 @@ class PrefsRepository internal constructor(
             weatherEnabled = p[WEATHER_ENABLED] ?: true,
             widgetSpacingTopDp = p[WIDGET_SPACING_TOP_DP]?.let(::clampWidgetSpacingDp) ?: DEFAULT_WIDGET_SPACING_DP,
             widgetSpacingBottomDp = p[WIDGET_SPACING_BOTTOM_DP]?.let(::clampWidgetSpacingDp) ?: DEFAULT_WIDGET_SPACING_DP,
+            widgetOffsetXDp = p[WIDGET_OFFSET_X_DP]?.let(::clampWidgetOffsetXDp) ?: DEFAULT_WIDGET_OFFSET_X_DP,
             homeOffsetXDp = p[HOME_OFFSET_X_DP]?.let(::clampHomeOffsetXDp) ?: 0,
             homeOffsetYDp = p[HOME_OFFSET_Y_DP]?.let(::clampHomeOffsetYDp) ?: 0,
             folderCardSideInsetDp = p[FOLDER_CARD_SIDE_INSET_DP]?.let(::clampFolderCardSideInsetDp)
@@ -475,6 +482,10 @@ class PrefsRepository internal constructor(
 
     suspend fun setWidgetSpacingBottomDp(dp: Int) {
         dataStore.edit { it[WIDGET_SPACING_BOTTOM_DP] = clampWidgetSpacingDp(dp) }
+    }
+
+    suspend fun setWidgetOffsetXDp(dp: Int) {
+        dataStore.edit { it[WIDGET_OFFSET_X_DP] = clampWidgetOffsetXDp(dp) }
     }
 
     suspend fun setClockSizeSp(sp: Int) {

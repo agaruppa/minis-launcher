@@ -133,6 +133,7 @@ import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.buttonUrlLabel
 import io.github.bonfiglioalessio.openlauncher.util.widgetSpacingDp
 import io.github.bonfiglioalessio.openlauncher.util.widgetBoxShrinkDp
+import io.github.bonfiglioalessio.openlauncher.util.widgetBoxOffsetXDp
 import io.github.bonfiglioalessio.openlauncher.util.openUrl
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.HomeBoundarySwipeController
@@ -161,6 +162,7 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LightWallpaperOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalInvertOutlineIcons
+import kotlin.math.roundToInt
 
 @Composable
 fun HomeScreen(
@@ -886,6 +888,13 @@ fun HomeScreen(
                                 extraHeightDp = widgetBoxShrinkDp(
                                     homePrefs.widgetSpacingTopDp,
                                     homePrefs.widgetSpacingBottomDp,
+                                ),
+                                // Horizontal shift, limited to the list padding so the box
+                                // never leaves the screen.
+                                offsetXDp = widgetBoxOffsetXDp(
+                                    homePrefs.widgetOffsetXDp,
+                                    slackStartDp = startPad.value.roundToInt(),
+                                    slackEndDp = endPad.value.roundToInt(),
                                 ),
                                 monochromeTheme = homePrefs.widgetMonochromeTheme,
                                 cornerRadiusDp = homePrefs.widgetCornerRadiusDp,

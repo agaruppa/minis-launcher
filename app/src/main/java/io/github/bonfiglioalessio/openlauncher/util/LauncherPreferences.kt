@@ -79,6 +79,35 @@ fun widgetBoxShrinkDp(topExtraDp: Int, bottomExtraDp: Int): Int =
     minOf(clampWidgetSpacingDp(topExtraDp), 0) + minOf(clampWidgetSpacingDp(bottomExtraDp), 0)
 
 /**
+ * Horizontal shift of the Home widget box, in dp (left is negative). The Home list pads its
+ * rows by 24 dp and every row adds its own inset, while the widget box starts at that list
+ * padding and the widget brings its own inner padding, so the widget text sits a few dp to the
+ * right of the date/list text. 0 keeps the current position; negative values slide the widget
+ * box (and only the box, its size stays the same) to the left.
+ */
+const val MIN_WIDGET_OFFSET_X_DP = -32
+const val MAX_WIDGET_OFFSET_X_DP = 32
+const val DEFAULT_WIDGET_OFFSET_X_DP = 0
+
+/** 2 dp steps: fine enough to land the widget edge on the text edge. */
+const val WIDGET_OFFSET_X_STEP_DP = 2
+
+fun clampWidgetOffsetXDp(dp: Int): Int =
+    dp.coerceIn(MIN_WIDGET_OFFSET_X_DP, MAX_WIDGET_OFFSET_X_DP)
+
+/**
+ * Where the widget box actually lands: the stored shift, limited to the room the Home list
+ * padding leaves on each side ([slackStartDp] on the left, [slackEndDp] on the right) so the
+ * box never pokes out of the list and gets clipped at the screen edge.
+ */
+fun widgetBoxOffsetXDp(offsetDp: Int, slackStartDp: Int, slackEndDp: Int): Int {
+    val shift = clampWidgetOffsetXDp(offsetDp)
+    val left = slackStartDp.coerceAtLeast(0)
+    val right = slackEndDp.coerceAtLeast(0)
+    return shift.coerceIn(-left, right)
+}
+
+/**
  * Size of the date line under the clock, in sp. The range is strictly positive so no text
  * style ever gets a zero or negative font size.
  */

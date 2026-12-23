@@ -37,6 +37,7 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_DATE_TEXT_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_WIDGET_SPACING_DP
+import io.github.bonfiglioalessio.openlauncher.util.MAX_WIDGET_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.FOLDER_CARD_SIDE_INSET_STEP_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_FOLDER_CARD_SIDE_INSET_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_OFFSET_X_DP
@@ -44,6 +45,7 @@ import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_OFFSET_Y_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_DATE_TEXT_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_WIDGET_SPACING_DP
+import io.github.bonfiglioalessio.openlauncher.util.MIN_WIDGET_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_FOLDER_CARD_SIDE_INSET_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_HOME_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_HOME_OFFSET_Y_DP
@@ -52,6 +54,7 @@ import io.github.bonfiglioalessio.openlauncher.util.MAX_NIAGARA_BUTTON_OFFSET_Y_
 import io.github.bonfiglioalessio.openlauncher.util.MIN_NIAGARA_BUTTON_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_NIAGARA_BUTTON_OFFSET_Y_DP
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
+import io.github.bonfiglioalessio.openlauncher.util.WIDGET_OFFSET_X_STEP_DP
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import kotlin.math.roundToInt
 
@@ -102,6 +105,7 @@ internal fun AppearanceSettingsContent(
     onHomeOffsetYChangeFinished: (Int) -> Unit,
     onWidgetSpacingTopChangeFinished: (Int) -> Unit = {},
     onWidgetSpacingBottomChangeFinished: (Int) -> Unit = {},
+    onWidgetOffsetXChangeFinished: (Int) -> Unit = {},
     onWeatherEnabledChange: (Boolean) -> Unit = {},
     onRequestLocationPermission: () -> Unit = {},
     locationPermissionMissing: Boolean = false,
@@ -120,6 +124,9 @@ internal fun AppearanceSettingsContent(
     }
     var widgetBottomSlider by remember(homePrefs.widgetSpacingBottomDp) {
         mutableFloatStateOf(homePrefs.widgetSpacingBottomDp.toFloat())
+    }
+    var widgetOffsetXSlider by remember(homePrefs.widgetOffsetXDp) {
+        mutableFloatStateOf(homePrefs.widgetOffsetXDp.toFloat())
     }
     var homeOffsetXSlider by remember(homePrefs.homeOffsetXDp) {
         mutableFloatStateOf(homePrefs.homeOffsetXDp.toFloat())
@@ -289,6 +296,7 @@ internal fun AppearanceSettingsContent(
     SectionHeader(stringResource(R.string.settings_subsection_widget_spacing))
     val widgetTop = widgetTopSlider.roundToInt()
     val widgetBottom = widgetBottomSlider.roundToInt()
+    val widgetOffsetX = widgetOffsetXSlider.roundToInt()
     DpValueSlider(
         title = stringResource(R.string.settings_widget_spacing_top),
         subtitle = stringResource(R.string.settings_widget_spacing_desc),
@@ -313,15 +321,29 @@ internal fun AppearanceSettingsContent(
         maxDp = MAX_WIDGET_SPACING_DP,
         stepDp = WIDGET_SPACING_STEP_DP,
     )
-    if (widgetTop != 0 || widgetBottom != 0) {
+    DpValueSlider(
+        title = stringResource(R.string.settings_widget_offset_x),
+        subtitle = stringResource(R.string.settings_widget_offset_x_desc),
+        value = widgetOffsetXSlider,
+        onValueChange = { widgetOffsetXSlider = it },
+        onValueChangeFinished = {
+            onWidgetOffsetXChangeFinished(widgetOffsetXSlider.roundToInt())
+        },
+        minDp = MIN_WIDGET_OFFSET_X_DP,
+        maxDp = MAX_WIDGET_OFFSET_X_DP,
+        stepDp = WIDGET_OFFSET_X_STEP_DP,
+    )
+    if (widgetTop != 0 || widgetBottom != 0 || widgetOffsetX != 0) {
         SettingsAction(
             title = stringResource(R.string.settings_widget_spacing_reset),
             subtitle = stringResource(R.string.settings_widget_spacing_reset_desc),
             onClick = {
                 widgetTopSlider = 0f
                 widgetBottomSlider = 0f
+                widgetOffsetXSlider = 0f
                 onWidgetSpacingTopChangeFinished(0)
                 onWidgetSpacingBottomChangeFinished(0)
+                onWidgetOffsetXChangeFinished(0)
             },
         )
     }
