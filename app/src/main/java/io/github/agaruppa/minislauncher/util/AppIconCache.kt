@@ -99,6 +99,59 @@ object AppIconCache {
     fun activeIconPackPackage(): String? =
         if (builtInOutlineEnabled) BUILTIN_OUTLINE_ICON_PACK else activeIconPack?.packageName
 
+    /**
+     * Synchronous folder-category glyph when it is already rendered, so a folder row that enters
+     * composition draws its real icon at once instead of the coloured stand-in it used to show
+     * for a frame.
+     */
+    fun peekCategoryIcon(category: AppCategory, sizePx: Int): ImageBitmap? =
+        cache["category|${category.name}|${activeIconPackPackage()}|$sizePx"]
+
+    /** Synchronous folder-name outline glyph when it is already rendered. */
+    fun peekFolderOutlineGlyph(folderName: String, sizePx: Int): ImageBitmap? {
+        val glyph = CategoryIconPack.outlineGlyphForFolderName(folderName) ?: return null
+        return cache["foldername|${glyph.name}|${activeIconPackPackage()}|$sizePx"]
+    }
+
+    /**
+     * The monochrome verdict for the active pack when it is already known, null while it still
+     * has to be sampled from the pack's drawables.
+     */
+    fun peekPackMonochrome(): Boolean? = when {
+        builtInOutlineEnabled -> true
+        else -> activeIconPackPackage()?.let { monochromePacks[it] }
+    }
+
+    /**
+     * Renders the built-in outline glyph for a folder category right now. It needs no pack
+     * resources, so the very first frame can draw the real glyph; null for any other pack.
+     */
+    fun renderCategoryIconNow(category: AppCategory, sizePx: Int): ImageBitmap? {
+        if (!builtInOutlineEnabled) return null
+        val cacheKey = "category|${category.name}|${activeIconPackPackage()}|$sizePx"
+        cache[cacheKey]?.let { return it }
+        val startGen = packGeneration
+        val rendered = runCatching {
+            CategoryIconPack.outlineGlyph(category)?.let { renderOutlineGlyphBitmap(it, sizePx).asImageBitmap() }
+        }.getOrNull() ?: return null
+        if (packGeneration == startGen) cache.put(cacheKey, rendered)
+        return rendered
+    }
+
+    /** Same for a folder whose name is not a category, when the built-in outline pack is active. */
+    fun renderFolderOutlineNow(folderName: String, sizePx: Int): ImageBitmap? {
+        if (!builtInOutlineEnabled) return null
+        val glyph = CategoryIconPack.outlineGlyphForFolderName(folderName) ?: return null
+        val cacheKey = "foldername|${glyph.name}|${activeIconPackPackage()}|$sizePx"
+        cache[cacheKey]?.let { return it }
+        val startGen = packGeneration
+        val rendered = runCatching {
+            renderOutlineGlyphBitmap(glyph, sizePx).asImageBitmap()
+        }.getOrNull() ?: return null
+        if (packGeneration == startGen) cache.put(cacheKey, rendered)
+        return rendered
+    }
+
     /** A picked icon gets its own entry, so switching back to the default needs no eviction. */
     private fun key(packageName: String, userSerialNumber: Long, sizePx: Int, iconOverrideId: String? = null): String =
         if (iconOverrideId == null) {

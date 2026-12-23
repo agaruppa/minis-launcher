@@ -171,6 +171,10 @@ import io.github.agaruppa.minislauncher.util.SwipeUpOutcome
 import io.github.agaruppa.minislauncher.util.resolveSwipeUpOutcome
 import io.github.agaruppa.minislauncher.util.HorizontalSwipeDirection
 import io.github.agaruppa.minislauncher.util.IconPackManager
+import io.github.agaruppa.minislauncher.util.IconPackStartup
+import io.github.agaruppa.minislauncher.util.IconPackStartupStore
+import io.github.agaruppa.minislauncher.util.homeIconsReady
+import io.github.agaruppa.minislauncher.util.homeStartupIconPack
 import io.github.agaruppa.minislauncher.util.LocalIconTransitionHost
 import io.github.agaruppa.minislauncher.util.LocalIsHomeSurface
 import io.github.agaruppa.minislauncher.util.SwipeDirection
@@ -254,7 +258,36 @@ fun HomeScreen(
             SwipeUpOutcome.NOTHING -> Unit
         }
     }
-    var activeIconPackKey by remember { mutableStateOf(AppIconCache.activeIconPackPackage()) }
+    // The pack Home draws with, known before the first composition: from memory when this process
+    // has already resolved it, otherwise from the tiny synchronous cache of the last resolved pack
+    // (see IconPackStartup). The system's coloured icons are only ever used when the owner really
+    // has no pack, never as a "first frame" while the pack is still being read.
+    val homePrefsReady by viewModel.homePrefsReady.collectAsStateWithLifecycle()
+    val prefsIconPack = homePrefs.iconPackPackage?.trim()?.takeIf { it.isNotEmpty() }
+    val iconPackStartup = remember {
+        val inMemory = AppIconCache.activeIconPackPackage()
+        val startup = if (inMemory != null) IconPackStartup.Pack(inMemory) else IconPackStartupStore.read(context)
+        // The built-in outline pack ships with the app and needs no I/O: prime it right here.
+        if (inMemory == null && (startup as? IconPackStartup.Pack)?.packageName == BUILTIN_OUTLINE_ICON_PACK) {
+            AppIconCache.setBuiltInOutlineMode()
+        }
+        startup
+    }
+    var activeIconPackKey by remember {
+        mutableStateOf(homeStartupIconPack(AppIconCache.activeIconPackPackage(), iconPackStartup))
+    }
+    // Nothing of Home is drawn until this is true: one frame of the previous (or system) icons
+    // and then the pack is exactly the flash that was reported.
+    var iconPackReady by remember(homePrefsReady, prefsIconPack) {
+        mutableStateOf(
+            homeIconsReady(
+                prefsReady = homePrefsReady,
+                prefsPack = prefsIconPack,
+                packInMemory = AppIconCache.activeIconPackPackage(),
+                startup = iconPackStartup,
+            ),
+        )
+    }
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var isTorchOn by remember { mutableStateOf(false) }
     val carouselBoundsHolder = remember { object { var rect: Rect = Rect.Zero } }
@@ -410,20 +443,27 @@ fun HomeScreen(
         activeScrubSide = activeScrubSide,
     )
 
-    LaunchedEffect(homePrefs.iconPackPackage) {
-        val requested = homePrefs.iconPackPackage?.trim()?.takeIf { it.isNotEmpty() }
-        if (requested == AppIconCache.activeIconPackPackage()) {
-            activeIconPackKey = requested
-            return@LaunchedEffect
+    LaunchedEffect(homePrefsReady, prefsIconPack) {
+        // The default HomePrefs() the flow starts with is not a choice the owner made: acting on
+        // it reset the pack to "none" (evicting the cache) and put the coloured system icons on
+        // screen until the real value arrived. Wait for the stored prefs instead.
+        if (!homePrefsReady) return@LaunchedEffect
+        val requested = prefsIconPack
+        when {
+            requested == AppIconCache.activeIconPackPackage() -> activeIconPackKey = requested
+            requested == BUILTIN_OUTLINE_ICON_PACK -> {
+                AppIconCache.setBuiltInOutlineMode()
+                activeIconPackKey = BUILTIN_OUTLINE_ICON_PACK
+            }
+            else -> {
+                val loadedPack = IconPackManager.loadIconPack(context, requested)
+                AppIconCache.setActiveIconPack(loadedPack)
+                activeIconPackKey = loadedPack?.packageName
+            }
         }
-        if (requested == BUILTIN_OUTLINE_ICON_PACK) {
-            AppIconCache.setBuiltInOutlineMode()
-            activeIconPackKey = BUILTIN_OUTLINE_ICON_PACK
-            return@LaunchedEffect
-        }
-        val loadedPack = IconPackManager.loadIconPack(context, requested)
-        AppIconCache.setActiveIconPack(loadedPack)
-        activeIconPackKey = loadedPack?.packageName
+        iconPackReady = true
+        // Remember what actually took effect, so the next cold start draws the right icons at once.
+        IconPackStartupStore.write(context, AppIconCache.activeIconPackPackage())
     }
 
     LaunchedEffect(homePrefs.showNotificationPreviews) {
@@ -821,6 +861,12 @@ fun HomeScreen(
             }
         }
     }
+
+    // The picked pack is not in memory yet: draw nothing at all and let the wallpaper show
+    // through. One frame of the system's coloured icons and then the pack is the flash that was
+    // reported; an empty Home for the few milliseconds a pack needs to load is not. Every effect
+    // above still runs, so the pack is resolved while this is true.
+    if (!iconPackReady) return
 
     val dimAlpha = (homePrefs.wallpaperDimPercent.coerceIn(0, 70)) / 100f
     val bottomBarMode = BottomBarMode.fromId(homePrefs.bottomBarMode)

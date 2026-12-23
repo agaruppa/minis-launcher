@@ -71,6 +71,20 @@ internal fun categoryAccent(category: AppCategory): Color = when (category) {
 }
 
 /**
+ * Whether the folder icon may draw with what it has right now.
+ *
+ * With no pack the coloured fallbacks are the right answer. With a pack the glyph has to be
+ * there first — either the rendered bitmap or the pack's monochrome verdict — otherwise the row
+ * would show one frame of the coloured stand-in and then swap to the pack, the flash the owner
+ * reported. While this is false the icon draws an empty box.
+ */
+internal fun folderIconReady(
+    packKey: String?,
+    cachedGlyph: ImageBitmap?,
+    knownMonochrome: Boolean?,
+): Boolean = packKey == null || cachedGlyph != null || knownMonochrome != null
+
+/**
  * One icon per Home folder (Settings → Icons → Folder icon → Category icon).
  *
  * The folder's category comes from its name (the auto organiser names folders after
@@ -109,23 +123,55 @@ fun FolderCategoryIcon(
     val packKey = LocalIconPackKey.current
     val densityDpi = LocalContext.current.resources.displayMetrics.densityDpi
     val iconPx = with(LocalDensity.current) { (boxSize * 0.86f).roundToPx() }
-    var packIcon by remember(category, packKey, iconPx, name) { mutableStateOf<ImageBitmap?>(null) }
-    var monochromePack by remember(packKey) { mutableStateOf(false) }
-    LaunchedEffect(category, packKey, iconPx, name) {
-        packIcon = null
-        monochromePack = false
-        if (packKey == null) return@LaunchedEffect
-        if (category != null) {
-            packIcon = AppIconCache.loadCategoryIcon(category, iconPx, densityDpi)
-            if (packIcon == null) monochromePack = AppIconCache.isActivePackMonochrome(densityDpi)
-        } else {
-            monochromePack = AppIconCache.isActivePackMonochrome(densityDpi)
-            if (monochromePack || packKey == BUILTIN_OUTLINE_ICON_PACK) {
-                packIcon = AppIconCache.loadFolderOutlineGlyph(name, iconPx, densityDpi)
-            }
+    // Whatever the pack already rendered, read synchronously before the first frame: a folder
+    // row that re-enters composition (scroll, back from Settings) shows its real icon at once.
+    val knownGlyph = remember(category, packKey, iconPx, name) {
+        when {
+            packKey == null -> null
+            category != null -> AppIconCache.peekCategoryIcon(category, iconPx) ?: AppIconCache.renderCategoryIconNow(category, iconPx)
+            else -> AppIconCache.peekFolderOutlineGlyph(name, iconPx) ?: AppIconCache.renderFolderOutlineNow(name, iconPx)
         }
     }
+    val knownMonochrome = remember(packKey) { if (packKey == null) null else AppIconCache.peekPackMonochrome() }
+    var packIcon by remember(category, packKey, iconPx, name) { mutableStateOf(knownGlyph) }
+    var monochromePack by remember(packKey) { mutableStateOf(knownMonochrome == true) }
+    var resolved by remember(category, packKey, iconPx, name) {
+        mutableStateOf(folderIconReady(packKey, knownGlyph, knownMonochrome))
+    }
+    LaunchedEffect(category, packKey, iconPx, name) {
+        if (packKey == null) {
+            packIcon = null
+            monochromePack = false
+            resolved = true
+            return@LaunchedEffect
+        }
+        if (category != null) {
+            val loaded = AppIconCache.loadCategoryIcon(category, iconPx, densityDpi)
+            if (loaded != null) {
+                packIcon = loaded
+                monochromePack = false
+            } else {
+                packIcon = null
+                monochromePack = AppIconCache.isActivePackMonochrome(densityDpi)
+            }
+        } else {
+            val mono = AppIconCache.isActivePackMonochrome(densityDpi)
+            monochromePack = mono
+            packIcon = if (mono || packKey == BUILTIN_OUTLINE_ICON_PACK) {
+                AppIconCache.loadFolderOutlineGlyph(name, iconPx, densityDpi)
+            } else {
+                null
+            }
+        }
+        resolved = true
+    }
     val packed = packIcon
+    if (!resolved) {
+        // The pack's glyph is still being resolved: an empty box for a frame is what the owner
+        // asked for instead of the coloured stand-in that used to flash here.
+        Box(modifier = modifier.size(boxSize))
+        return
+    }
     if (packed != null) {
         Box(modifier = modifier.size(boxSize), contentAlignment = Alignment.Center) {
             Image(

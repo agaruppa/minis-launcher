@@ -63,6 +63,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -299,6 +300,17 @@ class HomeViewModel internal constructor(
 
     val homePrefs: StateFlow<HomePrefs> = prefsRepository.homePrefs
         .stateIn(viewModelScope, SharingStarted.Eagerly, HomePrefs())
+
+    /**
+     * False until the stored prefs actually arrive. [homePrefs] starts as a plain [HomePrefs],
+     * and taking that default for the owner's choice reset the icon pack to "none" for a moment,
+     * which is what put the system's coloured icons on screen before the pack came back. A
+     * prefs file that cannot be read reports ready, so Home is never left blank.
+     */
+    val homePrefsReady: StateFlow<Boolean> = prefsRepository.homePrefs
+        .map { true }
+        .catch { emit(true) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val _widgetRefreshTick = MutableStateFlow(0)
 
