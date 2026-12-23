@@ -69,6 +69,7 @@ class AppFolderOrganizer @Inject constructor(
             val existingFolders = folderDao.getAllFoldersOnce()
             val foldersByName = HashMap<String, HomeFolder>()
             existingFolders.forEach { foldersByName.putIfAbsent(it.name.trim().lowercase(), it) }
+            renameLegacyFolders(foldersByName)
             var nextPosition = maxOf(
                 existingFolders.maxOfOrNull { it.position } ?: -1,
                 favoriteDao.maxFavoritePosition() ?: -1,
@@ -138,5 +139,26 @@ class AppFolderOrganizer @Inject constructor(
             appsAdded = added,
             appsSkipped = skipped,
         )
+    }
+
+    /**
+     * Renames folders created by earlier builds under a legacy (Russian) category name to the
+     * current English [AppCategory.displayName], keeping their apps. Runs inside the transaction;
+     * a legacy folder is only renamed when no folder with the new name exists yet.
+     */
+    private suspend fun renameLegacyFolders(foldersByName: MutableMap<String, HomeFolder>) {
+        for (category in AppCategory.entries) {
+            if (category.legacyNames.isEmpty()) continue
+            val targetName = normalizeFolderName(category.displayName, category.displayName)
+            if (foldersByName.containsKey(targetName.lowercase())) continue
+            val legacyKey = category.legacyNames
+                .asSequence()
+                .map { normalizeFolderName(it, it).lowercase() }
+                .firstOrNull { foldersByName.containsKey(it) }
+                ?: continue
+            val legacyFolder = foldersByName[legacyKey] ?: continue
+            folderDao.updateFolderName(legacyFolder.id, targetName)
+            foldersByName[targetName.lowercase()] = legacyFolder.copy(name = targetName)
+        }
     }
 }

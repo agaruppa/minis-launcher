@@ -40,7 +40,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import io.github.bonfiglioalessio.openlauncher.ui.theme.ClockOrangeDark
+import io.github.bonfiglioalessio.openlauncher.ui.theme.ClockOrangeLight
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
+import io.github.bonfiglioalessio.openlauncher.ui.theme.NiagaraOrangePeach
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
@@ -214,6 +217,10 @@ fun ClockTimeText(
     val overlayText = LocalOverlayText.current
     val textColor = overlayText.text
     val textShadow = overlayText.shadow
+    // Niagara-style orange clock: bright orange on a dark wallpaper, the deeper sample orange
+    // on a light one, so the time stays readable either way.
+    val clockColor = if (overlayText.isDarkText) ClockOrangeLight else ClockOrangeDark
+    val clockColorSecondary = if (overlayText.isDarkText) ClockOrangeLight else NiagaraOrangePeach
     when (style) {
         ClockStyle.CLASSIC,
         ClockStyle.MINIMAL,
@@ -236,19 +243,17 @@ fun ClockTimeText(
                     shadow = textShadow,
                 )
             }
-            val timeAnnotated = remember(hours, minutes, colonAlpha, textColor) {
+            val timeAnnotated = remember(hours, minutes, colonAlpha, clockColor, clockColorSecondary) {
                 buildAnnotatedString {
-                    append(hours)
-                    withStyle(SpanStyle(color = textColor.copy(alpha = colonAlpha))) {
-                        append(":")
-                    }
-                    append(minutes)
+                    withStyle(SpanStyle(color = clockColor)) { append(hours) }
+                    withStyle(SpanStyle(color = clockColor.copy(alpha = colonAlpha))) { append(":") }
+                    withStyle(SpanStyle(color = clockColorSecondary)) { append(minutes) }
                 }
             }
             Text(
                 text = timeAnnotated,
                 style = textStyle,
-                color = textColor,
+                color = clockColor,
                 modifier = modifier,
             )
         }
@@ -260,6 +265,7 @@ fun ClockTimeText(
                 clockFontPreset = clockFontPreset,
                 clockFontCustomName = clockFontCustomName,
                 scale = scale,
+                fillColor = clockColor,
                 modifier = modifier,
             )
         }
@@ -291,8 +297,8 @@ fun ClockTimeText(
                 )
             }
             Column(modifier = modifier) {
-                Text(text = hours, style = hourStyle, color = textColor)
-                Text(text = minutes, style = minStyle, color = textColor.copy(alpha = 0.85f))
+                Text(text = hours, style = hourStyle, color = clockColor)
+                Text(text = minutes, style = minStyle, color = clockColorSecondary)
             }
         }
     }
@@ -310,6 +316,7 @@ private fun CleanOutlineClockText(
     clockFontPreset: String,
     clockFontCustomName: String?,
     scale: Float,
+    fillColor: Color,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -358,7 +365,7 @@ private fun CleanOutlineClockText(
     }
 
     val overlayText = LocalOverlayText.current
-    val fgColorInt = overlayText.text.toArgb()
+    val fgColorInt = fillColor.toArgb()
     val shadowColorInt = if (overlayText.shadow != null) {
         Color.Black.copy(alpha = 0.38f).toArgb()
     } else {

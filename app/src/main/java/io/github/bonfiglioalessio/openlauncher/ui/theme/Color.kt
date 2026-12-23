@@ -64,6 +64,18 @@ val LocalUse24hClock = staticCompositionLocalOf<Boolean?> { null }
 val AccentBlue = Color(0xFF7FB3E8)
 val AccentBlueDark = Color(0xFF3D7FB8)
 
+// Niagara Launcher orange accent, sampled from the reference screenshot
+// (clock digits #DC7606 / #FFDCC0, floating button #E8A25F).
+val NiagaraOrange = Color(0xFFE8A25F)
+val NiagaraOrangeDeep = Color(0xFFDC7606)
+val NiagaraOrangePeach = Color(0xFFFFDCC0)
+
+/** Clock colour over a dark wallpaper: bright enough to stay readable on black. */
+val ClockOrangeDark = Color(0xFFF08A24)
+
+/** Clock colour on a light wallpaper / light sheet: the deeper sample orange. */
+val ClockOrangeLight = Color(0xFFC25E00)
+
 // Light theme
 val LightBackground = Color(0xFFF6F7F9)
 val LightOnBackground = Color(0xFF15171A)

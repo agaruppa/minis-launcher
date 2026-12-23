@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -107,12 +108,11 @@ import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotification
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
 import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockBatteryHeader
-import io.github.bonfiglioalessio.openlauncher.ui.components.ExpandableAppRow
-import io.github.bonfiglioalessio.openlauncher.ui.components.FolderRow
+import io.github.bonfiglioalessio.openlauncher.ui.components.HOME_TILE_COLUMNS
+import io.github.bonfiglioalessio.openlauncher.ui.components.HomeEntryTile
 import io.github.bonfiglioalessio.openlauncher.ui.components.GeminiBar
 import io.github.bonfiglioalessio.openlauncher.ui.components.HomeGlanceSection
 import io.github.bonfiglioalessio.openlauncher.ui.components.HomeSearchBar
-import io.github.bonfiglioalessio.openlauncher.ui.components.HomeShortcutRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.HomeWidgetCarousel
 import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
@@ -171,6 +171,8 @@ fun HomeScreen(
     val uiMode by viewModel.uiMode.collectAsStateWithLifecycle()
     val appIndex by viewModel.appIndex.collectAsStateWithLifecycle()
     val homeEntries by viewModel.homeEntries.collectAsStateWithLifecycle()
+    // Home entries are laid out as a 4-column tile grid (see HOME_TILE_COLUMNS).
+    val homeTileRows = remember(homeEntries) { homeEntries.chunked(HOME_TILE_COLUMNS) }
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val folderAppsByFolderId by viewModel.folderAppsByFolderId.collectAsStateWithLifecycle()
     val folderIdsByAppKey by viewModel.folderIdsByAppKey.collectAsStateWithLifecycle()
@@ -197,7 +199,6 @@ fun HomeScreen(
     val carouselBoundsHolder = remember { object { var rect: Rect = Rect.Zero } }
     val homeListState = rememberLazyListState()
     val homeOverscroll = rememberOverscrollEffect()
-    var expandedFavoriteKeys by remember { mutableStateOf(emptySet<String>()) }
     var activeScrubSide by remember { mutableStateOf<RailSide?>(null) }
 
     val isHomeUiMode = uiMode is HomeUiMode.Home
@@ -744,7 +745,7 @@ fun HomeScreen(
                     carouselBoundsHolder.rect = Rect.Zero
                 }
             }
-            val topSpacerFraction = when {
+            val baseTopSpacerFraction = when {
                 hasCarouselWidgets -> when (carouselHeight) {
                     WidgetCarouselHeight.COMPACT -> 0.17f
                     WidgetCarouselHeight.MEDIUM -> 0.13f
@@ -753,6 +754,14 @@ fun HomeScreen(
                 hasUpcomingCard && hasTodoCard -> 0.16f
                 hasUpcomingCard || hasTodoCard -> 0.19f
                 else -> 0.24f
+            }
+            // A tall tile grid gets a shorter Niagara-style header gap so every tile stays on screen.
+            val tileRowCount = (homeEntries.size + HOME_TILE_COLUMNS - 1) / HOME_TILE_COLUMNS
+            val topSpacerFraction = when {
+                tileRowCount >= 5 -> minOf(baseTopSpacerFraction, 0.06f)
+                tileRowCount == 4 -> minOf(baseTopSpacerFraction, 0.10f)
+                tileRowCount == 3 -> minOf(baseTopSpacerFraction, 0.16f)
+                else -> baseTopSpacerFraction
             }
 
             val startPad = if (homePrefs.showAlphabetOnHome && homePrefs.leftHandMode) 40.dp else 24.dp
@@ -892,8 +901,10 @@ fun HomeScreen(
                         }
                     }
                 } else {
+                    // Tall tile grids get a smaller gap above them (see tileRowCount below).
+                    val headerGapDp = if (homeEntries.size > HOME_TILE_COLUMNS * 3) 8.dp else 24.dp
                     item(key = "home_header_spacer") {
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(headerGapDp))
                     }
                 }
 
@@ -915,83 +926,78 @@ fun HomeScreen(
                         }
                     }
                 } else {
+                    // Compact grid: every folder / pinned app / shortcut is one tile, so the whole
+                    // Home list fits a single screen without scrolling (4 columns, 11sp labels).
                     items(
-                        items = homeEntries,
-                        key = { it.stableKey },
-                    ) { entry ->
-                        when (entry) {
-                            is HomeEntry.App -> {
-                                val resolved = entry.appInfo
-                                val notifCount = if (homePrefs.showNotificationPreviews) {
-                                    notificationPreviews[resolved.appKey]?.count ?: 0
-                                } else {
-                                    0
-                                }
-                                ExpandableAppRow(
-                                    app = resolved,
-                                    badgeCount = notifCount,
-                                    notifications = inlineNotifications[resolved.appKey].orEmpty(),
-                                    inlineEnabled = homePrefs.inlineNotificationsFavorites,
-                                    expanded = resolved.appKey in expandedFavoriteKeys,
-                                    onExpandedChange = { open ->
-                                        expandedFavoriteKeys = if (open) {
-                                            expandedFavoriteKeys + resolved.appKey
+                        items = homeTileRows,
+                        key = { row -> row.joinToString("|") { it.stableKey } },
+                    ) { row ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            row.forEach { entry ->
+                                val tileModifier = Modifier.weight(1f)
+                                when (entry) {
+                                    is HomeEntry.App -> {
+                                        val resolved = entry.appInfo
+                                        val notifCount = if (homePrefs.showNotificationPreviews) {
+                                            notificationPreviews[resolved.appKey]?.count ?: 0
                                         } else {
-                                            expandedFavoriteKeys - resolved.appKey
+                                            0
                                         }
-                                    },
-                                    actions = inlineNotificationActions,
-                                    nowMillis = nowMillis,
-                                    showIcon = homePrefs.showFavoriteIcons,
-                                    showLabel = homePrefs.showFavoriteLabels,
-                                    onClick = { launchApp(resolved, false) },
-                                    onLongClick = {
-                                        modals.modalFolderContextId = null
-                                        modals.modalApp = resolved
-                                    },
-                                    onSwipeAction = {
-                                        modals.modalFolderContextId = null
-                                        modals.modalApp = resolved
-                                    },
-                                    swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
-                                )
-                            }
+                                        HomeEntryTile(
+                                            entry = entry,
+                                            notificationCount = notifCount,
+                                            showIcon = homePrefs.showFavoriteIcons,
+                                            showLabel = homePrefs.showFavoriteLabels,
+                                            onClick = { launchApp(resolved, false) },
+                                            onLongClick = {
+                                                modals.modalFolderContextId = null
+                                                modals.modalApp = resolved
+                                            },
+                                            modifier = tileModifier,
+                                        )
+                                    }
 
-                            is HomeEntry.Folder -> {
-                                val folderNotifCount = aggregateFolderNotifications(
-                                    folderApps = entry.apps,
-                                    previews = notificationPreviews,
-                                    showPreviews = homePrefs.showNotificationPreviews,
-                                )
-                                FolderRow(
-                                    folder = entry,
-                                    notificationCount = folderNotifCount,
-                                    showIcon = homePrefs.showFavoriteIcons,
-                                    showLabel = homePrefs.showFavoriteLabels,
-                                    onClick = { modals.openFolderId = entry.id },
-                                    onLongClick = { modals.editingFolderId = entry.id },
-                                    onSwipeAction = { modals.editingFolderId = entry.id },
-                                    swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
-                                )
-                            }
+                                    is HomeEntry.Folder -> HomeEntryTile(
+                                        entry = entry,
+                                        notificationCount = aggregateFolderNotifications(
+                                            folderApps = entry.apps,
+                                            previews = notificationPreviews,
+                                            showPreviews = homePrefs.showNotificationPreviews,
+                                        ),
+                                        showIcon = homePrefs.showFavoriteIcons,
+                                        showLabel = homePrefs.showFavoriteLabels,
+                                        onClick = { modals.openFolderId = entry.id },
+                                        onLongClick = { modals.editingFolderId = entry.id },
+                                        modifier = tileModifier,
+                                    )
 
-                            is HomeEntry.Shortcut -> {
-                                val unavailableText = stringResource(R.string.shortcut_unavailable)
-                                HomeShortcutRow(
-                                    entry = entry,
-                                    showIcon = homePrefs.showFavoriteIcons,
-                                    showLabel = homePrefs.showFavoriteLabels,
-                                    onClick = {
-                                        if (!viewModel.launchHomeShortcut(entry)) {
-                                            context.showToast(
-                                                entry.disabledMessage ?: unavailableText
-                                            )
-                                        }
-                                    },
-                                    onLongClick = { modals.modalShortcut = entry },
-                                    onSwipeAction = { modals.modalShortcut = entry },
-                                    swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
-                                )
+                                    is HomeEntry.Shortcut -> {
+                                        val unavailableText = stringResource(R.string.shortcut_unavailable)
+                                        HomeEntryTile(
+                                            entry = entry,
+                                            showIcon = homePrefs.showFavoriteIcons,
+                                            showLabel = homePrefs.showFavoriteLabels,
+                                            onClick = {
+                                                if (!viewModel.launchHomeShortcut(entry)) {
+                                                    context.showToast(
+                                                        entry.disabledMessage ?: unavailableText
+                                                    )
+                                                }
+                                            },
+                                            onLongClick = { modals.modalShortcut = entry },
+                                            modifier = tileModifier,
+                                        )
+                                    }
+                                }
+                            }
+                            repeat(HOME_TILE_COLUMNS - row.size) {
+                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     }
