@@ -63,6 +63,13 @@ sealed interface BackupHomeEntry {
     data class Folder(val name: String, val apps: List<BackupApp>) : BackupHomeEntry
 }
 
+/** An app shortcut placed on Home: the owning app, the shortcut id and the last label seen. */
+data class BackupShortcut(
+    val key: PortableAppKey,
+    val shortcutId: String,
+    val name: String,
+)
+
 data class BackupTodo(
     val text: String,
     val isDone: Boolean,
@@ -75,6 +82,8 @@ data class BackupTodo(
  * The launcher setup as it is written to disk. [settings] holds already-typed values keyed by
  * [BackupSetting.name]; app references inside them use [PortableAppKey] strings.
  * A null [todos] means the file has no to-do list, so import keeps the current one.
+ * A null [shortcuts] means the file has no shortcuts section (older builds): import keeps the
+ * current ones. [fontFile] is the imported font file as base64, present only when it fit.
  */
 data class LauncherBackup(
     val appVersion: String?,
@@ -82,6 +91,8 @@ data class LauncherBackup(
     val settings: BackupSettingValues,
     val home: List<BackupHomeEntry>,
     val todos: List<BackupTodo>?,
+    val shortcuts: List<BackupShortcut>? = null,
+    val fontFile: String? = null,
 )
 
 /** Settings read from or written to a backup, already in their portable form. */
@@ -99,6 +110,14 @@ data class BackupSettingValues(
     val swipeLeft: String? = null,
     val swipeUp: String? = null,
     val mutedHubPackages: List<String> = emptyList(),
+    /** Corner button apps as `app:<portable key>`, same shape as the swipes. */
+    val niagaraTapApp: String? = null,
+    val niagaraSwipeApp: String? = null,
+    /**
+     * Widgets on Home as package + profile. Widget ids belong to the device, so import keeps the
+     * list in the file but never recreates the widgets.
+     */
+    val homeWidgets: List<PortableAppKey> = emptyList(),
 )
 
 sealed interface BackupDecodeResult {
@@ -119,6 +138,8 @@ private const val FIELD_LANGUAGE = "language"
 private const val FIELD_SETTINGS = "settings"
 private const val FIELD_HOME = "home"
 private const val FIELD_TODOS = "todos"
+private const val FIELD_SHORTCUTS = "shortcuts"
+private const val FIELD_FONT_FILE = "fontFile"
 
 private const val SETTING_HIDDEN_APPS = "hidden_apps"
 private const val SETTING_CUSTOM_LABELS = "custom_app_labels"
@@ -128,6 +149,16 @@ private const val SETTING_SWIPE_RIGHT = "swipe_right_action"
 private const val SETTING_SWIPE_LEFT = "swipe_left_action"
 private const val SETTING_SWIPE_UP = "swipe_up_action"
 private const val SETTING_MUTED_HUB = "muted_hub_packages"
+private const val SETTING_NIAGARA_TAP_APP = "niagara_button_app_key"
+private const val SETTING_NIAGARA_SWIPE_APP = "niagara_button_swipe_app_key"
+private const val SETTING_HOME_WIDGETS = "home_widgets"
+
+internal const val MAX_BACKUP_SHORTCUTS = 200
+internal const val MAX_BACKUP_SHORTCUT_ID = 512
+internal const val MAX_BACKUP_SHORTCUT_NAME = 200
+
+/** Raw bytes of the font file a backup may carry; base64 of it still leaves room in the file. */
+internal const val MAX_BACKUP_FONT_BYTES = 600_000
 
 fun encodeLauncherBackup(backup: LauncherBackup): String {
     val root = JSONObject()
@@ -165,6 +196,11 @@ fun encodeLauncherBackup(backup: LauncherBackup): String {
     if (s.mutedHubPackages.isNotEmpty()) {
         settings.put(SETTING_MUTED_HUB, JSONArray(s.mutedHubPackages.sorted()))
     }
+    s.niagaraTapApp?.let { settings.put(SETTING_NIAGARA_TAP_APP, it) }
+    s.niagaraSwipeApp?.let { settings.put(SETTING_NIAGARA_SWIPE_APP, it) }
+    if (s.homeWidgets.isNotEmpty()) {
+        settings.put(SETTING_HOME_WIDGETS, JSONArray(s.homeWidgets.map { it.encode() }.sorted()))
+    }
     root.put(FIELD_SETTINGS, settings)
 
     val home = JSONArray()
@@ -194,6 +230,21 @@ fun encodeLauncherBackup(backup: LauncherBackup): String {
         }
         root.put(FIELD_TODOS, array)
     }
+
+    backup.shortcuts?.let { shortcuts ->
+        val array = JSONArray()
+        for (shortcut in shortcuts) {
+            array.put(
+                JSONObject()
+                    .put("package", shortcut.key.packageName)
+                    .put("profile", shortcut.key.profile.id)
+                    .put("id", shortcut.shortcutId)
+                    .put("name", shortcut.name),
+            )
+        }
+        root.put(FIELD_SHORTCUTS, array)
+    }
+    backup.fontFile?.takeIf { it.isNotEmpty() }?.let { root.put(FIELD_FONT_FILE, it) }
     return root.toString(2)
 }
 
@@ -230,8 +281,36 @@ fun decodeLauncherBackup(text: String): BackupDecodeResult {
             settings = decodeSettings(settingsJson),
             home = decodeHome(root.optJSONArray(FIELD_HOME)),
             todos = root.optJSONArray(FIELD_TODOS)?.let(::decodeTodos),
+            shortcuts = root.optJSONArray(FIELD_SHORTCUTS)?.let(::decodeShortcuts),
+            fontFile = root.optStringOrNull(FIELD_FONT_FILE)?.takeIf(::isPlausibleFontData),
         ),
     )
+}
+
+/** Base64 of a font file that fits the limits above; anything else is dropped. */
+private fun isPlausibleFontData(value: String): Boolean {
+    if (value.isEmpty() || value.length > MAX_BACKUP_FONT_BYTES * 4 / 3 + 8) return false
+    return value.all { it.isLetterOrDigit() || it == '+' || it == '/' || it == '=' || it == '\n' || it == '\r' }
+}
+
+private fun decodeShortcuts(array: JSONArray): List<BackupShortcut> {
+    val result = ArrayList<BackupShortcut>()
+    for (i in 0 until minOf(array.length(), MAX_BACKUP_SHORTCUTS)) {
+        val item = array.optJSONObject(i) ?: continue
+        val pkg = item.optStringOrNull("package")?.trim() ?: continue
+        if (!isPlausiblePackageName(pkg)) continue
+        val profile = BackupProfile.fromId(item.optStringOrNull("profile") ?: BackupProfile.PERSONAL.id) ?: continue
+        val id = item.optStringOrNull("id")?.trim()?.takeIf { it.isNotEmpty() && it.length <= MAX_BACKUP_SHORTCUT_ID }
+            ?: continue
+        result.add(
+            BackupShortcut(
+                key = PortableAppKey(pkg, profile),
+                shortcutId = id,
+                name = item.optStringOrNull("name")?.take(MAX_BACKUP_SHORTCUT_NAME).orEmpty(),
+            ),
+        )
+    }
+    return result
 }
 
 private fun decodeSettings(json: JSONObject): BackupSettingValues {
@@ -294,6 +373,13 @@ private fun decodeSettings(json: JSONObject): BackupSettingValues {
         mutedHubPackages = json.optJSONArray(SETTING_MUTED_HUB)
             ?.strings()
             ?.filter(::isPlausiblePackageName)
+            ?.distinct()
+            .orEmpty(),
+        niagaraTapApp = json.optStringOrNull(SETTING_NIAGARA_TAP_APP)?.takeIf(::isValidSwipeValue),
+        niagaraSwipeApp = json.optStringOrNull(SETTING_NIAGARA_SWIPE_APP)?.takeIf(::isValidSwipeValue),
+        homeWidgets = json.optJSONArray(SETTING_HOME_WIDGETS)
+            ?.strings()
+            ?.mapNotNull(PortableAppKey::decode)
             ?.distinct()
             .orEmpty(),
     )

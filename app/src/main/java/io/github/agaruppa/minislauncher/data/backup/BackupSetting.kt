@@ -49,10 +49,13 @@ import io.github.agaruppa.minislauncher.util.FolderIconStyle
 import io.github.agaruppa.minislauncher.util.ThemeMode
 import io.github.agaruppa.minislauncher.util.WebSearchEngine
 
+private const val MAX_FONT_NAME_LENGTH = 120
+
 /**
  * Plain settings a backup carries, named after their DataStore keys. Settings that point at
- * apps (hidden apps, names, quick chips, gestures) are handled apart because their app keys
- * must be remapped. Widgets, the imported font file and search history are never included.
+ * apps (hidden apps, names, quick chips, gestures, corner button apps) are handled apart
+ * because their app keys must be remapped. Widget ids and search history are never included;
+ * widgets are only listed by package, the imported font file travels as base64.
  */
 sealed class BackupSetting(val name: String) {
     class Flag(val key: Preferences.Key<Boolean>) : BackupSetting(key.name)
@@ -133,6 +136,13 @@ sealed class BackupSetting(val name: String) {
             Choice(PrefsRepository.CLOCK_FORMAT) { id -> ClockFormat.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.CLOCK_FONT_PRESET) { id -> ClockFontPreset.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.APP_FONT_PRESET) { id -> AppFontPreset.entries.idOrNull(id) { it.id } },
+            // Display names of the imported font file; the file itself rides along separately.
+            Choice(PrefsRepository.CLOCK_FONT_CUSTOM_NAME) { name ->
+                name.trim().take(MAX_FONT_NAME_LENGTH).takeIf { it.isNotEmpty() }
+            },
+            Choice(PrefsRepository.APP_FONT_CUSTOM_NAME) { name ->
+                name.trim().take(MAX_FONT_NAME_LENGTH).takeIf { it.isNotEmpty() }
+            },
             Choice(PrefsRepository.BOTTOM_BAR_MODE) { id -> BottomBarMode.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.WEB_SEARCH_ENGINE) { id -> WebSearchEngine.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.WIDGET_CAROUSEL_HEIGHT) { id ->

@@ -435,7 +435,7 @@
     <string name="settings_backup_export_desc">Save settings, Home and folders to a file</string>
     <string name="settings_backup_import">Import setup</string>
     <string name="settings_backup_import_desc">Restore a file exported from Minis Launcher</string>
-    <string name="backup_export_body">The file includes settings, hidden apps, app names and icons, favorites and folders. Widgets, the imported clock font and search history are not included.</string>
+    <string name="backup_export_body">The file includes settings, corner button apps, hidden apps, app names and icons, favorites, folders, Home shortcuts and the imported font when it fits. Widgets are only listed, not restored, and search history is not included.</string>
     <string name="backup_export_include_todos">Include to-dos</string>
     <string name="backup_export_choose_file">Choose file</string>
     <string name="backup_export_done">Setup exported</string>
@@ -444,7 +444,7 @@
     <string name="backup_import_newer">This backup comes from a newer version of Minis Launcher. Update the app first.</string>
     <string name="backup_import_read_failed">Couldn\'t read the file</string>
     <string name="backup_restore_title">Replace current setup?</string>
-    <string name="backup_restore_body">Settings, hidden apps, app names and icons, favorites and folders will be replaced by the ones in the file. Apps that aren\'t installed are skipped, and widgets stay as they are.</string>
+    <string name="backup_restore_body">Settings, corner button apps, hidden apps, app names and icons, favorites, folders and Home shortcuts will be replaced by the ones in the file. Apps that aren\'t installed are skipped, widgets stay as they are and search history is untouched.</string>
     <string name="backup_restore_todos_note">Your to-dos will be replaced too.</string>
     <string name="backup_restore_confirm">Replace</string>
     <string name="backup_restore_done">Setup restored</string>

@@ -5,6 +5,7 @@ import io.github.agaruppa.minislauncher.data.model.AppInfo
 import io.github.agaruppa.minislauncher.data.model.FavoriteApp
 import io.github.agaruppa.minislauncher.data.model.FolderApp
 import io.github.agaruppa.minislauncher.data.model.HomeFolder
+import io.github.agaruppa.minislauncher.data.model.HomeShortcut
 import io.github.agaruppa.minislauncher.data.model.TodoTask
 import io.github.agaruppa.minislauncher.data.model.decodeAppKeyValues
 import io.github.agaruppa.minislauncher.data.model.decodeCustomAppLabels
@@ -12,6 +13,7 @@ import io.github.agaruppa.minislauncher.data.model.encodeAppKeyValues
 import io.github.agaruppa.minislauncher.data.model.encodeCustomAppLabels
 import io.github.agaruppa.minislauncher.data.model.normalizeFolderName
 import io.github.agaruppa.minislauncher.data.model.parseQuickChips
+import io.github.agaruppa.minislauncher.data.model.parseStoredHomeWidgets
 import io.github.agaruppa.minislauncher.data.model.QuickChip
 import io.github.agaruppa.minislauncher.data.repository.PrefsRepository
 import io.github.agaruppa.minislauncher.util.AppIconOverride
@@ -67,6 +69,8 @@ internal val RESTORED_PREF_KEYS: List<Preferences.Key<*>> = BackupSetting.all.ma
     PrefsRepository.SWIPE_LEFT_ACTION,
     PrefsRepository.SWIPE_UP_ACTION,
     PrefsRepository.MUTED_HUB_PACKAGES,
+    PrefsRepository.NIAGARA_BUTTON_APP_KEY,
+    PrefsRepository.NIAGARA_BUTTON_SWIPE_APP_KEY,
 )
 
 /** Reads the backed-up settings out of the DataStore [prefs], dropping Private Space and unknown profiles. */
@@ -114,8 +118,21 @@ internal fun exportSettings(prefs: Preferences, profiles: ProfileSerials): Backu
         swipeLeft = exportSwipe(prefs[PrefsRepository.SWIPE_LEFT_ACTION], profiles),
         swipeUp = exportSwipeUp(prefs[PrefsRepository.SWIPE_UP_ACTION]),
         mutedHubPackages = prefs[PrefsRepository.MUTED_HUB_PACKAGES].orEmpty().toList(),
+        niagaraTapApp = exportAppBinding(prefs[PrefsRepository.NIAGARA_BUTTON_APP_KEY], profiles),
+        niagaraSwipeApp = exportAppBinding(prefs[PrefsRepository.NIAGARA_BUTTON_SWIPE_APP_KEY], profiles),
+        homeWidgets = parseStoredHomeWidgets(prefs[PrefsRepository.HOME_WIDGETS_RAW])
+            .mapNotNull { widget ->
+                profiles.toPortable(widget.packageName, widget.userSerialNumber.toString())
+            }
+            .distinct(),
     )
 }
+
+/** An app bound to the corner button, in the same `app:<portable key>` shape as the swipes. */
+private fun exportAppBinding(appKey: String?, profiles: ProfileSerials): String? =
+    appKey?.takeIf { it.isNotBlank() }
+        ?.let(profiles::toPortable)
+        ?.let { SWIPE_APP_PREFIX + it.encode() }
 
 private fun exportSwipeUp(raw: String?): String? = when (val action = HomeSwipeUpAction.fromStorageValue(raw)) {
     HomeSwipeUpAction.Default -> null
@@ -162,6 +179,18 @@ internal fun exportHome(
         }
 }
 
+/** Shortcuts on Home in Home order; other profiles (Private Space) are left out. */
+internal fun exportShortcuts(
+    shortcuts: List<HomeShortcut>,
+    profiles: ProfileSerials,
+): List<BackupShortcut> = shortcuts
+    .sortedBy { it.position }
+    .mapNotNull { shortcut ->
+        profiles.toPortable(shortcut.packageName, shortcut.userSerial)?.let { key ->
+            BackupShortcut(key = key, shortcutId = shortcut.shortcutId, name = shortcut.label)
+        }
+    }
+
 internal fun exportTodos(todos: List<TodoTask>): List<BackupTodo> =
     todos.sortedBy { it.createdAt }.map {
         BackupTodo(
@@ -197,6 +226,8 @@ data class RestorePlan(
     val folders: List<RestoredFolder>,
     /** Null keeps the current to-do list (the file has none). */
     val todos: List<TodoTask>?,
+    /** Shortcuts of the file, placed after favorites and folders; null keeps the current ones. */
+    val shortcuts: List<HomeShortcut>?,
     /** A language tag this build ships, or [io.github.agaruppa.minislauncher.util.AppLocale.SYSTEM]. */
     val language: String?,
     /** Distinct apps of the backup that are not installed here (or have no Work profile to go to). */
@@ -280,6 +311,17 @@ internal fun planRestore(backup: LauncherBackup, target: RestoreTarget): Restore
     restoreSwipe(s.swipeLeft)?.let { values[PrefsRepository.SWIPE_LEFT_ACTION] = it }
     restoreSwipeUp(s.swipeUp)?.let { values[PrefsRepository.SWIPE_UP_ACTION] = it }
 
+    /** App bound to the corner button: the stored value is the plain app key of this install. */
+    fun restoreAppBinding(raw: String?): String? = when {
+        raw == null -> null
+        raw.startsWith(SWIPE_APP_PREFIX) -> PortableAppKey.decode(raw.removePrefix(SWIPE_APP_PREFIX))
+            ?.let(::resolve)
+            ?.appKey
+        else -> null
+    }
+    restoreAppBinding(s.niagaraTapApp)?.let { values[PrefsRepository.NIAGARA_BUTTON_APP_KEY] = it }
+    restoreAppBinding(s.niagaraSwipeApp)?.let { values[PrefsRepository.NIAGARA_BUTTON_SWIPE_APP_KEY] = it }
+
     if (s.mutedHubPackages.isNotEmpty()) {
         values[PrefsRepository.MUTED_HUB_PACKAGES] = s.mutedHubPackages.toSet()
     }
@@ -338,11 +380,26 @@ internal fun planRestore(backup: LauncherBackup, target: RestoreTarget): Restore
         )
     }
 
+    // Shortcuts: an old file has no section (keep what is on Home), a new one replaces it.
+    val shortcutKeys = HashSet<String>()
+    val shortcuts = backup.shortcuts?.mapNotNull { shortcut ->
+        val app = resolve(shortcut.key) ?: return@mapNotNull null
+        val row = HomeShortcut(
+            position = 0,
+            packageName = app.packageName,
+            shortcutId = shortcut.shortcutId,
+            label = shortcut.name.ifBlank { app.appLabel },
+            userHandleString = app.userSerialNumber.toString(),
+        )
+        if (!shortcutKeys.add(row.shortcutKey)) null else row
+    }
+
     return RestorePlan(
         prefValues = values,
         favorites = favorites,
         folders = folders,
         todos = todos,
+        shortcuts = shortcuts,
         language = backup.language?.takeIf { it in target.availableLanguages },
         skippedApps = missing.size,
     )

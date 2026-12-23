@@ -417,10 +417,15 @@ class HomeFolderRepository @Inject constructor(
         }
     }
 
-    /** Replaces the whole Home (favorites and folders) with a restored backup, in one transaction. */
+    /**
+     * Replaces the whole Home (favorites, folders and shortcuts) with a restored backup, in one
+     * transaction. A null [shortcuts] keeps the current ones, after the restored items, so a file
+     * written before shortcuts were part of a backup loses nothing.
+     */
     suspend fun replaceHomeLayout(
         favorites: List<FavoriteApp>,
         folders: List<RestoredFolder>,
+        shortcuts: List<HomeShortcut>? = null,
     ) {
         database.withTransaction {
             folderDao.deleteAllFolderApps()
@@ -433,17 +438,20 @@ class HomeFolderRepository @Inject constructor(
                     folderDao.upsertFolderApps(folder.apps.map { it.copy(folderId = folderId) })
                 }
             }
-            // Backups do not carry shortcuts: keep the current ones, after the restored items.
-            val shortcuts = shortcutDao.getAllOnce()
-            if (shortcuts.isNotEmpty()) {
+            val finalShortcuts = shortcuts ?: shortcutDao.getAllOnce()
+            if (shortcuts != null || finalShortcuts.isNotEmpty()) {
                 val firstFree = maxOf(
                     favorites.maxOfOrNull { it.position } ?: -1,
                     folders.maxOfOrNull { it.position } ?: -1,
                 ) + 1
                 shortcutDao.deleteAll()
-                shortcutDao.insertAll(
-                    shortcuts.mapIndexed { idx, shortcut -> shortcut.copy(position = firstFree + idx) }
-                )
+                if (finalShortcuts.isNotEmpty()) {
+                    shortcutDao.insertAll(
+                        finalShortcuts.mapIndexed { idx, shortcut ->
+                            shortcut.copy(position = firstFree + idx, userHandleString = shortcut.userSerial)
+                        }
+                    )
+                }
             }
         }
     }

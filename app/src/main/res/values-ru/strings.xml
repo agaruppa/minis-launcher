@@ -449,7 +449,7 @@
     <string name="settings_backup_export_desc">Сохранить настройки, главный экран и папки в файл</string>
     <string name="settings_backup_import">Загрузить настройки</string>
     <string name="settings_backup_import_desc">Восстановить файл, выгруженный из Minis Launcher</string>
-    <string name="backup_export_body">В файл входят настройки, скрытые приложения, названия и значки приложений, избранное и папки. Виджеты, импортированный шрифт часов и история поиска не сохраняются.</string>
+    <string name="backup_export_body">В файл входят настройки, приложения угловой кнопки, скрытые приложения, названия и значки приложений, избранное, папки, шорткаты на главном и импортированный шрифт, если он помещается в файл. Виджеты только перечисляются и не восстанавливаются, история поиска не сохраняется.</string>
     <string name="backup_export_include_todos">Включить задачи</string>
     <string name="backup_export_choose_file">Выбрать файл</string>
     <string name="backup_export_done">Настройки выгружены</string>
@@ -458,7 +458,7 @@
     <string name="backup_import_newer">Копия сделана в более новой версии Minis Launcher. Сначала обновите приложение.</string>
     <string name="backup_import_read_failed">Не удалось прочитать файл</string>
     <string name="backup_restore_title">Заменить текущие настройки?</string>
-    <string name="backup_restore_body">Настройки, скрытые приложения, названия и значки приложений, избранное и папки будут заменены данными из файла. Неустановленные приложения пропускаются, виджеты остаются как есть.</string>
+    <string name="backup_restore_body">Настройки, приложения угловой кнопки, скрытые приложения, названия и значки приложений, избранное, папки и шорткаты на главном будут заменены данными из файла. Неустановленные приложения пропускаются, виджеты остаются как есть, история поиска не трогается.</string>
     <string name="backup_restore_todos_note">Задачи тоже будут заменены.</string>
     <string name="backup_restore_confirm">Заменить</string>
     <string name="backup_restore_done">Настройки восстановлены</string>

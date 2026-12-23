@@ -418,7 +418,7 @@
     <string name="settings_backup_export_desc">Salvar configurações, tela inicial e pastas em um arquivo</string>
     <string name="settings_backup_import">Importar configuração</string>
     <string name="settings_backup_import_desc">Restaurar um arquivo exportado do Minis Launcher</string>
-    <string name="backup_export_body">O arquivo inclui configurações, apps ocultos, nomes e ícones de apps, favoritos e pastas. Widgets, a fonte importada do relógio e o histórico de buscas não são incluídos.</string>
+    <string name="backup_export_body">O arquivo inclui configurações, apps do botão de canto, apps ocultos, nomes e ícones de apps, favoritos, pastas, atalhos da tela inicial e a fonte importada se couber. Os widgets são apenas listados, não restaurados, e o histórico de buscas não é incluído.</string>
     <string name="backup_export_include_todos">Incluir tarefas</string>
     <string name="backup_export_choose_file">Escolher arquivo</string>
     <string name="backup_export_done">Configuração exportada</string>
@@ -427,7 +427,7 @@
     <string name="backup_import_newer">Este backup é de uma versão mais recente do Minis Launcher. Atualize o app primeiro.</string>
     <string name="backup_import_read_failed">Não foi possível ler o arquivo</string>
     <string name="backup_restore_title">Substituir a configuração atual?</string>
-    <string name="backup_restore_body">Configurações, apps ocultos, nomes e ícones de apps, favoritos e pastas serão substituídos pelos do arquivo. Apps não instalados são ignorados, e os widgets permanecem como estão.</string>
+    <string name="backup_restore_body">Configurações, apps do botão de canto, apps ocultos, nomes e ícones de apps, favoritos, pastas e atalhos serão substituídos pelos do arquivo. Apps não instalados são ignorados, os widgets permanecem como estão e o histórico de buscas não é alterado.</string>
     <string name="backup_restore_todos_note">Suas tarefas também serão substituídas.</string>
     <string name="backup_restore_confirm">Substituir</string>
     <string name="backup_restore_done">Configuração restaurada</string>

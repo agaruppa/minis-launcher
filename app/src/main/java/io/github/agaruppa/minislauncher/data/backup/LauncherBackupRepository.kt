@@ -1,10 +1,12 @@
 package io.github.agaruppa.minislauncher.data.backup
 
 import android.content.Context
+import android.graphics.Typeface
 import android.net.Uri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.agaruppa.minislauncher.data.db.FavoriteDao
 import io.github.agaruppa.minislauncher.data.db.FolderDao
+import io.github.agaruppa.minislauncher.data.db.HomeShortcutDao
 import io.github.agaruppa.minislauncher.data.db.TodoTaskDao
 import io.github.agaruppa.minislauncher.data.repository.AppRepository
 import io.github.agaruppa.minislauncher.data.repository.HomeFolderRepository
@@ -17,6 +19,8 @@ import io.github.agaruppa.minislauncher.util.customFontFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.Base64
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -29,8 +33,9 @@ sealed interface BackupReadResult {
 
 /**
  * Writes and reads backup files through the system file picker (Storage Access Framework):
- * no storage permission and no network. Search history, notifications, widgets and
- * Private Space apps are never part of a backup.
+ * no storage permission and no network. Search history, notifications and Private Space apps
+ * are never part of a backup. Widgets are listed by package only: their ids belong to the
+ * device, so import keeps the list in the file and leaves the current widgets alone.
  */
 @Singleton
 class LauncherBackupRepository @Inject constructor(
@@ -38,6 +43,7 @@ class LauncherBackupRepository @Inject constructor(
     private val prefsRepository: PrefsRepository,
     private val favoriteDao: FavoriteDao,
     private val folderDao: FolderDao,
+    private val homeShortcutDao: HomeShortcutDao,
     private val todoTaskDao: TodoTaskDao,
     private val homeFolderRepository: HomeFolderRepository,
     private val appRepository: AppRepository,
@@ -58,8 +64,14 @@ class LauncherBackupRepository @Inject constructor(
                     profiles = profiles,
                 ),
                 todos = if (includeTodos) exportTodos(todoTaskDao.getAllOnce()) else null,
+                shortcuts = exportShortcuts(homeShortcutDao.getAllOnce(), profiles),
+                fontFile = readFontForBackup(context),
             )
-            val bytes = encodeLauncherBackup(backup).toByteArray(Charsets.UTF_8)
+            var bytes = encodeLauncherBackup(backup).toByteArray(Charsets.UTF_8)
+            // The font file must never push the backup over the size import accepts: drop it, keep the names.
+            if (bytes.size > MAX_BACKUP_BYTES && backup.fontFile != null) {
+                bytes = encodeLauncherBackup(backup.copy(fontFile = null)).toByteArray(Charsets.UTF_8)
+            }
             val stream = context.contentResolver.openOutputStream(uri, "wt")
                 ?: error("No output stream for the picked file")
             stream.use { it.write(bytes) }
@@ -89,20 +101,53 @@ class LauncherBackupRepository @Inject constructor(
                 .associateBy { it.appKey }
             val iconPacks = IconPackManager.queryInstalledIconPacks(context.packageManager)
                 .mapTo(HashSet()) { it.packageName }
+            // The font file of the backup is validated before anything else is written.
+            val pendingFont = backup.fontFile?.let { validateFontData(it) }
             val target = RestoreTarget(
                 profiles = appRepository.profileSerials(),
                 installedApps = installed,
                 isIconPackAvailable = { it == BUILTIN_OUTLINE_ICON_PACK || it in iconPacks },
-                hasCustomFont = customFontFile(context).exists(),
+                hasCustomFont = pendingFont != null || customFontFile(context).exists(),
                 availableLanguages = AppLocale.availableTags(context).toSet() + AppLocale.SYSTEM,
                 folderFallbackName = folderFallbackName,
             )
             val plan = planRestore(backup, target)
             prefsRepository.replaceValues(RESTORED_PREF_KEYS, plan.prefValues)
-            homeFolderRepository.replaceHomeLayout(plan.favorites, plan.folders)
+            homeFolderRepository.replaceHomeLayout(plan.favorites, plan.folders, plan.shortcuts)
             plan.todos?.let { todoTaskDao.replaceAll(it) }
+            pendingFont?.let { temp -> promoteFont(temp) }
             plan
         }
+
+    /** The imported font file as base64, or null when this install has none or it is too big to carry. */
+    private fun readFontForBackup(context: Context): String? = runCatching {
+        val file = customFontFile(context)
+        if (!file.isFile) return@runCatching null
+        val length = file.length()
+        if (length <= 0L || length > MAX_BACKUP_FONT_BYTES) return@runCatching null
+        Base64.getEncoder().encodeToString(file.readBytes())
+    }.onFailure { AppLogger.w(TAG, "Backup font read failed", it) }.getOrNull()
+
+    /** Writes the decoded font to a temp file and proves Android can load it; null when it cannot. */
+    private fun validateFontData(base64: String): File? = runCatching {
+        val bytes = Base64.getMimeDecoder().decode(base64)
+        if (bytes.isEmpty() || bytes.size > MAX_BACKUP_FONT_BYTES) return@runCatching null
+        val temp = File(context.filesDir, "${customFontFile(context).name}.restore")
+        temp.outputStream().use { it.write(bytes) }
+        Typeface.createFromFile(temp).style
+        temp.takeIf { it.length() > 0L }
+    }.onFailure { AppLogger.w(TAG, "Backup font is not usable", it) }.getOrNull()
+
+    private fun promoteFont(temp: File) {
+        val target = customFontFile(context)
+        runCatching {
+            if (!temp.renameTo(target)) {
+                temp.copyTo(target, overwrite = true)
+                temp.delete()
+            }
+        }.onFailure { AppLogger.w(TAG, "Backup font could not be stored", it) }
+        temp.delete()
+    }
 
     private fun readCapped(uri: Uri): String {
         val input = context.contentResolver.openInputStream(uri)
