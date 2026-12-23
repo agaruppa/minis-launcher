@@ -48,6 +48,8 @@
 
     <string name="settings_section_favorites">Избранное</string>
     <string name="settings_section_folders">Папки</string>
+    <string name="settings_folder_card_side_inset">Отступ карточки папки по бокам</string>
+    <string name="settings_folder_card_side_inset_desc">Отступ слева и справа от карточки папки: чем больше значение, тем карточка уже. Сверху она всё равно ограничена 400 dp и не растягивается на весь экран планшета.</string>
     <string name="settings_organize_folders">Разложить приложения по папкам</string>
     <string name="settings_organize_folders_desc">Собирает все установленные приложения в папки по категориям</string>
     <string name="settings_organize_folders_done">Готово: папок — %1$d, приложений — %2$d</string>

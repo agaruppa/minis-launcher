@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -175,6 +176,7 @@ internal fun BoxScope.HomeModalsHost(
         item = activePopupFolder,
         anchor = modals.folderCardAnchor,
         onDismiss = { modals.closeFolderCard() },
+        sideInset = homePrefs.folderCardSideInsetDp.dp,
     ) { shownFolder ->
         CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
             key(shownFolder.id) {

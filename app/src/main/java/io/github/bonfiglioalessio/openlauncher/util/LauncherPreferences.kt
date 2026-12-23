@@ -54,6 +54,19 @@ const val BASE_WIDGET_SPACING_DP = 14
 
 fun clampWidgetSpacingDp(dp: Int): Int = dp.coerceIn(MIN_WIDGET_SPACING_DP, MAX_WIDGET_SPACING_DP)
 
+/**
+ * Side inset of the Home folder card, in dp: the card is `screenWidth - 2 * inset` wide, so a
+ * larger value narrows it. 40 dp is the default look; the card still has a fixed ceiling
+ * (see `FolderCardMaxWidth`), so on a tablet it never stretches across the whole screen.
+ */
+const val MIN_FOLDER_CARD_SIDE_INSET_DP = 8
+const val MAX_FOLDER_CARD_SIDE_INSET_DP = 120
+const val DEFAULT_FOLDER_CARD_SIDE_INSET_DP = 40
+const val FOLDER_CARD_SIDE_INSET_STEP_DP = 4
+
+fun clampFolderCardSideInsetDp(dp: Int): Int =
+    dp.coerceIn(MIN_FOLDER_CARD_SIDE_INSET_DP, MAX_FOLDER_CARD_SIDE_INSET_DP)
+
 /** Total gap around the Home widget in dp: never below zero, whatever the stored value. */
 fun widgetSpacingDp(extraDp: Int): Int =
     (BASE_WIDGET_SPACING_DP + clampWidgetSpacingDp(extraDp)).coerceAtLeast(0)

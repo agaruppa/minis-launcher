@@ -38,6 +38,7 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_CLOCK_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_DATE_TEXT_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_FOLDER_CARD_SIDE_INSET_DP
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_WIDGET_SPACING_DP
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
@@ -46,6 +47,7 @@ import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.clampClockSizeSp
 import io.github.bonfiglioalessio.openlauncher.util.clampDateTextSizeSp
 import io.github.bonfiglioalessio.openlauncher.util.clampWidgetSpacingDp
+import io.github.bonfiglioalessio.openlauncher.util.clampFolderCardSideInsetDp
 import io.github.bonfiglioalessio.openlauncher.util.clampHomeOffsetXDp
 import io.github.bonfiglioalessio.openlauncher.util.clampHomeOffsetYDp
 import io.github.bonfiglioalessio.openlauncher.util.clampNiagaraButtonOffsetXDp
@@ -95,6 +97,8 @@ data class HomePrefs(
     /** Shift of the whole Home content (clock, date, rows), in dp, on top of the safe insets. */
     val homeOffsetXDp: Int = 0,
     val homeOffsetYDp: Int = 0,
+    /** Side inset of the Home folder card, in dp: the card is `screenWidth - 2 * inset` wide. */
+    val folderCardSideInsetDp: Int = DEFAULT_FOLDER_CARD_SIDE_INSET_DP,
     /** Floating Niagara Button in the bottom-right corner of Home. */
     val niagaraButtonEnabled: Boolean = true,
     /** App the button opens on a tap. Mutually exclusive with [niagaraButtonUrl]. */
@@ -196,6 +200,8 @@ class PrefsRepository internal constructor(
         /** Shift of the whole Home content, in dp. */
         val HOME_OFFSET_X_DP = intPreferencesKey("home_offset_x_dp")
         val HOME_OFFSET_Y_DP = intPreferencesKey("home_offset_y_dp")
+        /** Side inset of the Home folder card, in dp. */
+        val FOLDER_CARD_SIDE_INSET_DP = intPreferencesKey("folder_card_side_inset_dp")
         val NIAGARA_BUTTON_ENABLED = booleanPreferencesKey("niagara_button_enabled")
         /** `AppInfo.appKey` the Niagara Button opens on a tap. */
         val NIAGARA_BUTTON_APP_KEY = stringPreferencesKey("niagara_button_app_key")
@@ -323,6 +329,8 @@ class PrefsRepository internal constructor(
             widgetSpacingBottomDp = p[WIDGET_SPACING_BOTTOM_DP]?.let(::clampWidgetSpacingDp) ?: DEFAULT_WIDGET_SPACING_DP,
             homeOffsetXDp = p[HOME_OFFSET_X_DP]?.let(::clampHomeOffsetXDp) ?: 0,
             homeOffsetYDp = p[HOME_OFFSET_Y_DP]?.let(::clampHomeOffsetYDp) ?: 0,
+            folderCardSideInsetDp = p[FOLDER_CARD_SIDE_INSET_DP]?.let(::clampFolderCardSideInsetDp)
+                ?: DEFAULT_FOLDER_CARD_SIDE_INSET_DP,
             niagaraButtonEnabled = p[NIAGARA_BUTTON_ENABLED] ?: true,
             niagaraButtonAppKey = p[NIAGARA_BUTTON_APP_KEY]?.takeIf { it.isNotBlank() },
             niagaraButtonSwipeAppKey = p[NIAGARA_BUTTON_SWIPE_APP_KEY]?.takeIf { it.isNotBlank() },
@@ -479,6 +487,10 @@ class PrefsRepository internal constructor(
 
     suspend fun setHomeOffsetYDp(dp: Int) {
         dataStore.edit { it[HOME_OFFSET_Y_DP] = clampHomeOffsetYDp(dp) }
+    }
+
+    suspend fun setFolderCardSideInsetDp(dp: Int) {
+        dataStore.edit { it[FOLDER_CARD_SIDE_INSET_DP] = clampFolderCardSideInsetDp(dp) }
     }
 
     suspend fun setNiagaraButtonEnabled(enabled: Boolean) {

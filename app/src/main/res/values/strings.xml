@@ -48,6 +48,8 @@
 
     <string name="settings_section_favorites">Favorites</string>
     <string name="settings_section_folders">Folders</string>
+    <string name="settings_folder_card_side_inset">Folder card side inset</string>
+    <string name="settings_folder_card_side_inset_desc">Margin left and right of the folder card: a larger value makes the card narrower. It is still capped at 400 dp, so it never fills a tablet screen.</string>
     <string name="settings_organize_folders">Sort apps into folders</string>
     <string name="settings_organize_folders_desc">Groups every installed app into category folders</string>
     <string name="settings_organize_folders_done">Done: %1$d folders, %2$d apps</string>

@@ -22,6 +22,8 @@ import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_OFFSET_Y_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_DATE_TEXT_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_WIDGET_SPACING_DP
+import io.github.bonfiglioalessio.openlauncher.util.MIN_FOLDER_CARD_SIDE_INSET_DP
+import io.github.bonfiglioalessio.openlauncher.util.MAX_FOLDER_CARD_SIDE_INSET_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_HOME_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_HOME_OFFSET_Y_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_BUTTON_URL_LABEL_LENGTH
@@ -81,6 +83,10 @@ sealed class BackupSetting(val name: String) {
             Number(PrefsRepository.WIDGET_SPACING_BOTTOM_DP, MIN_WIDGET_SPACING_DP..MAX_WIDGET_SPACING_DP),
             Number(PrefsRepository.HOME_OFFSET_X_DP, MIN_HOME_OFFSET_X_DP..MAX_HOME_OFFSET_X_DP),
             Number(PrefsRepository.HOME_OFFSET_Y_DP, MIN_HOME_OFFSET_Y_DP..MAX_HOME_OFFSET_Y_DP),
+            Number(
+                PrefsRepository.FOLDER_CARD_SIDE_INSET_DP,
+                MIN_FOLDER_CARD_SIDE_INSET_DP..MAX_FOLDER_CARD_SIDE_INSET_DP,
+            ),
             Number(
                 PrefsRepository.NIAGARA_BUTTON_OFFSET_X_DP,
                 MIN_NIAGARA_BUTTON_OFFSET_X_DP..MAX_NIAGARA_BUTTON_OFFSET_X_DP,

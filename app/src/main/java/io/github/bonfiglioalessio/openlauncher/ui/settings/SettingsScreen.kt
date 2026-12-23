@@ -653,6 +653,9 @@ fun SettingsScreen(
                             onNiagaraButtonOffsetYChangeFinished = { dp ->
                                 scope.launch { prefsRepository.setNiagaraButtonOffsetYDp(dp) }
                             },
+                            onFolderCardSideInsetChangeFinished = { dp ->
+                                scope.launch { prefsRepository.setFolderCardSideInsetDp(dp) }
+                            },
                         )
 
                         SettingsCategory.NAVIGATION_AND_SEARCH -> NavigationAndSearchSettingsContent(

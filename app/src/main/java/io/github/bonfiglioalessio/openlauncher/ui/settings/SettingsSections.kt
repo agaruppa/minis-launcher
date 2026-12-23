@@ -37,11 +37,14 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_DATE_TEXT_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_WIDGET_SPACING_DP
+import io.github.bonfiglioalessio.openlauncher.util.FOLDER_CARD_SIDE_INSET_STEP_DP
+import io.github.bonfiglioalessio.openlauncher.util.MAX_FOLDER_CARD_SIDE_INSET_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_OFFSET_Y_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_DATE_TEXT_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_WIDGET_SPACING_DP
+import io.github.bonfiglioalessio.openlauncher.util.MIN_FOLDER_CARD_SIDE_INSET_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_HOME_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_HOME_OFFSET_Y_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_NIAGARA_BUTTON_OFFSET_X_DP
@@ -352,6 +355,7 @@ internal fun HomeSettingsContent(
     onOpenNiagaraSwipeAppPicker: () -> Unit = {},
     onNiagaraButtonOffsetXChangeFinished: (Int) -> Unit = {},
     onNiagaraButtonOffsetYChangeFinished: (Int) -> Unit = {},
+    onFolderCardSideInsetChangeFinished: (Int) -> Unit = {},
 ) {
     var niagaraOffsetXSlider by remember(homePrefs.niagaraButtonOffsetXDp) {
         mutableFloatStateOf(homePrefs.niagaraButtonOffsetXDp.toFloat())
@@ -359,11 +363,26 @@ internal fun HomeSettingsContent(
     var niagaraOffsetYSlider by remember(homePrefs.niagaraButtonOffsetYDp) {
         mutableFloatStateOf(homePrefs.niagaraButtonOffsetYDp.toFloat())
     }
+    var folderCardInsetSlider by remember(homePrefs.folderCardSideInsetDp) {
+        mutableFloatStateOf(homePrefs.folderCardSideInsetDp.toFloat())
+    }
     SectionHeader(stringResource(R.string.settings_section_folders))
     SettingsAction(
         title = stringResource(R.string.settings_organize_folders),
         subtitle = organizeSubtitle ?: stringResource(R.string.settings_organize_folders_desc),
         onClick = onOrganizeIntoFolders,
+    )
+    DpValueSlider(
+        title = stringResource(R.string.settings_folder_card_side_inset),
+        subtitle = stringResource(R.string.settings_folder_card_side_inset_desc),
+        value = folderCardInsetSlider,
+        onValueChange = { folderCardInsetSlider = it },
+        onValueChangeFinished = {
+            onFolderCardSideInsetChangeFinished(folderCardInsetSlider.roundToInt())
+        },
+        minDp = MIN_FOLDER_CARD_SIDE_INSET_DP,
+        maxDp = MAX_FOLDER_CARD_SIDE_INSET_DP,
+        stepDp = FOLDER_CARD_SIDE_INSET_STEP_DP,
     )
     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
     SectionHeader(stringResource(R.string.settings_section_favorites))

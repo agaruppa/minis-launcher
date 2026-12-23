@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Velocity
@@ -70,6 +71,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OverlayTextColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
+import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_FOLDER_CARD_SIDE_INSET_DP
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -82,10 +84,32 @@ private const val CARD_DISMISS_FRACTION = 0.25f
 private const val CARD_DISMISS_VELOCITY = 1_400f
 
 internal val FolderCardGap = 8.dp
+
+/** Vertical breathing room between the card and the safe areas; also the row gap anchor. */
 internal val FolderCardMargin = 16.dp
-internal val FolderCardMaxWidth = 440.dp
+
+/**
+ * Ceiling of the card width: on a tablet the card follows the side inset only up to this
+ * width, so it never stretches across the whole screen.
+ */
+internal val FolderCardMaxWidth = 400.dp
+
+/** The card never gets narrower than this, whatever the side inset on a tiny screen. */
+internal val FolderCardMinWidth = 200.dp
+
 internal val FolderCardMaxHeight = 420.dp
 internal val FolderCardCorner = 24.dp
+
+/**
+ * Width of the folder card: the screen minus [sideInset] on both sides (the setting in
+ * Settings -> Home -> Folders), clamped between [FolderCardMinWidth] and [maxWidth].
+ * Pure so it can be unit-tested without a layout.
+ */
+internal fun folderCardWidth(
+    containerWidth: Dp,
+    sideInset: Dp,
+    maxWidth: Dp = FolderCardMaxWidth,
+): Dp = minOf(maxWidth, (containerWidth - sideInset * 2).coerceAtLeast(FolderCardMinWidth))
 
 /**
  * Where the anchored folder card goes: right under the folder row ([anchor]), or above it
@@ -93,6 +117,9 @@ internal val FolderCardCorner = 24.dp
  * unit-tested without a layout.
  *
  * @param anchor bounds of the tapped folder row in container coordinates.
+ * @param sideMargin horizontal margin used to keep the card inside the container; defaults
+ *   to [margin]. The card is centred, so with a width of `screenWidth - 2 * inset` this is
+ *   the side inset itself.
  * @return top-left corner of the card in container coordinates.
  */
 internal fun placeFolderCard(
@@ -103,9 +130,10 @@ internal fun placeFolderCard(
     bottomInset: Float,
     gap: Float,
     margin: Float,
+    sideMargin: Float = margin,
 ): Offset {
-    val minX = margin
-    val maxX = (containerSize.width - cardSize.width - margin).coerceAtLeast(minX)
+    val minX = sideMargin
+    val maxX = (containerSize.width - cardSize.width - sideMargin).coerceAtLeast(minX)
     val x = ((containerSize.width - cardSize.width) / 2f).coerceIn(minX, maxX)
     val minY = topInset + margin
     val maxY = (containerSize.height - bottomInset - margin - cardSize.height).coerceAtLeast(minY)
@@ -139,6 +167,8 @@ fun BoxScope.FolderCardOverlay(
     item: HomeEntry.Folder?,
     anchor: Rect?,
     onDismiss: () -> Unit,
+    sideInset: Dp = DEFAULT_FOLDER_CARD_SIDE_INSET_DP.dp,
+    maxWidth: Dp = FolderCardMaxWidth,
     content: @Composable ColumnScope.(HomeEntry.Folder) -> Unit,
 ) {
     val visible = item != null
@@ -259,7 +289,10 @@ fun BoxScope.FolderCardOverlay(
         )
 
         val containerDp = with(density) { containerSize.width.toDp() }
-        val cardWidth = minOf(FolderCardMaxWidth, (containerDp - FolderCardMargin * 2).coerceAtLeast(200.dp))
+        val cardWidth = folderCardWidth(containerDp, sideInset, maxWidth)
+        // Centre the card exactly: whatever the min/max clamps did to its width, the gap left
+        // on both sides stays equal and never lets the card poke out of the container.
+        val cardSideMarginPx = with(density) { ((containerDp - cardWidth) / 2).coerceAtLeast(0.dp).toPx() }
         val availableHeight = with(density) {
             (containerSize.height - topInsetPx - bottomInsetPx - marginPx * 2).toDp()
         }.coerceAtLeast(160.dp)
@@ -273,6 +306,7 @@ fun BoxScope.FolderCardOverlay(
                 bottomInset = bottomInsetPx,
                 gap = gapPx,
                 margin = marginPx,
+                sideMargin = cardSideMarginPx,
             )
         } else {
             null
