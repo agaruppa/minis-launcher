@@ -16,12 +16,16 @@ class HomeListSnapTest {
         rowCount: Int = 40,
         hasNextRow: Boolean = true,
         canScrollForward: Boolean = true,
+        index: Int = 0,
+        fits: Boolean = false,
     ) = HomeListSnap.resolve(
         firstVisibleItemScrollOffset = offset,
         firstVisibleRowHeightPx = rowHeight,
         rowCount = rowCount,
         hasNextRow = hasNextRow,
         canScrollForward = canScrollForward,
+        firstVisibleItemIndex = index,
+        listFitsOnScreen = fits,
     )
 
     @Test
@@ -98,6 +102,99 @@ class HomeListSnapTest {
         assertEquals(8, target.deltaPx)
     }
 
+    // --- the owner's 1.0.11 case: a list that fits on screen was parked scrolled -------------
+
+    @Test
+    fun `a short list at its end comes back to its very first row`() {
+        // 1.0.11: 12 rows of 108 px, the list fits on screen, yet it rested at index=1 offset=0:
+        // Gmail stood whole under the widget while Phone was hidden under it entirely.
+        val target = resolve(
+            offset = 0,
+            rowHeight = 108,
+            rowCount = 12,
+            canScrollForward = false,
+            index = 1,
+            fits = true,
+        )
+        assertEquals(HomeListSnap.Mode.BACK_TO_START, target.mode)
+        // One whole row above: scrolling back 108 px lands on index=0 offset=0.
+        assertEquals(-108, target.deltaPx)
+        assertTrue(target.shouldAnimate)
+    }
+
+    @Test
+    fun `a short list that was left a whole row down and a bit comes back to the start`() {
+        val target = resolve(
+            offset = 40,
+            rowHeight = 108,
+            rowCount = 12,
+            canScrollForward = false,
+            index = 2,
+            fits = true,
+        )
+        assertEquals(HomeListSnap.Mode.BACK_TO_START, target.mode)
+        assertEquals(-(2 * 108 + 40), target.deltaPx)
+    }
+
+    @Test
+    fun `a long list at its end still only finishes the cut row, never jumps to the top`() {
+        // Twenty rows above and the last one at its stop: the snap must not fly the owner up.
+        val target = resolve(
+            offset = 92,
+            rowHeight = 108,
+            rowCount = 40,
+            hasNextRow = false,
+            canScrollForward = false,
+            index = 20,
+            fits = false,
+        )
+        assertEquals(HomeListSnap.Mode.SHOW_FULL_ROW, target.mode)
+        assertEquals(-92, target.deltaPx)
+        assertTrue("a long list never scrolls back a whole screen", abs(target.deltaPx) < 108)
+    }
+
+    @Test
+    fun `a long list in the middle keeps pushing the sliver up`() {
+        val target = resolve(
+            offset = 100,
+            rowHeight = 108,
+            rowCount = 40,
+            hasNextRow = true,
+            canScrollForward = true,
+            index = 5,
+            fits = false,
+        )
+        assertEquals(HomeListSnap.Mode.PUSH_ROW_UP, target.mode)
+        assertEquals(8, target.deltaPx)
+    }
+
+    @Test
+    fun `a list that does not fit and is a whole row down is left alone`() {
+        // index=1 offset=0: the top row is whole, there is nothing to finish, and the way back
+        // is a full row - not the short way the back-to-start rule is meant for.
+        val target = resolve(
+            offset = 0,
+            rowHeight = 108,
+            rowCount = 40,
+            canScrollForward = false,
+            index = 1,
+            fits = false,
+        )
+        assertFalse(target.shouldAnimate)
+        assertEquals(HomeListSnap.Mode.NONE, target.mode)
+    }
+
+    @Test
+    fun `the list fits only when the rows are no taller than the viewport`() {
+        assertTrue(HomeListSnap.listFitsOnScreen(contentHeightPx = 1296, viewportHeightPx = 1749))
+        assertTrue(HomeListSnap.listFitsOnScreen(contentHeightPx = 1296, viewportHeightPx = 1296))
+        assertFalse(HomeListSnap.listFitsOnScreen(contentHeightPx = 1300, viewportHeightPx = 1296))
+        assertFalse(HomeListSnap.listFitsOnScreen(contentHeightPx = 4000, viewportHeightPx = 1749))
+        // An unknown geometry never claims a short list.
+        assertFalse(HomeListSnap.listFitsOnScreen(contentHeightPx = 0, viewportHeightPx = 1749))
+        assertFalse(HomeListSnap.listFitsOnScreen(contentHeightPx = 1296, viewportHeightPx = 0))
+    }
+
     @Test
     fun `the settle delay is dropped when the list cannot scroll forward`() {
         assertEquals(0L, HomeListSnap.settleDelayMs(canScrollForward = false))
@@ -143,6 +240,10 @@ class HomeListSnapTest {
                 HomeListSnap.Mode.NONE -> offset
                 HomeListSnap.Mode.SHOW_FULL_ROW -> offset + target.deltaPx
                 HomeListSnap.Mode.PUSH_ROW_UP -> (offset + target.deltaPx) - row
+                // Only reachable when rows above are hidden entirely; the default index 0 in
+                // this loop never gets there, and a back-to-start target is by definition the
+                // top of the list.
+                HomeListSnap.Mode.BACK_TO_START -> 0
             }
             val allowed = if (target.mode == HomeListSnap.Mode.NONE) HomeListSnap.TOLERANCE_PX else 0
             assertTrue("offset=$offset lands on $hiddenAfter hidden", hiddenAfter in 0..allowed)

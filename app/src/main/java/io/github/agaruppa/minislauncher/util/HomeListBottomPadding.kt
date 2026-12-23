@@ -8,10 +8,12 @@ package io.github.agaruppa.minislauncher.util
  * A fixed padding is wrong in both directions: on a short list it leaves a large empty gap that
  * can still be dragged into nothing, and on a long list it lets the scroll run past the rows.
  *
- * So the room is only handed out when the rows actually reach the overlay:
- *  - the rows already end above the overlay (`contentHeight + required <= viewport`): no padding
- *    at all, the list does not scroll and nothing empty shows under the last row;
- *  - the rows reach into the overlay: exactly `required` pixels, so the last row stops right on
+ * So the room is only handed out when the rows actually overflow the viewport:
+ *  - the rows fit in the viewport (`contentHeight <= viewport`): no padding at all, the list does
+ *    not scroll and nothing empty shows under the last row. Whether the overlay covers the bottom
+ *    of the viewport does not matter here: a reserve that makes a list that fits scrollable is
+ *    worse than a last row that sits low, because the list then never rests at its first row;
+ *  - the rows run past the viewport: exactly `required` pixels, so the last row stops right on
  *    top of the overlay and never goes further;
  *  - nothing measured yet (`viewportHeightPx <= 0`) or the height is unknown
  *    (`contentHeightPx <= 0`, e.g. the first or the last row is not laid out yet): the full
@@ -36,7 +38,14 @@ fun homeListBottomPaddingPx(
 ): Int {
     if (requiredBottomPx <= 0) return 0
     if (viewportHeightPx <= 0 || contentHeightPx <= 0) return requiredBottomPx
-    return if (contentHeightPx + requiredBottomPx > viewportHeightPx) requiredBottomPx else 0
+    // The rows already fit in the viewport: the list gets no room and no scroll extent at all.
+    // A list that fits has no reason to move, and every pixel of padding is a pixel it can be
+    // dragged by - which is how 12 rows of ~110 px that fit in a 1371 px viewport still ended up
+    // scrolled by 190 px (1.0.11) and were parked with the first row under the widget.
+    if (contentHeightPx <= viewportHeightPx) return 0
+    // The rows run past the viewport: exactly the room the bottom elements need, so the last row
+    // stops right on top of them and the scroll never runs past the rows.
+    return requiredBottomPx
 }
 
 /** Gap kept between the last row and the top of the bottom overlay, in dp. */
@@ -48,14 +57,22 @@ const val HOME_LIST_BOTTOM_GAP_DP = 4f
  * [overlayClearancePx] is the height of the overlay node as laid out: it already contains the
  * system navigation bar inset and the overlay's own paddings, so it is exactly the distance from
  * the bottom of the screen to the top of the overlay's first visible pixel — nothing is counted
- * twice and a larger text scale moves the number with the text. A hidden or not yet measured
- * overlay reports 0, then only the starting guess [fallbackPx] is used.
+ * twice and a larger text scale moves the number with the text.
+ *
+ * The measured overlay always wins: [fallbackPx] is only the starting guess for the frames before
+ * the overlay has reported its height (or when there is no overlay at all, then it is 0 and only
+ * the guess is left). Taking the larger of the two kept the guess alive forever whenever the real
+ * overlay was smaller than it: the guess sums up every bottom element (media card, chips row,
+ * bottom bar) whether or not it is on screen, so a Home without the media card still reserved
+ * the 84 dp of it. On the owner's phone the measured node (235 px: navigation bar inset plus the
+ * overlay's own paddings, nothing inside) was already smaller than that guess, so the reserve
+ * there was the honest 245 px - the scroll came from how much of it the list was handed.
  */
 fun homeListBottomReservePx(
     overlayClearancePx: Int,
     gapPx: Int,
     fallbackPx: Int,
 ): Int {
-    val measured = if (overlayClearancePx > 0) overlayClearancePx + gapPx.coerceAtLeast(0) else 0
-    return maxOf(measured, fallbackPx.coerceAtLeast(0))
+    if (overlayClearancePx > 0) return overlayClearancePx + gapPx.coerceAtLeast(0)
+    return fallbackPx.coerceAtLeast(0)
 }

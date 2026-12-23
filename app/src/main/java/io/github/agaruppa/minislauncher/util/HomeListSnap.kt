@@ -50,6 +50,13 @@ object HomeListSnap {
 
         /** Finish the row off upwards, so the next row becomes the first whole row. */
         PUSH_ROW_UP,
+
+        /**
+         * Bring the whole list back to its very first row. Used when the list is at its end and
+         * rows are hidden entirely above the widget, while the way back is short: the list fits
+         * on screen, or the rows above are fewer than one row height.
+         */
+        BACK_TO_START,
     }
 
     /**
@@ -95,6 +102,10 @@ object HomeListSnap {
      * @param hasNextRow whether there is a row below the first visible one.
      * @param canScrollForward whether the list can still scroll towards its end.
      * @param tolerancePx cut below this size is treated as whole.
+     * @param firstVisibleItemIndex index of the first visible row: 0 means no row is hidden
+     *   entirely above the widget.
+     * @param listFitsOnScreen whether the whole list of rows fits in the list viewport, so the
+     *   list has no reason to be scrolled at all.
      */
     fun resolve(
         firstVisibleItemScrollOffset: Int,
@@ -103,11 +114,26 @@ object HomeListSnap {
         hasNextRow: Boolean,
         canScrollForward: Boolean,
         tolerancePx: Int = TOLERANCE_PX,
+        firstVisibleItemIndex: Int = 0,
+        listFitsOnScreen: Boolean = false,
     ): Target {
         // An empty or a one-row list has nothing to align to.
         if (rowCount <= 1) return NONE
         if (firstVisibleRowHeightPx <= 0) return NONE
         val hidden = firstVisibleItemScrollOffset
+        // The list is at its end, yet rows are hidden entirely above the widget (the owner's
+        // case: the first row sits under the widget while the last row is already at its stop).
+        // When the way back is short - the list fits on screen, or there are fewer rows above
+        // than one row height - the list is brought back to its very first row instead of
+        // resting scrolled: a list that fits has no reason to be scrolled at all. A long list
+        // keeps the old behaviour below: only the cut row is finished, never a jump to the top.
+        val scrolledBackPx = firstVisibleItemIndex * firstVisibleRowHeightPx + hidden
+        if (!canScrollForward &&
+            firstVisibleItemIndex > 0 &&
+            (listFitsOnScreen || scrolledBackPx < firstVisibleRowHeightPx)
+        ) {
+            return Target(Mode.BACK_TO_START, -scrolledBackPx)
+        }
         if (hidden <= tolerancePx) return NONE
         // The row is gone entirely: there is nothing to bring back or to finish off.
         if (hidden >= firstVisibleRowHeightPx) return NONE
@@ -131,6 +157,20 @@ object HomeListSnap {
      */
     fun settleDelayMs(canScrollForward: Boolean, baseDelayMs: Long = SETTLE_DELAY_MS): Long =
         if (canScrollForward) baseDelayMs else 0L
+
+    /**
+     * Whether the whole list of rows fits in the list viewport. Both values are the list's own
+     * pixels, the content padding excluded: [contentHeightPx] is the height of all rows and
+     * [viewportHeightPx] the height the list was measured at. An unknown geometry (0 or less)
+     * answers false, so the snap never assumes a short list it has not measured.
+     */
+    fun listFitsOnScreen(
+        contentHeightPx: Int,
+        viewportHeightPx: Int,
+        tolerancePx: Int = TOLERANCE_PX,
+    ): Boolean = viewportHeightPx > 0 &&
+        contentHeightPx > 0 &&
+        contentHeightPx <= viewportHeightPx + tolerancePx
 }
 
 /**

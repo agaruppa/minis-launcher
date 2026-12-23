@@ -18,8 +18,12 @@ class HomeListBottomPaddingTest {
     fun `a long list gets exactly the room the overlay needs`() {
         // Rows overflow the list area: the last row must be able to stop right above the overlay.
         assertEquals(300, homeListBottomPaddingPx(viewportHeightPx = 1400, contentHeightPx = 3000, requiredBottomPx = 300))
-        // Rows that only reach into the overlay by a few pixels still get the full room, no more.
-        assertEquals(300, homeListBottomPaddingPx(viewportHeightPx = 1400, contentHeightPx = 1101, requiredBottomPx = 300))
+        // One pixel past the viewport is already an overflow: the room is handed out in full.
+        assertEquals(300, homeListBottomPaddingPx(viewportHeightPx = 1400, contentHeightPx = 1401, requiredBottomPx = 300))
+        // Rows that still fit - even if they end under the overlay - get nothing: a list that fits
+        // must not become scrollable (1.0.12: 1316 px of rows in a 1371 px viewport stayed put).
+        assertEquals(0, homeListBottomPaddingPx(viewportHeightPx = 1400, contentHeightPx = 1400, requiredBottomPx = 300))
+        assertEquals(0, homeListBottomPaddingPx(viewportHeightPx = 1400, contentHeightPx = 1101, requiredBottomPx = 300))
     }
 
     @Test
@@ -87,13 +91,13 @@ class HomeListBottomPaddingTest {
         val required = 300
         // The threshold is viewport - required: below it the rows already clear the overlay.
         for ((content, expected) in listOf(
-            (viewport - required - 1) to 0,       // one pixel short of the threshold
+            (viewport - required - 1) to 0,       // one pixel short of the overlay top
             (viewport - required) to 0,           // rows end exactly at the top of the overlay
-            (viewport - required + 1) to required,
-            (viewport - 1) to required,           // rows end just above the bottom of the viewport
-            (viewport) to required,
-            (viewport + 1) to required,
+            (viewport - 1) to 0,                  // still fits, so no room and no scroll
+            (viewport) to 0,                      // fits exactly
+            (viewport + 1) to required,           // overflows the viewport
             (viewport + 500) to required,
+            (viewport + 5000) to required,
         )) {
             var pad = 0
             repeat(5) {
@@ -108,20 +112,26 @@ class HomeListBottomPaddingTest {
         // Regression note for the old call site: layoutInfo.viewportEndOffset - viewportStartOffset
         // also counts the content padding, so with a padding of `required` the test
         // content + required > viewport + required reduced to content > viewport and the padding
-        // flipped on every measuring pass for any content inside the band.
+        // flipped on every measuring pass for any content inside the band
+        // (viewport - required, viewport]. A list whose rows fit inside the viewport now gets no
+        // room at all, so the band is gone: feeding the inflated viewport back gives the same
+        // answer on every pass.
         val viewport = 1400
         val required = 300
-        val content = 1300               // viewport - required < content <= viewport
+        val content = 1300               // fits in the viewport
         var pad = 0
         val seen = mutableListOf<Int>()
         repeat(4) {
             pad = homeListBottomPaddingPx(viewport + pad, content, required)
             seen += pad
         }
-        assertEquals(listOf(300, 0, 300, 0), seen)
+        assertEquals(listOf(0, 0, 0, 0), seen)
 
-        // The same rows with the list's own height as the viewport: one decision, no flip.
-        repeat(4) { assertEquals(300, homeListBottomPaddingPx(viewport, content, required)) }
+        // A list that overflows keeps the full room, and the inflated viewport cannot talk it out
+        // of it: it overflows even more, so the answer stays the full room, never a half measure.
+        repeat(4) {
+            assertEquals(required, homeListBottomPaddingPx(viewport + pad, 3000, required))
+        }
     }
 
     // --- the reserve itself -------------------------------------------------------------------
@@ -162,5 +172,40 @@ class HomeListBottomPaddingTest {
         // A negative gap can never eat into the clearance.
         assertEquals(300, homeListBottomReservePx(300, -12, 0))
         assertEquals(0, homeListBottomReservePx(0, 12, 0))
+    }
+
+    @Test
+    fun `the owner's twelve rows fit and therefore get no padding`() {
+        // Measured on the phone with 1.0.12 (MinisSnap log, density 408 dpi = 2.55):
+        //   content=1316 viewport=1371 overlay=235 (nav bar inset 143 + the overlay's own
+        //   2 x 18 dp = 92 px, no media card, no chips row, no bottom bar on screen)
+        // gap = HOME_LIST_BOTTOM_GAP_DP = 4 dp = 10 px  ->  reserve = 245 px.
+        val viewport = 1371
+        val content = 1316
+        val overlayPx = 235
+        val gapPx = 10
+        val reserve = homeListBottomReservePx(overlayPx, gapPx, fallbackPx = 653)
+
+        assertEquals(overlayPx + gapPx, reserve)
+        // 1.0.11 handed out the whole 245 px: 1316 + 245 - 1371 = 190 px of scroll extent, and the
+        // snap parked the list at index=1 offset=82 - Gmail whole under the widget, Phone hidden.
+        assertEquals(190, content + reserve - viewport)
+        // 1.0.12: the rows fit, so no room, no scroll extent, the first row stays at the top.
+        val pad = homeListBottomPaddingPx(viewport, content, reserve)
+        assertEquals(0, pad)
+        assertEquals(0, (content + pad - viewport).coerceAtLeast(0))
+        // The same list once it grows past the viewport keeps the full measured room.
+        assertEquals(reserve, homeListBottomPaddingPx(viewport, content + 500, reserve))
+    }
+
+    @Test
+    fun `the measured overlay wins over a bigger starting guess`() {
+        // The starting guess sums up every bottom element (media card, chips row, bottom bar)
+        // whether or not it is on screen; the measured node is the truth. On the owner's phone
+        // the overlay measures 235 px while the guess says 653 px.
+        val gapPx = 10
+        assertEquals(245, homeListBottomReservePx(235, gapPx, 653))
+        // Before the first measurement the guess is all there is.
+        assertEquals(653, homeListBottomReservePx(0, gapPx, 653))
     }
 }

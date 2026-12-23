@@ -327,6 +327,19 @@ fun HomeScreen(
     // decision and the countdown are pure and live in HomeListSnap / HomeListSnapSettler; here
     // only the trigger and the glide.
     var lastSnapKey by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    // Measured height of the bottom overlay (media widget + chips row + search bar), in px: the
+    // list pads itself by it so the last row is never hidden under it. Declared here, above the
+    // snap, so the snap log can report the same numbers the padding is decided on.
+    var bottomOverlayHeightPx by remember { mutableStateOf(0) }
+    // Height of the list itself. The list's own measured height is the only honest viewport:
+    // layoutInfo.viewportEndOffset - viewportStartOffset counts the content padding as well, and
+    // since the padding is derived from the viewport that fed back into a measure loop, flipping
+    // the padding between 0 and the full reserve on every pass and making a short list scrollable
+    // for no reason.
+    var listViewportHeightPx by remember { mutableStateOf(0) }
+    // The bottom padding the list was last laid out with, for the MinisSnap trace only: the
+    // padding is decided inside the Home content, the snap logs from the outer scope.
+    var bottomListPadForLogPx by remember { mutableStateOf(0) }
     LaunchedEffect(homeListState) {
         var settler = HomeListSnapSettler(HomeListSnap.SETTLE_DELAY_MS)
         // True only while the snap's own glide is moving the list. A plain local, not snapshot
@@ -396,18 +409,41 @@ fun HomeScreen(
                     Log.d(SNAP_LOG_TAG, "snap skipped: already tried at $key")
                     return@collectLatest
                 }
+                val firstIndex = homeListState.firstVisibleItemIndex
+                val firstOffset = homeListState.firstVisibleItemScrollOffset
+                val firstRowHeight = firstVisible?.size ?: 0
+                // Height of the whole list in the list's own pixels: the rows scrolled past above
+                // (their count times the row height) plus the span the laid out rows take. The
+                // span already counts the cut part of the first visible row - its offset is
+                // negative inside the viewport - so the offset must not be added a second time:
+                // that read 1398 instead of 1316 on the owner's phone and turned a list that
+                // fits into a "long" one. Used to tell a list that fits on screen - which has no
+                // reason to be scrolled at all - from a long one.
+                val visibleSpan = info.visibleItemsInfo.let { visible ->
+                    if (visible.isEmpty()) 0
+                    else visible.last().offset + visible.last().size - visible.first().offset
+                }
+                val listContentHeightPx = firstIndex * firstRowHeight + visibleSpan
+                val listFitsOnScreen = HomeListSnap.listFitsOnScreen(
+                    contentHeightPx = listContentHeightPx,
+                    viewportHeightPx = listViewportHeightPx,
+                )
                 val target = HomeListSnap.resolve(
-                    firstVisibleItemScrollOffset = homeListState.firstVisibleItemScrollOffset,
-                    firstVisibleRowHeightPx = firstVisible?.size ?: 0,
+                    firstVisibleItemScrollOffset = firstOffset,
+                    firstVisibleRowHeightPx = firstRowHeight,
                     rowCount = info.totalItemsCount,
-                    hasNextRow = homeListState.firstVisibleItemIndex < info.totalItemsCount - 1,
+                    hasNextRow = firstIndex < info.totalItemsCount - 1,
                     canScrollForward = homeListState.canScrollForward,
+                    firstVisibleItemIndex = firstIndex,
+                    listFitsOnScreen = listFitsOnScreen,
                 )
                 Log.d(SNAP_LOG_TAG, "resolve mode=${target.mode} delta=${target.deltaPx} " +
-                    "index=${homeListState.firstVisibleItemIndex} " +
-                    "offset=${homeListState.firstVisibleItemScrollOffset} " +
-                    "row=${firstVisible?.size} rows=${info.totalItemsCount} " +
-                    "canForward=${homeListState.canScrollForward}")
+                    "index=$firstIndex offset=$firstOffset " +
+                    "row=$firstRowHeight rows=${info.totalItemsCount} " +
+                    "canForward=${homeListState.canScrollForward} " +
+                    "content=$listContentHeightPx viewport=$listViewportHeightPx " +
+                    "fits=$listFitsOnScreen overlay=$bottomOverlayHeightPx " +
+                    "pad=$bottomListPadForLogPx")
                 if (!target.shouldAnimate) return@collectLatest
                 // The rows are re-placed on every frame of the glide, and the finger lens reads
                 // its geometry from placement, so the lens and the row bounds follow the snap.
@@ -987,15 +1023,6 @@ fun HomeScreen(
                 },
         ) {
             val showBottomBar = bottomBarMode != BottomBarMode.NONE
-            // Measured height of the bottom overlay (media widget + chips row + search bar),
-            // in px: the list pads itself by it so the last row is never hidden under it.
-            var bottomOverlayHeightPx by remember { mutableStateOf(0) }
-            // Height of the list itself. The list's own measured height is the only honest
-            // viewport: layoutInfo.viewportEndOffset - viewportStartOffset counts the content
-            // padding as well, and since the padding is derived from the viewport that fed back
-            // into a measure loop, flipping the padding between 0 and the full reserve on every
-            // pass and making a short list scrollable for no reason.
-            var listViewportHeightPx by remember { mutableStateOf(0) }
             val showMedia = homePrefs.showMediaWidget && mediaState != null
             val showChipsBar = homePrefs.showQuickChips && resolvedQuickChips.isNotEmpty()
             // Settings > Widgets: the chips row can live in the bottom overlay (default),
@@ -1068,6 +1095,7 @@ fun HomeScreen(
                 }
             }
             val bottomListPadding = with(density) { bottomListPaddingPx.toDp() }
+            LaunchedEffect(bottomListPaddingPx) { bottomListPadForLogPx = bottomListPaddingPx }
 
             val upcomingItem = remember(homePrefs.showHomeWidgets, todoTasks, calendarEvents, nowMillis) {
                 if (homePrefs.showHomeWidgets) pickUpcomingGlanceItem(todoTasks, calendarEvents, nowMillis)
