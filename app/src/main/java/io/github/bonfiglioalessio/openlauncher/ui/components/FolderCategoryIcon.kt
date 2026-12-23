@@ -76,16 +76,24 @@ internal fun categoryAccent(category: AppCategory): Color = when (category) {
  * The folder's category comes from its name (the auto organiser names folders after
  * [AppCategory.displayName]). With an icon pack selected the category icon comes from that pack,
  * so a folder looks like the apps inside it: the built-in outline pack renders the matching
- * outline glyph, a third-party pack is asked for a drawable with the category's name. When the
- * pack has nothing for the category we keep the bundled vector — tinted white without the accent
- * plate if the pack draws monochrome glyphs, otherwise in the original accent style.
+ * outline glyph, a third-party pack is asked for a drawable with the category's name.
+ *
+ * With a monochrome pack (the built-in outline pack, or any pack whose glyphs carry no colour)
+ * every folder looks the same, whatever its name:
+ *  1. a known category → that category's outline glyph;
+ *  2. a name that is not a category but matches a keyword ("News", "Work", "Phone", …) → the
+ *     matching outline glyph;
+ *  3. anything else (a freshly made folder such as "Moi") → the neutral folder outline glyph.
+ * In all three cases the glyph is drawn white (inverted on a light theme) and never on the
+ * accent plate. A coloured pack keeps the old behaviour: the pack drawable, otherwise the first
+ * app's icon, otherwise the bundled vector on its accent plate.
  *
  * [boxSize] is the 38 dp default on a normal Home row and the shrunk box of
  * `folderIconBoxDp(rowSpacingExtra)` (down to 24 dp at -28 dp spacing) on a dense one; the
  * glyph (`boxSize * 0.58f`), the corner radius and the fallback app icon follow it, so both
  * folder styles shrink by the same amount and stay the same height as the row's text line.
  *
- * Fallbacks, never a crash: a folder whose name matches no category shows the icon of its first
+ * Fallbacks, never a crash: a folder with no category and no pack keeps the icon of its first
  * app; a folder with no apps at all shows the generic folder glyph in the neutral overlay tint.
  */
 @Composable
@@ -98,21 +106,24 @@ fun FolderCategoryIcon(
 ) {
     val category = remember(name) { categoryForFolderName(name) }
     val firstApp = remember(apps) { apps.firstOrNull { !it.isPrivateSpace } ?: apps.firstOrNull() }
-    if (category == null && firstApp != null) {
-        AppIcon(app = firstApp, size = boxSize, modifier = modifier)
-        return
-    }
     val packKey = LocalIconPackKey.current
     val densityDpi = LocalContext.current.resources.displayMetrics.densityDpi
     val iconPx = with(LocalDensity.current) { (boxSize * 0.86f).roundToPx() }
-    var packIcon by remember(category, packKey, iconPx) { mutableStateOf<ImageBitmap?>(null) }
+    var packIcon by remember(category, packKey, iconPx, name) { mutableStateOf<ImageBitmap?>(null) }
     var monochromePack by remember(packKey) { mutableStateOf(false) }
-    LaunchedEffect(category, packKey, iconPx) {
+    LaunchedEffect(category, packKey, iconPx, name) {
         packIcon = null
         monochromePack = false
-        if (category == null || packKey == null) return@LaunchedEffect
-        packIcon = AppIconCache.loadCategoryIcon(category, iconPx, densityDpi)
-        if (packIcon == null) monochromePack = AppIconCache.isActivePackMonochrome(densityDpi)
+        if (packKey == null) return@LaunchedEffect
+        if (category != null) {
+            packIcon = AppIconCache.loadCategoryIcon(category, iconPx, densityDpi)
+            if (packIcon == null) monochromePack = AppIconCache.isActivePackMonochrome(densityDpi)
+        } else {
+            monochromePack = AppIconCache.isActivePackMonochrome(densityDpi)
+            if (monochromePack || packKey == BUILTIN_OUTLINE_ICON_PACK) {
+                packIcon = AppIconCache.loadFolderOutlineGlyph(name, iconPx, densityDpi)
+            }
+        }
     }
     val packed = packIcon
     if (packed != null) {
@@ -130,6 +141,8 @@ fun FolderCategoryIcon(
         }
         return
     }
+    // Monochrome pack: white outline vector, never the accent plate. A folder with no category
+    // and no keyword match gets the neutral folder glyph so every folder looks alike.
     if (monochromePack) {
         val tint = if (LocalInvertOutlineIcons.current) Color.Black else Color.White
         Box(modifier = modifier.size(boxSize), contentAlignment = Alignment.Center) {
@@ -140,6 +153,10 @@ fun FolderCategoryIcon(
                 modifier = Modifier.size(boxSize * 0.58f),
             )
         }
+        return
+    }
+    if (category == null && firstApp != null) {
+        AppIcon(app = firstApp, size = boxSize, modifier = modifier)
         return
     }
     val shape = RoundedCornerShape(cornerRadius)

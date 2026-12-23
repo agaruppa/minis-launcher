@@ -23,7 +23,7 @@ object CategoryIconPack {
         AppCategory.MUSIC to listOf("music", "audio"),
         AppCategory.VIDEO to listOf("video", "videos", "youtube", "cinema"),
         AppCategory.MAPS to listOf("maps", "map", "navigation"),
-        AppCategory.SHOPPING to listOf("shopping", "shop", "store"),
+        AppCategory.SHOPPING to listOf("shopping", "shop", "store", "cart", "bag", "basket"),
         AppCategory.FILES to listOf("files", "folder", "file"),
         AppCategory.GAMES to listOf("games", "game"),
         AppCategory.UTILITIES to listOf("tools", "utilities", "settings"),
@@ -52,6 +52,28 @@ object CategoryIconPack {
         AppCategory.OTHER to "com.android.settings",
     )
 
+    /**
+     * Last-resort glyph per category, used when the keyword table has no match for the proxy
+     * package. Guarantees every category folder has an outline glyph in the built-in pack.
+     */
+    private val OUTLINE_FALLBACK_GLYPHS: Map<AppCategory, OutlineGlyph> = mapOf(
+        AppCategory.AI to OutlineGlyph.AI_SPARKLE,
+        AppCategory.INTERNET to OutlineGlyph.BROWSER_GLOBE,
+        AppCategory.MESSENGERS to OutlineGlyph.MESSAGES,
+        AppCategory.SOCIAL to OutlineGlyph.INSTAGRAM,
+        AppCategory.MAIL to OutlineGlyph.MAIL,
+        AppCategory.BANKS to OutlineGlyph.WALLET_BANK,
+        AppCategory.PHOTO to OutlineGlyph.PHOTOS,
+        AppCategory.MUSIC to OutlineGlyph.MUSIC_NOTE,
+        AppCategory.VIDEO to OutlineGlyph.VIDEO_STREAM,
+        AppCategory.MAPS to OutlineGlyph.MAPS_PIN,
+        AppCategory.SHOPPING to OutlineGlyph.SHOPPING,
+        AppCategory.FILES to OutlineGlyph.FOLDER_FILES,
+        AppCategory.GAMES to OutlineGlyph.GAME_DISCORD,
+        AppCategory.UTILITIES to OutlineGlyph.SETTINGS,
+        AppCategory.OTHER to OutlineGlyph.FOLDER_FILES,
+    )
+
     fun slugs(category: AppCategory): List<String> = SLUGS[category].orEmpty()
 
     /** Drawable names to ask the pack for: its own namespaced ids first, then the plain names. */
@@ -63,6 +85,15 @@ object CategoryIconPack {
     /** Outline glyph for a category in the built-in outline pack, or null when none matches. */
     fun outlineGlyph(category: AppCategory): OutlineGlyph? =
         OUTLINE_PROXIES[category]?.let { resolveOutlineGlyph(it) }
+            ?: OUTLINE_FALLBACK_GLYPHS[category]
+
+    /**
+     * Outline glyph for a folder the organiser did not name after a category (a hand-made folder
+     * such as "News" or "Work"): matched on the folder name through the same keyword table.
+     * Returns null when nothing matches, so the caller draws the neutral folder glyph.
+     */
+    fun outlineGlyphForFolderName(folderName: String): OutlineGlyph? =
+        resolveOutlineGlyph("", folderName)
 
     /**
      * True when a pack's pixels carry no colour: outline and monochrome packs draw white or grey

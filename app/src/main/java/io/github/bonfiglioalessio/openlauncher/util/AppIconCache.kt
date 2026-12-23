@@ -367,11 +367,36 @@ object AppIconCache {
     }
 
     /**
+     * Outline glyph for a folder whose name is not a category ("News", "Work", ...), drawn only
+     * when the active pack is monochrome (built-in outline or an achromatic third-party pack).
+     * Returns null when the pack is coloured or no keyword matches, so the caller keeps its own
+     * fallback (first app icon, or the neutral folder glyph).
+     */
+    suspend fun loadFolderOutlineGlyph(
+        folderName: String,
+        sizePx: Int,
+        densityDpi: Int,
+    ): ImageBitmap? = withContext(Dispatchers.IO) {
+        val glyph = CategoryIconPack.outlineGlyphForFolderName(folderName) ?: return@withContext null
+        if (!builtInOutlineEnabled && !isActivePackMonochrome(densityDpi)) return@withContext null
+        val cacheKey = "foldername|${glyph.name}|${activeIconPackPackage()}|$sizePx"
+        cache[cacheKey]?.let { return@withContext it }
+        val startGen = packGeneration
+        val rendered = runCatching {
+            renderOutlineGlyphBitmap(glyph, sizePx).asImageBitmap()
+        }.getOrNull()
+        if (rendered != null && packGeneration == startGen) cache.put(cacheKey, rendered)
+        rendered
+    }
+
+    /**
      * True when the active pack draws achromatic glyphs (outline / monochrome packs). Sampled
      * from the first few drawables the pack maps, then remembered until the pack changes, so a
      * folder icon can drop our accent plate when the pack itself has no coloured tiles.
      */
     suspend fun isActivePackMonochrome(densityDpi: Int): Boolean = withContext(Dispatchers.IO) {
+        // The built-in outline pack only draws white strokes: it is monochrome by construction.
+        if (builtInOutlineEnabled) return@withContext true
         val key = activeIconPackPackage() ?: return@withContext false
         val cachedMono = monochromePacks[key]
         if (cachedMono != null) return@withContext cachedMono

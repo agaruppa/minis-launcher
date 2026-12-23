@@ -53,6 +53,7 @@ enum class OutlineGlyph {
     GAME_DISCORD,
     VIDEO_STREAM,
     SHOPPING,
+    NEWSPAPER,
     WALLET_BANK,
     AI_SPARKLE,
     CODE_DEV,
@@ -152,6 +153,17 @@ private val KEYWORD_RULES: List<Pair<List<String>, OutlineGlyph>> = listOf(
     listOf("reddit") to OutlineGlyph.REDDIT,
     listOf("telegram") to OutlineGlyph.TELEGRAM,
     listOf("foody", "food", "deliveroo", "glovo", "justeat", "ubereats", "yazio", "myfitnesspal") to OutlineGlyph.FOOD_FORK_KNIFE,
+    listOf("headphone", "earphone", "cuffie", "auricolari") to OutlineGlyph.HEADPHONES,
+    listOf("phone", "telefono", "dialer", "chiamate") to OutlineGlyph.PHONE,
+    listOf(
+        "shopping", "shop", "store", "cart", "carrello", "basket", "bag", "amazon", "ebay",
+        "vinted", "subito", "aliexpress", "temu", "покупк", "магазин", "корзин",
+    ) to OutlineGlyph.SHOPPING,
+    listOf(
+        "news", "notizie", "giornale", "newspaper", "article", "feed", "новост", "газет",
+    ) to OutlineGlyph.NEWSPAPER,
+    listOf("game", "gaming", "gioco", "giochi", "playstation", "xbox", "steam") to OutlineGlyph.GAME_DISCORD,
+    listOf("finance", "finanza", "budget", "spese") to OutlineGlyph.WALLET_BANK,
     listOf("meteo", "weather") to OutlineGlyph.WEATHER,
     listOf("banca", "bank", "wallet", "poste", "intesa", "unicredit", "fineco", "hype") to OutlineGlyph.WALLET_BANK,
     listOf("vpn", "authenticator", "bitwarden", "1password", "keepass") to OutlineGlyph.SHIELD_VPN,
@@ -237,6 +249,14 @@ private fun drawGlyph(
     fill: Paint,
 ) {
     when (glyph) {
+        OutlineGlyph.NEWSPAPER -> {
+            canvas.drawRoundRect(RectF(3.2f, 4.6f, 20.8f, 19.4f), 2.2f, 2.2f, stroke)
+            canvas.drawRoundRect(RectF(6.2f, 7.6f, 12.4f, 11.4f), 1.0f, 1.0f, stroke)
+            canvas.drawLine(6.2f, 13.8f, 17.8f, 13.8f, stroke)
+            canvas.drawLine(6.2f, 16.6f, 17.8f, 16.6f, stroke)
+            canvas.drawLine(15.0f, 7.6f, 15.0f, 11.4f, stroke)
+        }
+
         OutlineGlyph.WHATSAPP -> {
             val bubble = Path().apply {
                 moveTo(12f, 2.8f)
