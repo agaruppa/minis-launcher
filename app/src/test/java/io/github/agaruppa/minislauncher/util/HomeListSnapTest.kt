@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 class HomeListSnapTest {
 
@@ -48,24 +49,24 @@ class HomeListSnapTest {
 
     @Test
     fun `a row that is more than half visible is brought back whole`() {
-        // 30 of 120 px hidden: 90 px visible, the row must come back.
+        // 30 of 120 px hidden: 90 px visible, the row must come back, so the list scrolls back.
         val target = resolve(offset = 30)
         assertEquals(HomeListSnap.Mode.SHOW_FULL_ROW, target.mode)
-        assertEquals(30, target.deltaPx)
+        assertEquals(-30, target.deltaPx)
     }
 
     @Test
     fun `exactly half visible is brought back whole`() {
         val target = resolve(offset = 60)
         assertEquals(HomeListSnap.Mode.SHOW_FULL_ROW, target.mode)
-        assertEquals(60, target.deltaPx)
+        assertEquals(-60, target.deltaPx)
     }
 
     @Test
     fun `the last row is never pushed up out of the list`() {
         val target = resolve(offset = 110, hasNextRow = false)
         assertEquals(HomeListSnap.Mode.SHOW_FULL_ROW, target.mode)
-        assertEquals(110, target.deltaPx)
+        assertEquals(-110, target.deltaPx)
     }
 
     @Test
@@ -95,27 +96,105 @@ class HomeListSnapTest {
     }
 
     @Test
-    fun `the snap always moves forward and by less than one row`() {
+    fun `the snap always moves by less than one row and lands on a row edge`() {
         for (offset in 2 until row) {
             val target = resolve(offset = offset)
             assertTrue("offset=$offset must animate", target.shouldAnimate)
-            assertTrue("offset=$offset must move forward", target.deltaPx > 0)
-            assertTrue("offset=$offset must stay inside one row", target.deltaPx <= row)
+            assertTrue("offset=$offset must stay inside one row", abs(target.deltaPx) <= row)
+            // The direction follows the mode: a sliver goes up, a half-visible row comes back.
+            if (target.mode == HomeListSnap.Mode.PUSH_ROW_UP) {
+                assertTrue("offset=$offset must move forward", target.deltaPx > 0)
+            } else {
+                assertTrue("offset=$offset must move back", target.deltaPx < 0)
+            }
         }
     }
 
     @Test
     fun `the target row is always a whole row afterwards`() {
         // Whatever the cut, after the snap the top of the list is the top edge of a row:
-        // either the same row (offset 0) or the next one (offset 0 again).
+        // either the same row (offset 0) or the next one (offset 0 again). The delta is what is
+        // handed to animateScrollBy, so it is added to the hidden part.
         for (offset in 0 until row) {
             val target = resolve(offset = offset)
             val hiddenAfter = when (target.mode) {
                 HomeListSnap.Mode.NONE -> offset
-                HomeListSnap.Mode.SHOW_FULL_ROW -> offset - target.deltaPx
+                HomeListSnap.Mode.SHOW_FULL_ROW -> offset + target.deltaPx
                 HomeListSnap.Mode.PUSH_ROW_UP -> (offset + target.deltaPx) - row
             }
-            assertTrue("offset=$offset leaves $hiddenAfter hidden", hiddenAfter <= HomeListSnap.TOLERANCE_PX)
+            val allowed = if (target.mode == HomeListSnap.Mode.NONE) HomeListSnap.TOLERANCE_PX else 0
+            assertTrue("offset=$offset lands on $hiddenAfter hidden", hiddenAfter in 0..allowed)
         }
+    }
+
+    // --- the quiet condition ----------------------------------------------------------------
+
+    @Test
+    fun `a resting home list with no finger on it is quiet`() {
+        assertTrue(
+            HomeListSnap.isQuiet(
+                scrollInProgress = false,
+                fingerPressed = false,
+                rubberBandStretched = false,
+                isHomeMode = true,
+            )
+        )
+    }
+
+    @Test
+    fun `the snap's own glide does not count as the owner scrolling`() {
+        // animateScrollBy runs inside ScrollableState.scroll, so isScrollInProgress is true for
+        // the whole glide. Without the snapping flag the quiet flow re-emits false the moment the
+        // glide starts and collectLatest cancels the glide itself: the row never gets its place.
+        assertTrue(
+            HomeListSnap.isQuiet(
+                scrollInProgress = true,
+                fingerPressed = false,
+                rubberBandStretched = false,
+                isHomeMode = true,
+                snapping = true,
+            )
+        )
+        // Without the flag the same scroll is the owner and the snap must stay away.
+        assertFalse(
+            HomeListSnap.isQuiet(
+                scrollInProgress = true,
+                fingerPressed = false,
+                rubberBandStretched = false,
+                isHomeMode = true,
+                snapping = false,
+            )
+        )
+    }
+
+    @Test
+    fun `a finger, the rubber band or another screen still drop the snap mid-glide`() {
+        assertFalse(
+            HomeListSnap.isQuiet(
+                scrollInProgress = true,
+                fingerPressed = true,
+                rubberBandStretched = false,
+                isHomeMode = true,
+                snapping = true,
+            )
+        )
+        assertFalse(
+            HomeListSnap.isQuiet(
+                scrollInProgress = false,
+                fingerPressed = false,
+                rubberBandStretched = true,
+                isHomeMode = true,
+                snapping = true,
+            )
+        )
+        assertFalse(
+            HomeListSnap.isQuiet(
+                scrollInProgress = false,
+                fingerPressed = false,
+                rubberBandStretched = false,
+                isHomeMode = false,
+                snapping = true,
+            )
+        )
     }
 }

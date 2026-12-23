@@ -53,12 +53,35 @@ object HomeListSnap {
     }
 
     /**
-     * Result of [resolve]: [deltaPx] is what to scroll forward (towards the end of the list), so
-     * `LazyListState.animateScrollBy(deltaPx)` lands the list exactly on the chosen row.
+     * Result of [resolve]: [deltaPx] is what to hand to `LazyListState.animateScrollBy(deltaPx)`:
+     * positive scrolls forward (towards the end of the list), negative scrolls back. Either way it
+     * lands the list exactly on the chosen row.
      */
     data class Target(val mode: Mode, val deltaPx: Int) {
         val shouldAnimate: Boolean get() = mode != Mode.NONE && deltaPx != 0
     }
+
+    /**
+     * Whether the list counts as quiet for the snap at this instant.
+     *
+     * [snapping] is the snap's own glide: `animateScrollBy` runs inside `ScrollableState.scroll`,
+     * so the list reports `isScrollInProgress == true` for the whole 180 ms of the glide. That is
+     * the snap moving the list, not the owner, so it must not count as activity - otherwise the
+     * quiet flow re-emits `false` the moment the glide starts, `collectLatest` cancels the very
+     * coroutine that is running the glide, and the row never gets to its place (the list only
+     * twitches every five seconds). A finger on the list, the rubber band, a swipe or another
+     * screen still drop the snap, glide or no glide.
+     */
+    fun isQuiet(
+        scrollInProgress: Boolean,
+        fingerPressed: Boolean,
+        rubberBandStretched: Boolean,
+        isHomeMode: Boolean,
+        snapping: Boolean = false,
+    ): Boolean = isHomeMode &&
+        !fingerPressed &&
+        !rubberBandStretched &&
+        (!scrollInProgress || snapping)
 
     private val NONE = Target(Mode.NONE, 0)
 
@@ -96,7 +119,9 @@ object HomeListSnap {
         if (hasNextRow && visible * 2 < firstVisibleRowHeightPx) {
             return Target(Mode.PUSH_ROW_UP, visible)
         }
-        return Target(Mode.SHOW_FULL_ROW, hidden)
+        // The row is more than half on screen: bring it back whole, so the list scrolls back by
+        // the hidden part (negative: towards the top of the list).
+        return Target(Mode.SHOW_FULL_ROW, -hidden)
     }
 }
 

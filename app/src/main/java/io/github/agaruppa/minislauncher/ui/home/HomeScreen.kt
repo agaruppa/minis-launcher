@@ -8,6 +8,7 @@ import android.content.IntentFilter
 import android.content.pm.LauncherApps
 import android.os.SystemClock
 import android.provider.AlarmClock
+import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -196,6 +197,9 @@ import io.github.agaruppa.minislauncher.ui.theme.WallpaperOverlayText
 import io.github.agaruppa.minislauncher.ui.components.LocalInvertOutlineIcons
 import kotlin.math.roundToInt
 
+/** Tag of the snap-to-row trace: `adb logcat -s MinisSnap`. */
+private const val SNAP_LOG_TAG = "MinisSnap"
+
 @Composable
 fun HomeScreen(
     onNavigateToSettings: () -> Unit,
@@ -292,14 +296,23 @@ fun HomeScreen(
     var lastSnapKey by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     LaunchedEffect(homeListState) {
         val settler = HomeListSnapSettler(HomeListSnap.SETTLE_DELAY_MS)
-        // Everything that has to be quiet before the snap may run: the list is at rest, no
-        // finger is on it (the row lens and the long press own the rows then), the rubber band
-        // is at its rest and the screen is the Home list itself (the alphabet list has its own
-        // snap to the letter).
-        fun isQuiet(): Boolean = !homeListState.isScrollInProgress &&
-            !homeRowMagnifier.pressed &&
-            !homeRubberBand.isStretched &&
-            uiMode is HomeUiMode.Home
+        // True only while the snap's own glide is moving the list. A plain local, not snapshot
+        // state: it is read by isQuiet() alone, and the glide must not be mistaken for the owner
+        // scrolling - `animateScrollBy` runs inside ScrollableState.scroll, so the list reports
+        // isScrollInProgress for the whole 180 ms, which would re-emit `false` into the flow below
+        // and make collectLatest cancel the very coroutine running the glide.
+        var snapping = false
+        // Everything that has to be quiet before the snap may run: the list is at rest (or moving
+        // only because of this snap), no finger is on it (the row lens and the long press own the
+        // rows then), the rubber band is at its rest and the screen is the Home list itself (the
+        // alphabet list has its own snap to the letter).
+        fun isQuiet(): Boolean = HomeListSnap.isQuiet(
+            scrollInProgress = homeListState.isScrollInProgress,
+            fingerPressed = homeRowMagnifier.pressed,
+            rubberBandStretched = homeRubberBand.isStretched,
+            isHomeMode = uiMode is HomeUiMode.Home,
+            snapping = snapping,
+        )
         snapshotFlow { isQuiet() }
             .distinctUntilChanged()
             .collectLatest { quiet ->
@@ -311,6 +324,9 @@ fun HomeScreen(
                 }
                 var nowMs = SystemClock.uptimeMillis()
                 settler.onQuiet(nowMs)
+                Log.d(SNAP_LOG_TAG, "quiet: countdown ${HomeListSnap.SETTLE_DELAY_MS} ms " +
+                    "from index=${homeListState.firstVisibleItemIndex} " +
+                    "offset=${homeListState.firstVisibleItemScrollOffset}")
                 // Wait the settle delay out in short steps, looking at the list on every step:
                 // collectLatest cancels this wait on a new emission, and the check inside covers
                 // the case where the emission is still queued behind the wait.
@@ -321,6 +337,7 @@ fun HomeScreen(
                     nowMs = SystemClock.uptimeMillis()
                     if (!isQuiet()) {
                         settler.onActivity()
+                        Log.d(SNAP_LOG_TAG, "quiet lost during the countdown, snap dropped")
                         return@collectLatest
                     }
                 }
@@ -335,7 +352,10 @@ fun HomeScreen(
                     homeListState.firstVisibleItemScrollOffset
                 // Already tried from exactly here and landed back on it: no second attempt, the
                 // list simply has no room to move (its very end), so there is no loop.
-                if (key == lastSnapKey) return@collectLatest
+                if (key == lastSnapKey) {
+                    Log.d(SNAP_LOG_TAG, "snap skipped: already tried at $key")
+                    return@collectLatest
+                }
                 val target = HomeListSnap.resolve(
                     firstVisibleItemScrollOffset = homeListState.firstVisibleItemScrollOffset,
                     firstVisibleRowHeightPx = firstVisible?.size ?: 0,
@@ -343,18 +363,30 @@ fun HomeScreen(
                     hasNextRow = homeListState.firstVisibleItemIndex < info.totalItemsCount - 1,
                     canScrollForward = homeListState.canScrollForward,
                 )
+                Log.d(SNAP_LOG_TAG, "resolve mode=${target.mode} delta=${target.deltaPx} " +
+                    "index=${homeListState.firstVisibleItemIndex} " +
+                    "offset=${homeListState.firstVisibleItemScrollOffset} " +
+                    "row=${firstVisible?.size} rows=${info.totalItemsCount} " +
+                    "canForward=${homeListState.canScrollForward}")
                 if (!target.shouldAnimate) return@collectLatest
                 // The rows are re-placed on every frame of the glide, and the finger lens reads
                 // its geometry from placement, so the lens and the row bounds follow the snap.
-                homeListState.animateScrollBy(
-                    value = target.deltaPx.toFloat(),
-                    animationSpec = tween(
-                        durationMillis = HomeListSnap.DURATION_MS,
-                        easing = LinearOutSlowInEasing,
-                    ),
-                )
+                snapping = true
+                try {
+                    homeListState.animateScrollBy(
+                        value = target.deltaPx.toFloat(),
+                        animationSpec = tween(
+                            durationMillis = HomeListSnap.DURATION_MS,
+                            easing = LinearOutSlowInEasing,
+                        ),
+                    )
+                } finally {
+                    snapping = false
+                }
                 lastSnapKey = homeListState.firstVisibleItemIndex to
                     homeListState.firstVisibleItemScrollOffset
+                Log.d(SNAP_LOG_TAG, "snap done -> index=${homeListState.firstVisibleItemIndex} " +
+                    "offset=${homeListState.firstVisibleItemScrollOffset}")
                 settler.onSnapped()
             }
     }
