@@ -179,7 +179,7 @@ import io.github.agaruppa.minislauncher.util.LocalIconTransitionHost
 import io.github.agaruppa.minislauncher.util.LocalIsHomeSurface
 import io.github.agaruppa.minislauncher.util.SwipeDirection
 import io.github.agaruppa.minislauncher.util.WebSearchEngine
-import io.github.agaruppa.minislauncher.util.expandNotificationDrawer
+import io.github.agaruppa.minislauncher.util.HomeSwipeDownGate
 import io.github.agaruppa.minislauncher.util.openCalendarEvent
 import io.github.agaruppa.minislauncher.util.openGeminiApp
 import io.github.agaruppa.minislauncher.util.openGeminiText
@@ -802,6 +802,16 @@ fun HomeScreen(
         }
     }
     val swipeThresholdPx = with(density) { 40.dp.toPx() }
+    // Height of the strip at the very top of the screen that belongs to the system: the shade
+    // gesture starts there and the launcher never consumes a drag that began inside it. Below
+    // the strip every downward drag is the launcher's own - it is consumed and nothing asks
+    // the system for the shade.
+    val systemEdgePx = with(density) {
+        HomeSwipeDownGate.systemEdgePx(
+            statusBarInsetPx = WindowInsets.statusBars.getTop(this).toFloat(),
+            density = this.density,
+        )
+    }
     val staticPullThresholdPx = with(density) { 48.dp.toPx() }
     val scrollablePullThresholdPx = with(density) { 80.dp.toPx() }
     val flingVelocityThresholdPx = with(density) { 1500.dp.toPx() }
@@ -848,13 +858,16 @@ fun HomeScreen(
                 source: NestedScrollSource,
             ): Offset {
                 if (currentUiMode is HomeUiMode.Home && source == NestedScrollSource.UserInput) {
-                    if (homeSwipeController.onPostScroll(
-                            consumedY = consumed.y,
-                            availableY = available.y,
-                            canScrollForward = homeListState.canScrollForward,
-                            canScrollBackward = homeListState.canScrollBackward,
-                        )
-                    ) {
+                    val pullCrossedThreshold = homeSwipeController.onPostScroll(
+                        consumedY = consumed.y,
+                        availableY = available.y,
+                        canScrollForward = homeListState.canScrollForward,
+                        canScrollBackward = homeListState.canScrollBackward,
+                    )
+                    // The cue belongs to the upward pull only: it announces the Recents / Search
+                    // swipe that is about to fire. A downward pull has no action behind it any
+                    // more - the list stretches and springs back - so it stays silent.
+                    if (pullCrossedThreshold && available.y < 0f) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     }
                 }
@@ -881,7 +894,11 @@ fun HomeScreen(
                             // Swipe up follows the "Swipe up on Home" setting; Recents needs the
                             // accessibility service, so without it the owner is told why.
                             SwipeDirection.UP -> onSwipeUp()
-                            SwipeDirection.DOWN -> context.expandNotificationDrawer()
+                            // A downward pull belongs to the launcher: the list is stretched and
+                            // springs back, the fling is swallowed and the shade is not asked
+                            // for. The gesture that opens the shade starts at the status bar
+                            // strip, which this list never covers.
+                            SwipeDirection.DOWN -> Unit
                         }
                         // The swipe owns the screen now: the list is dropped back at once.
                         homeRubberBand.snapToRest()
@@ -961,12 +978,13 @@ fun HomeScreen(
                         }
                     }
                 }
-                .pointerInput(swipeThresholdPx) {
+                .pointerInput(swipeThresholdPx, systemEdgePx) {
                     var totalDx = 0f
                     var totalDy = 0f
                     var triggered = false
                     var startedInCarousel = false
                     var startedInFolderCard = false
+                    var startedInSystemEdge = false
                     detectDragGestures(
                         onDragStart = { startOffset ->
                             totalDx = 0f
@@ -975,9 +993,17 @@ fun HomeScreen(
                             startedInFolderCard = modals.openFolderId != null
                             startedInCarousel = carouselBoundsHolder.rect != Rect.Zero &&
                                 carouselBoundsHolder.rect.contains(startOffset)
+                            // A drag that began on the status bar strip is the system's: it is
+                            // left untouched here so the standard pull-down still opens the
+                            // notification shade.
+                            startedInSystemEdge = !HomeSwipeDownGate.launcherOwnsDownDrag(
+                                startY = startOffset.y,
+                                systemEdgePx = systemEdgePx,
+                            )
                         },
                         onDrag = { change, dragAmount ->
-                            if (triggered || startedInCarousel || startedInFolderCard || change.isConsumed || currentUiMode !is HomeUiMode.Home) {
+                            if (triggered || startedInCarousel || startedInFolderCard ||
+                                change.isConsumed || currentUiMode !is HomeUiMode.Home) {
                                 return@detectDragGestures
                             }
                             totalDx += dragAmount.x
@@ -986,11 +1012,20 @@ fun HomeScreen(
                             val absY = abs(totalDy)
                             if (maxOf(absX, absY) >= swipeThresholdPx) {
                                 triggered = true
+                                if (absY >= absX && totalDy > 0f && startedInSystemEdge) {
+                                    // A downward drag that began on the status bar strip is the
+                                    // system's: nothing is consumed here, so the standard
+                                    // pull-down from the top edge still opens the shade.
+                                    return@detectDragGestures
+                                }
                                 change.consume()
                                 if (absY >= absX) {
-                                    if (totalDy > 0f) {
-                                        context.expandNotificationDrawer()
-                                    } else {
+                                    // A downward drag below the strip is the launcher's own: it
+                                    // was consumed above and the list rubber band answers it. The
+                                    // shade is never asked for from here - asking for it opened
+                                    // the panel from anywhere on Home the moment the list stopped
+                                    // scrolling. Upward is the configured swipe-up action.
+                                    if (totalDy <= 0f) {
                                         onSwipeUp()
                                     }
                                 } else {
