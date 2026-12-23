@@ -533,11 +533,20 @@ fun SettingsScreen(
                             onClockSizeSpChangeFinished = { sp ->
                                 scope.launch { prefsRepository.setClockSizeSp(sp) }
                             },
+                            onDateTextSizeSpChangeFinished = { sp ->
+                                scope.launch { prefsRepository.setDateTextSizeSp(sp) }
+                            },
                             onHomeOffsetXChangeFinished = { dp ->
                                 scope.launch { prefsRepository.setHomeOffsetXDp(dp) }
                             },
                             onHomeOffsetYChangeFinished = { dp ->
                                 scope.launch { prefsRepository.setHomeOffsetYDp(dp) }
+                            },
+                            onWidgetSpacingTopChangeFinished = { dp ->
+                                scope.launch { prefsRepository.setWidgetSpacingTopDp(dp) }
+                            },
+                            onWidgetSpacingBottomChangeFinished = { dp ->
+                                scope.launch { prefsRepository.setWidgetSpacingBottomDp(dp) }
                             },
                         )
 

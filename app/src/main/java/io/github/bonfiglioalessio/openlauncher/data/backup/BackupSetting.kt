@@ -15,9 +15,13 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.MAX_DATE_TEXT_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.MAX_WIDGET_SPACING_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_OFFSET_Y_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.MIN_DATE_TEXT_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.MIN_WIDGET_SPACING_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_HOME_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_HOME_OFFSET_Y_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_BUTTON_URL_LABEL_LENGTH
@@ -71,6 +75,9 @@ sealed class BackupSetting(val name: String) {
             Number(PrefsRepository.DRAWER_TEXT_SIZE_SP, MIN_AREA_TEXT_SP..MAX_AREA_TEXT_SP),
             Number(PrefsRepository.WALLPAPER_DIM_PERCENT, 0..70),
             Number(PrefsRepository.CLOCK_SIZE_SP, MIN_CLOCK_SIZE_SP..MAX_CLOCK_SIZE_SP),
+            Number(PrefsRepository.DATE_TEXT_SIZE_SP, MIN_DATE_TEXT_SIZE_SP..MAX_DATE_TEXT_SIZE_SP),
+            Number(PrefsRepository.WIDGET_SPACING_TOP_DP, MIN_WIDGET_SPACING_DP..MAX_WIDGET_SPACING_DP),
+            Number(PrefsRepository.WIDGET_SPACING_BOTTOM_DP, MIN_WIDGET_SPACING_DP..MAX_WIDGET_SPACING_DP),
             Number(PrefsRepository.HOME_OFFSET_X_DP, MIN_HOME_OFFSET_X_DP..MAX_HOME_OFFSET_X_DP),
             Number(PrefsRepository.HOME_OFFSET_Y_DP, MIN_HOME_OFFSET_Y_DP..MAX_HOME_OFFSET_Y_DP),
             Number(

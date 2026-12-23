@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
@@ -51,6 +52,8 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_CLOCK_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_DATE_TEXT_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.clampDateTextSizeSp
 import io.github.bonfiglioalessio.openlauncher.util.clockScaleForSizeSp
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockOutlineTypeface
@@ -66,6 +69,7 @@ fun ClockBatteryHeader(
     clockStyle: String = ClockStyle.OUTLINE.id,
     clockFormat: String = ClockFormat.SYSTEM.id,
     clockSizeSp: Int = DEFAULT_CLOCK_SIZE_SP,
+    dateTextSizeSp: Int = DEFAULT_DATE_TEXT_SIZE_SP,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -142,11 +146,13 @@ fun ClockBatteryHeader(
     }
     val hoursFormat = remember(locale, use24h) { SimpleDateFormat(if (use24h) "HH" else "h", locale) }
     val minutesFormat = remember(locale) { SimpleDateFormat("mm", locale) }
-    val dateFormat = remember(locale) { SimpleDateFormat("EEE d MMM", locale) }
+    // Full weekday and month: "Tuesday 22 December" instead of "Tue 22 dec".
+    val dateFormat = remember(locale) { SimpleDateFormat("EEEE d MMMM", locale) }
     val overlayTextColor = LocalOverlayText.current.text
     val dateAnnotated = remember(date, batteryPercent, locale, overlayTextColor) {
+        // Keep the formatter's own casing (English gives "Tuesday 22 December") and only
+        // capitalise the very first letter for languages that write the weekday lowercase.
         val rawDate = dateFormat.format(date)
-            .lowercase(locale)
             .replace(".", "")
             .replaceFirstChar { ch ->
                 if (ch.isLowerCase()) ch.titlecase(locale) else ch.toString()
@@ -186,17 +192,22 @@ fun ClockBatteryHeader(
                 onClick = onClockClick,
             ),
         )
+        // Clamped to a positive range: the size slider can never feed a zero font size.
+        val dateSizeSp = clampDateTextSizeSp(dateTextSizeSp)
         Text(
             text = dateAnnotated,
             style = MaterialTheme.typography.titleMedium.copy(
-                fontSize = 16.sp,
-                lineHeight = 22.sp,
+                fontSize = dateSizeSp.sp,
+                lineHeight = (dateSizeSp * 1.375f).sp,
                 fontWeight = FontWeight.Medium,
                 letterSpacing = (-0.15).sp,
                 fontFeatureSettings = "tnum",
                 shadow = LocalOverlayText.current.shadow,
             ),
             color = LocalOverlayText.current.text,
+            maxLines = 2,
+            softWrap = true,
+            overflow = TextOverflow.Visible,
             modifier = Modifier
                 .padding(top = 8.dp)
                 .clickable(

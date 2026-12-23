@@ -35,9 +35,13 @@ import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.MAX_DATE_TEXT_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.MAX_WIDGET_SPACING_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_OFFSET_Y_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.MIN_DATE_TEXT_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.MIN_WIDGET_SPACING_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_HOME_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_HOME_OFFSET_Y_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_NIAGARA_BUTTON_OFFSET_X_DP
@@ -90,14 +94,26 @@ internal fun AppearanceSettingsContent(
     onHideStatusBarChange: (Boolean) -> Unit,
     onHideNavBarChange: (Boolean) -> Unit,
     onClockSizeSpChangeFinished: (Int) -> Unit,
+    onDateTextSizeSpChangeFinished: (Int) -> Unit = {},
     onHomeOffsetXChangeFinished: (Int) -> Unit,
     onHomeOffsetYChangeFinished: (Int) -> Unit,
+    onWidgetSpacingTopChangeFinished: (Int) -> Unit = {},
+    onWidgetSpacingBottomChangeFinished: (Int) -> Unit = {},
 ) {
     var textScaleSlider by remember(homePrefs.textSizeScale) {
         mutableFloatStateOf(homePrefs.textSizeScale)
     }
     var clockSizeSlider by remember(homePrefs.clockSizeSp) {
         mutableFloatStateOf(homePrefs.clockSizeSp.toFloat())
+    }
+    var dateSizeSlider by remember(homePrefs.dateTextSizeSp) {
+        mutableFloatStateOf(homePrefs.dateTextSizeSp.toFloat())
+    }
+    var widgetTopSlider by remember(homePrefs.widgetSpacingTopDp) {
+        mutableFloatStateOf(homePrefs.widgetSpacingTopDp.toFloat())
+    }
+    var widgetBottomSlider by remember(homePrefs.widgetSpacingBottomDp) {
+        mutableFloatStateOf(homePrefs.widgetSpacingBottomDp.toFloat())
     }
     var homeOffsetXSlider by remember(homePrefs.homeOffsetXDp) {
         mutableFloatStateOf(homePrefs.homeOffsetXDp.toFloat())
@@ -142,6 +158,16 @@ internal fun AppearanceSettingsContent(
         minSp = MIN_CLOCK_SIZE_SP,
         maxSp = MAX_CLOCK_SIZE_SP,
         maxPreviewSp = 28,
+    )
+    TextSizeSpSlider(
+        title = stringResource(R.string.settings_date_text_size),
+        subtitle = stringResource(R.string.settings_date_text_size_desc),
+        value = dateSizeSlider,
+        onValueChange = { dateSizeSlider = it },
+        onValueChangeFinished = { onDateTextSizeSpChangeFinished(dateSizeSlider.roundToInt()) },
+        minSp = MIN_DATE_TEXT_SIZE_SP,
+        maxSp = MAX_DATE_TEXT_SIZE_SP,
+        maxPreviewSp = MAX_DATE_TEXT_SIZE_SP,
     )
 
     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
@@ -236,7 +262,51 @@ internal fun AppearanceSettingsContent(
             },
         )
     }
+
+    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+    SectionHeader(stringResource(R.string.settings_subsection_widget_spacing))
+    val widgetTop = widgetTopSlider.roundToInt()
+    val widgetBottom = widgetBottomSlider.roundToInt()
+    DpValueSlider(
+        title = stringResource(R.string.settings_widget_spacing_top),
+        subtitle = stringResource(R.string.settings_widget_spacing_desc),
+        value = widgetTopSlider,
+        onValueChange = { widgetTopSlider = it },
+        onValueChangeFinished = {
+            onWidgetSpacingTopChangeFinished(widgetTopSlider.roundToInt())
+        },
+        minDp = MIN_WIDGET_SPACING_DP,
+        maxDp = MAX_WIDGET_SPACING_DP,
+        stepDp = WIDGET_SPACING_STEP_DP,
+    )
+    DpValueSlider(
+        title = stringResource(R.string.settings_widget_spacing_bottom),
+        subtitle = stringResource(R.string.settings_widget_spacing_desc),
+        value = widgetBottomSlider,
+        onValueChange = { widgetBottomSlider = it },
+        onValueChangeFinished = {
+            onWidgetSpacingBottomChangeFinished(widgetBottomSlider.roundToInt())
+        },
+        minDp = MIN_WIDGET_SPACING_DP,
+        maxDp = MAX_WIDGET_SPACING_DP,
+        stepDp = WIDGET_SPACING_STEP_DP,
+    )
+    if (widgetTop != 0 || widgetBottom != 0) {
+        SettingsAction(
+            title = stringResource(R.string.settings_widget_spacing_reset),
+            subtitle = stringResource(R.string.settings_widget_spacing_reset_desc),
+            onClick = {
+                widgetTopSlider = 0f
+                widgetBottomSlider = 0f
+                onWidgetSpacingTopChangeFinished(0)
+                onWidgetSpacingBottomChangeFinished(0)
+            },
+        )
+    }
 }
+
+/** 2 dp steps: enough precision for a gap, few enough ticks to look calm. */
+private const val WIDGET_SPACING_STEP_DP = 2
 
 @Composable
 internal fun HomeSettingsContent(

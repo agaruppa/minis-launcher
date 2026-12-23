@@ -131,6 +131,7 @@ import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
 import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.buttonUrlLabel
+import io.github.bonfiglioalessio.openlauncher.util.widgetSpacingDp
 import io.github.bonfiglioalessio.openlauncher.util.openUrl
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.HomeBoundarySwipeController
@@ -832,13 +833,19 @@ fun HomeScreen(
                         clockStyle = homePrefs.clockStyle,
                         clockFormat = homePrefs.clockFormat,
                         clockSizeSp = homePrefs.clockSizeSp,
+                        dateTextSizeSp = homePrefs.dateTextSizeSp,
                     )
                 }
 
                 if (hasCarouselWidgets) {
                     item(key = "home_widget_carousel") {
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            Spacer(modifier = Modifier.height(14.dp))
+                            // Built-in 14 dp gap plus the owner's spacing setting, never below 0.
+                            Spacer(
+                                modifier = Modifier.height(
+                                    widgetSpacingDp(homePrefs.widgetSpacingTopDp).dp
+                                )
+                            )
                             HomeWidgetCarousel(
                                 hasGlanceContent = hasGlanceContent,
                                 glanceContent = {
@@ -871,7 +878,11 @@ fun HomeScreen(
                                 onBoundsChanged = { carouselBoundsHolder.rect = it },
                                 dotsContentDescription = stringResource(R.string.edit_widgets_carousel_dots_cd),
                             )
-                            Spacer(modifier = Modifier.height(14.dp))
+                            Spacer(
+                                modifier = Modifier.height(
+                                    widgetSpacingDp(homePrefs.widgetSpacingBottomDp).dp
+                                )
+                            )
                         }
                     }
                 } else if (hasGlanceContent) {

@@ -32,6 +32,35 @@ fun clampNiagaraButtonOffsetXDp(dp: Int): Int =
 fun clampNiagaraButtonOffsetYDp(dp: Int): Int =
     dp.coerceIn(MIN_NIAGARA_BUTTON_OFFSET_Y_DP, MAX_NIAGARA_BUTTON_OFFSET_Y_DP)
 
+/**
+ * Extra gap above and below the Home widget, in dp, added to the built-in 14 dp gap that
+ * separates the widget from the clock and from the app list. 0 keeps the default look;
+ * negative values tighten it, the floor is the built-in 14 dp so the widget never touches
+ * the clock or the list.
+ */
+const val MIN_WIDGET_SPACING_DP = -14
+const val MAX_WIDGET_SPACING_DP = 120
+const val DEFAULT_WIDGET_SPACING_DP = 0
+
+/** The gap the Home widget already had before the setting existed. */
+const val BASE_WIDGET_SPACING_DP = 14
+
+fun clampWidgetSpacingDp(dp: Int): Int = dp.coerceIn(MIN_WIDGET_SPACING_DP, MAX_WIDGET_SPACING_DP)
+
+/** Total gap around the Home widget in dp: never below zero, whatever the stored value. */
+fun widgetSpacingDp(extraDp: Int): Int =
+    (BASE_WIDGET_SPACING_DP + clampWidgetSpacingDp(extraDp)).coerceAtLeast(0)
+
+/**
+ * Size of the date line under the clock, in sp. The range is strictly positive so no text
+ * style ever gets a zero or negative font size.
+ */
+const val MIN_DATE_TEXT_SIZE_SP = 10
+const val MAX_DATE_TEXT_SIZE_SP = 32
+const val DEFAULT_DATE_TEXT_SIZE_SP = 16
+
+fun clampDateTextSizeSp(sp: Int): Int = sp.coerceIn(MIN_DATE_TEXT_SIZE_SP, MAX_DATE_TEXT_SIZE_SP)
+
 /** Upper bound for a stored link, so a bad backup cannot put a huge string in prefs. */
 const val MAX_BUTTON_URL_LENGTH = 2048
 const val MAX_BUTTON_URL_LABEL_LENGTH = 60

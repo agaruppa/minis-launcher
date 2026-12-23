@@ -37,11 +37,15 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_CLOCK_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_DATE_TEXT_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_WIDGET_SPACING_DP
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.clampClockSizeSp
+import io.github.bonfiglioalessio.openlauncher.util.clampDateTextSizeSp
+import io.github.bonfiglioalessio.openlauncher.util.clampWidgetSpacingDp
 import io.github.bonfiglioalessio.openlauncher.util.clampHomeOffsetXDp
 import io.github.bonfiglioalessio.openlauncher.util.clampHomeOffsetYDp
 import io.github.bonfiglioalessio.openlauncher.util.clampNiagaraButtonOffsetXDp
@@ -80,6 +84,12 @@ data class HomePrefs(
     val clockFormat: String = ClockFormat.SYSTEM.id,
     /** Size of the Home clock digits, in sp; every clock style scales with it. */
     val clockSizeSp: Int = DEFAULT_CLOCK_SIZE_SP,
+    /** Size of the date line under the clock, in sp. */
+    val dateTextSizeSp: Int = DEFAULT_DATE_TEXT_SIZE_SP,
+    /** Extra gap above the Home widget, in dp, on top of the built-in 14 dp. */
+    val widgetSpacingTopDp: Int = DEFAULT_WIDGET_SPACING_DP,
+    /** Extra gap below the Home widget, in dp, on top of the built-in 14 dp. */
+    val widgetSpacingBottomDp: Int = DEFAULT_WIDGET_SPACING_DP,
     /** Shift of the whole Home content (clock, date, rows), in dp, on top of the safe insets. */
     val homeOffsetXDp: Int = 0,
     val homeOffsetYDp: Int = 0,
@@ -173,6 +183,12 @@ class PrefsRepository internal constructor(
         val CLOCK_FORMAT = stringPreferencesKey("clock_format")
         /** Home clock digit size, in sp. */
         val CLOCK_SIZE_SP = intPreferencesKey("clock_size_sp")
+        /** Size of the date line under the clock, in sp. */
+        val DATE_TEXT_SIZE_SP = intPreferencesKey("date_text_size_sp")
+        /** Extra gap above the Home widget, in dp. */
+        val WIDGET_SPACING_TOP_DP = intPreferencesKey("widget_spacing_top_dp")
+        /** Extra gap below the Home widget, in dp. */
+        val WIDGET_SPACING_BOTTOM_DP = intPreferencesKey("widget_spacing_bottom_dp")
         /** Shift of the whole Home content, in dp. */
         val HOME_OFFSET_X_DP = intPreferencesKey("home_offset_x_dp")
         val HOME_OFFSET_Y_DP = intPreferencesKey("home_offset_y_dp")
@@ -297,6 +313,9 @@ class PrefsRepository internal constructor(
             clockStyle = p[CLOCK_STYLE] ?: ClockStyle.OUTLINE.id,
             clockFormat = ClockFormat.fromId(p[CLOCK_FORMAT]).id,
             clockSizeSp = p[CLOCK_SIZE_SP]?.let(::clampClockSizeSp) ?: DEFAULT_CLOCK_SIZE_SP,
+            dateTextSizeSp = p[DATE_TEXT_SIZE_SP]?.let(::clampDateTextSizeSp) ?: DEFAULT_DATE_TEXT_SIZE_SP,
+            widgetSpacingTopDp = p[WIDGET_SPACING_TOP_DP]?.let(::clampWidgetSpacingDp) ?: DEFAULT_WIDGET_SPACING_DP,
+            widgetSpacingBottomDp = p[WIDGET_SPACING_BOTTOM_DP]?.let(::clampWidgetSpacingDp) ?: DEFAULT_WIDGET_SPACING_DP,
             homeOffsetXDp = p[HOME_OFFSET_X_DP]?.let(::clampHomeOffsetXDp) ?: 0,
             homeOffsetYDp = p[HOME_OFFSET_Y_DP]?.let(::clampHomeOffsetYDp) ?: 0,
             niagaraButtonEnabled = p[NIAGARA_BUTTON_ENABLED] ?: true,
@@ -427,6 +446,18 @@ class PrefsRepository internal constructor(
 
     suspend fun setClockFormat(formatId: String) {
         dataStore.edit { it[CLOCK_FORMAT] = ClockFormat.fromId(formatId).id }
+    }
+
+    suspend fun setDateTextSizeSp(sp: Int) {
+        dataStore.edit { it[DATE_TEXT_SIZE_SP] = clampDateTextSizeSp(sp) }
+    }
+
+    suspend fun setWidgetSpacingTopDp(dp: Int) {
+        dataStore.edit { it[WIDGET_SPACING_TOP_DP] = clampWidgetSpacingDp(dp) }
+    }
+
+    suspend fun setWidgetSpacingBottomDp(dp: Int) {
+        dataStore.edit { it[WIDGET_SPACING_BOTTOM_DP] = clampWidgetSpacingDp(dp) }
     }
 
     suspend fun setClockSizeSp(sp: Int) {
