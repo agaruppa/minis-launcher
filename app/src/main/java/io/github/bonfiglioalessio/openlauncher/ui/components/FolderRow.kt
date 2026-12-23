@@ -50,6 +50,11 @@ import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.notification.formatNotificationBadge
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.util.FolderIconStyle
+import io.github.bonfiglioalessio.openlauncher.util.folderIconBoxDp
+import io.github.bonfiglioalessio.openlauncher.util.folderIconCellDp
+import io.github.bonfiglioalessio.openlauncher.util.folderIconCornerDp
+import io.github.bonfiglioalessio.openlauncher.util.folderIconGapDp
+import io.github.bonfiglioalessio.openlauncher.util.folderIconScale
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import io.github.bonfiglioalessio.openlauncher.util.IconBoundsTarget
@@ -63,6 +68,8 @@ fun FolderPreviewIcon(
     boxSize: Dp = 38.dp,
     iconSize: Dp = 14.dp,
     cornerRadius: Dp = 14.dp,
+    /** Gap between the 2x2 cells; scales with the box on dense Home rows. */
+    cellGap: Dp = 2.dp,
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(cornerRadius)
@@ -84,7 +91,7 @@ fun FolderPreviewIcon(
             )
         } else {
             Column(
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(cellGap),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 for (rowIdx in 0 until 2) {
@@ -92,7 +99,7 @@ fun FolderPreviewIcon(
                     val second = previewApps.getOrNull(rowIdx * 2 + 1)
                     if (first != null || second != null) {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(cellGap),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             MiniFolderSlot(first, iconSize)
@@ -138,6 +145,12 @@ fun FolderRow(
     rowMinHeight: Dp = 48.dp,
     /** Folder icon style: 2x2 app preview (default) or one icon of the folder category. */
     iconStyle: FolderIconStyle = FolderIconStyle.GRID,
+    /**
+     * The owner's Home row spacing step, in dp. Negative values tighten the rows, so the folder
+     * box (both styles) shrinks with them through [folderIconBoxDp] instead of sticking out of
+     * the row; 0 and positive values keep the built-in 38 dp look.
+     */
+    rowSpacingExtra: Int = 0,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val overlayText = LocalOverlayText.current
@@ -240,6 +253,14 @@ fun FolderRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showIcon) {
+            // 38 dp at 0 dp spacing and for every positive value; negative spacing shrinks the
+            // box (and everything inside it) down to 24 dp at -28 dp, so dense rows never get a
+            // folder icon taller than their own text line.
+            val iconBox = folderIconBoxDp(rowSpacingExtra).dp
+            val iconCorner = folderIconCornerDp(rowSpacingExtra).dp
+            val iconCell = folderIconCellDp(rowSpacingExtra).dp
+            val iconGap = folderIconGapDp(rowSpacingExtra).dp
+            val badgeShift = folderIconScale(rowSpacingExtra)
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = boundsModifier,
@@ -248,15 +269,16 @@ fun FolderRow(
                     FolderCategoryIcon(
                         name = folder.name,
                         apps = folder.apps,
-                        boxSize = 38.dp,
-                        cornerRadius = 14.dp,
+                        boxSize = iconBox,
+                        cornerRadius = iconCorner,
                     )
                 } else {
                     FolderPreviewIcon(
                         apps = folder.apps,
-                        boxSize = 38.dp,
-                        iconSize = 14.dp,
-                        cornerRadius = 14.dp,
+                        boxSize = iconBox,
+                        iconSize = iconCell,
+                        cornerRadius = iconCorner,
+                        cellGap = iconGap,
                     )
                 }
                 if (badgeLabel != null) {
@@ -265,7 +287,9 @@ fun FolderRow(
                         badgeStyle = badgeStyle,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .offset(x = 5.dp, y = (-4).dp),
+                            // The 5 dp / -4 dp overhang follows the box, so a 24 dp folder keeps
+                            // its badge on the corner instead of hanging off a shrunken icon.
+                            .offset(x = (5f * badgeShift).dp, y = (-4f * badgeShift).dp),
                     )
                 }
             }

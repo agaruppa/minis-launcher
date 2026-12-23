@@ -1065,6 +1065,7 @@ fun HomeScreen(
                                     swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
                                     rowVerticalPadding = homeRowPadding,
                                     rowMinHeight = homeTextRowMinHeight,
+                                    rowSpacingExtra = homePrefs.homeRowSpacingDp,
                                 )
                             }
 

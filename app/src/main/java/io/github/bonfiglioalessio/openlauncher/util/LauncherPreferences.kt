@@ -386,3 +386,55 @@ enum class FolderIconStyle(val id: String) {
             entries.firstOrNull { it.id == id } ?: GRID
     }
 }
+
+/**
+ * Side of the square box a Home folder icon is drawn in, in dp, at the built-in row spacing.
+ * The 2x2 preview and the category icon share the box, so the badge offset, the row alignment
+ * and the bounds the folder card is anchored to all stay the same for both styles.
+ */
+const val FOLDER_ICON_BOX_DP = 38f
+
+/**
+ * Floor of the folder box when the rows are tightened: 24 dp is the line height of the row
+ * label (bodyLarge, 24 sp), so at the tightest setting the icon is no taller than its own text
+ * line and never reads as a bigger block than the row. The 2x2 preview still works there: the
+ * cells and the gap between them scale with the box (14 dp and 2 dp at 38 dp become 8.8 dp and
+ * 1.3 dp at 24 dp), which leaves ~2.5 dp of inner padding inside the box.
+ */
+const val FOLDER_ICON_MIN_BOX_DP = 24f
+
+/** Geometry of the 2x2 preview at the built-in 38 dp box; everything scales with the box. */
+const val FOLDER_ICON_GRID_CELL_DP = 14f
+const val FOLDER_ICON_GRID_GAP_DP = 2f
+const val FOLDER_ICON_CORNER_DP = 14f
+
+/**
+ * Size of the folder icon box for a Home row spacing step, in dp.
+ *
+ * The rows already tighten through [homeRowVerticalPaddingDp] (which rests at its 2 dp floor
+ * from -16 dp on), so the folder icon shrinks with the *second half* of the step: 38 dp keeps
+ * the historical look at 0 dp and for every positive value, and negative spacing takes 1 dp of
+ * box per 2 dp of spacing down to the [FOLDER_ICON_MIN_BOX_DP] floor at -28 dp (the bottom of
+ * the slider). The box is always the smallest thing in a dense row: it is never clipped,
+ * because the row is at least as tall as the box plus its padding, and the gap between two
+ * folder boxes stays the row padding (4 dp at the floor) instead of collapsing.
+ */
+fun folderIconBoxDp(rowSpacingExtra: Int): Float =
+    (FOLDER_ICON_BOX_DP + minOf(clampHomeRowSpacingDp(rowSpacingExtra), 0) / 2f)
+        .coerceIn(FOLDER_ICON_MIN_BOX_DP, FOLDER_ICON_BOX_DP)
+
+/** Proportion the folder icon (box, corner radius, cells, badge offset) keeps: 1 at 0 dp. */
+fun folderIconScale(rowSpacingExtra: Int): Float =
+    folderIconBoxDp(rowSpacingExtra) / FOLDER_ICON_BOX_DP
+
+/** Corner radius of the folder box, in dp: 14 dp at the built-in size, 8.8 dp at the floor. */
+fun folderIconCornerDp(rowSpacingExtra: Int): Float =
+    FOLDER_ICON_CORNER_DP * folderIconScale(rowSpacingExtra)
+
+/** Side of one cell of the 2x2 preview, in dp: 14 dp at the built-in size, 8.8 dp at the floor. */
+fun folderIconCellDp(rowSpacingExtra: Int): Float =
+    FOLDER_ICON_GRID_CELL_DP * folderIconScale(rowSpacingExtra)
+
+/** Gap between the cells of the 2x2 preview, in dp: 2 dp at the built-in size, 1.3 dp at the floor. */
+fun folderIconGapDp(rowSpacingExtra: Int): Float =
+    FOLDER_ICON_GRID_GAP_DP * folderIconScale(rowSpacingExtra)

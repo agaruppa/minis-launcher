@@ -66,6 +66,11 @@ internal fun categoryAccent(category: AppCategory): Color = when (category) {
  * [AppCategory.displayName]); the glyph is tinted with [categoryAccent] inside the same rounded
  * box [FolderPreviewIcon] uses, so rows keep their height, alignment and badge offset.
  *
+ * [boxSize] is the 38 dp default on a normal Home row and the shrunk box of
+ * `folderIconBoxDp(rowSpacingExtra)` (down to 24 dp at -28 dp spacing) on a dense one; the
+ * glyph (`boxSize * 0.58f`), the corner radius and the fallback app icon follow it, so both
+ * folder styles shrink by the same amount and stay the same height as the row's text line.
+ *
  * Fallbacks, never a crash: a folder whose name matches no category shows the icon of its first
  * app; a folder with no apps at all shows the generic folder glyph in the neutral overlay tint.
  */
