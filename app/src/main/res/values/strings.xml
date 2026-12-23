@@ -460,7 +460,7 @@
     <string name="settings_subsection_widget_spacing">Home widget spacing</string>
     <string name="settings_widget_spacing_top">Extra space above widget</string>
     <string name="settings_widget_spacing_bottom">Extra space below widget</string>
-    <string name="settings_widget_spacing_desc">On top of the built-in 14 dp gap, in dp; 0 keeps the default look</string>
+    <string name="settings_widget_spacing_desc">On top of the built-in 14 dp gap, in dp; 0 keeps the default look, negative values also shrink the widget box</string>
     <string name="settings_widget_spacing_reset">Reset widget spacing</string>
     <string name="settings_widget_spacing_reset_desc">Back to the default gaps around the widget</string>
     <string name="settings_section_niagara_button">Niagara Button</string>

@@ -38,9 +38,16 @@ fun clampNiagaraButtonOffsetYDp(dp: Int): Int =
  * negative values tighten it, the floor is the built-in 14 dp so the widget never touches
  * the clock or the list.
  */
-const val MIN_WIDGET_SPACING_DP = -14
+const val MIN_WIDGET_SPACING_DP = -120
 const val MAX_WIDGET_SPACING_DP = 120
 const val DEFAULT_WIDGET_SPACING_DP = 0
+
+/**
+ * The widget host view is stretched to the carousel box (128/184/252 dp), so for a one-line
+ * widget most of the visible whitespace is inside that box, not in the 14 dp gap. Negative
+ * spacing therefore also shrinks the box, down to this floor.
+ */
+const val MIN_WIDGET_CAROUSEL_HEIGHT_DP = 64
 
 /** The gap the Home widget already had before the setting existed. */
 const val BASE_WIDGET_SPACING_DP = 14
@@ -50,6 +57,13 @@ fun clampWidgetSpacingDp(dp: Int): Int = dp.coerceIn(MIN_WIDGET_SPACING_DP, MAX_
 /** Total gap around the Home widget in dp: never below zero, whatever the stored value. */
 fun widgetSpacingDp(extraDp: Int): Int =
     (BASE_WIDGET_SPACING_DP + clampWidgetSpacingDp(extraDp)).coerceAtLeast(0)
+
+/**
+ * How much the widget box shrinks, in dp (0 or negative): only negative spacing tightens the
+ * box, positive spacing just adds whitespace around it.
+ */
+fun widgetBoxShrinkDp(topExtraDp: Int, bottomExtraDp: Int): Int =
+    minOf(clampWidgetSpacingDp(topExtraDp), 0) + minOf(clampWidgetSpacingDp(bottomExtraDp), 0)
 
 /**
  * Size of the date line under the clock, in sp. The range is strictly positive so no text

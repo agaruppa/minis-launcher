@@ -132,6 +132,7 @@ import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.buttonUrlLabel
 import io.github.bonfiglioalessio.openlauncher.util.widgetSpacingDp
+import io.github.bonfiglioalessio.openlauncher.util.widgetBoxShrinkDp
 import io.github.bonfiglioalessio.openlauncher.util.openUrl
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.HomeBoundarySwipeController
@@ -872,6 +873,11 @@ fun HomeScreen(
                                 widgets = resolvedHomeWidgets,
                                 hostManager = hostManager,
                                 carouselHeight = carouselHeight,
+                                // Negative spacing also tightens the widget box, not just the gaps.
+                                extraHeightDp = widgetBoxShrinkDp(
+                                    homePrefs.widgetSpacingTopDp,
+                                    homePrefs.widgetSpacingBottomDp,
+                                ),
                                 monochromeTheme = homePrefs.widgetMonochromeTheme,
                                 cornerRadiusDp = homePrefs.widgetCornerRadiusDp,
                                 onOpenWidgetManager = { modals.showEditWidgets = true },

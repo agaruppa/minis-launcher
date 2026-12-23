@@ -64,6 +64,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
+import io.github.bonfiglioalessio.openlauncher.util.MIN_WIDGET_CAROUSEL_HEIGHT_DP
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -73,6 +74,12 @@ fun HomeWidgetCarousel(
     widgets: List<ResolvedHomeWidget>,
     hostManager: HomeWidgetHostManager,
     carouselHeight: WidgetCarouselHeight,
+    /**
+     * Adjustment of the widget box height in dp (0 or negative), so tightening the spacing
+     * really shrinks the box the widget host view is stretched to. Never below
+     * [MIN_WIDGET_CAROUSEL_HEIGHT_DP].
+     */
+    extraHeightDp: Int = 0,
     onOpenWidgetManager: () -> Unit,
     onBoundsChanged: (Rect) -> Unit,
     modifier: Modifier = Modifier,
@@ -112,6 +119,8 @@ fun HomeWidgetCarousel(
         }
     }
 
+    val boxHeightDp = (carouselHeight.heightDp + extraHeightDp)
+        .coerceAtLeast(MIN_WIDGET_CAROUSEL_HEIGHT_DP)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -120,7 +129,7 @@ fun HomeWidgetCarousel(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(carouselHeight.heightDp.dp)
+                .height(boxHeightDp.dp)
                 .pointerInput(pagerState) {
                     val slop = viewConfiguration.touchSlop
                     val timeoutMs = maxOf(viewConfiguration.longPressTimeoutMillis, 550L)
@@ -219,7 +228,7 @@ fun HomeWidgetCarousel(
                                         hostManager.updateHostViewSize(
                                             view = hostView,
                                             widthDp = widthDp,
-                                            heightDp = carouselHeight.heightDp,
+                                            heightDp = boxHeightDp,
                                         )
                                     }
                                 }
