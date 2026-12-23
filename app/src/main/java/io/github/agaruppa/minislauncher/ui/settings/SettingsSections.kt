@@ -97,6 +97,41 @@ internal fun SettingsHubContent(
 }
 
 @Composable
+internal fun VibrationSettingsContent(
+    homePrefs: HomePrefs,
+    onHapticsEnabledChange: (Boolean) -> Unit,
+    onOpenStrengthDialog: () -> Unit,
+    onRailHapticsChange: (Boolean) -> Unit,
+    onHomeHapticsChange: (Boolean) -> Unit,
+) {
+    SectionHeader(title = stringResource(R.string.settings_section_vibration))
+    SettingsToggle(
+        title = stringResource(R.string.settings_haptics_enabled),
+        subtitle = stringResource(R.string.settings_haptics_enabled_desc),
+        checked = homePrefs.hapticsEnabled,
+        onCheckedChange = onHapticsEnabledChange,
+    )
+    SettingsAction(
+        title = stringResource(R.string.settings_haptics_strength),
+        subtitle = vibrationStrengthLabel(homePrefs.resolvedHapticsStrength),
+        onClick = onOpenStrengthDialog,
+    )
+    SectionHeader(title = stringResource(R.string.settings_haptics_surfaces))
+    SettingsToggle(
+        title = stringResource(R.string.settings_haptics_rail),
+        subtitle = stringResource(R.string.settings_haptics_rail_desc),
+        checked = homePrefs.hapticsRailEnabled,
+        onCheckedChange = onRailHapticsChange,
+    )
+    SettingsToggle(
+        title = stringResource(R.string.settings_haptics_home),
+        subtitle = stringResource(R.string.settings_haptics_home_desc),
+        checked = homePrefs.hapticsHomeEnabled,
+        onCheckedChange = onHomeHapticsChange,
+    )
+}
+
+@Composable
 internal fun LanguageSettingsContent(
     selectedLanguageLabel: String,
     onOpenLanguageDialog: () -> Unit,

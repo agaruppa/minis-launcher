@@ -54,6 +54,7 @@ import io.github.agaruppa.minislauncher.util.FolderIconStyle
 import io.github.agaruppa.minislauncher.util.HomeSwipeAction
 import io.github.agaruppa.minislauncher.util.HomeSwipeUpAction
 import io.github.agaruppa.minislauncher.util.ThemeMode
+import io.github.agaruppa.minislauncher.util.VibrationStrength
 import io.github.agaruppa.minislauncher.util.WebSearchEngine
 import io.github.agaruppa.minislauncher.util.clampClockSizeSp
 import io.github.agaruppa.minislauncher.util.clampDateTextSizeSp
@@ -148,6 +149,14 @@ data class HomePrefs(
     val doubleTapToLock: Boolean = false,
     val showAlphabetOnHome: Boolean = false,
     val alphabetRailPositionPercent: Int = 50,
+    /** Master switch of the tactile feedback: the alphabet rail and the Home rows. */
+    val hapticsEnabled: Boolean = true,
+    /** Strength of the tactile ticks, as [VibrationStrength.id]. */
+    val hapticsStrength: String = VibrationStrength.DEFAULT.id,
+    /** Tick when the alphabet rail moves to another letter. */
+    val hapticsRailEnabled: Boolean = true,
+    /** Tick when the magnified Home row under the finger changes. */
+    val hapticsHomeEnabled: Boolean = true,
     val bottomBarMode: String = BottomBarMode.NONE.id,
     val webSearchEngine: String = WebSearchEngine.DUCKDUCKGO.id,
     /** Search lists matching contacts; also needs READ_CONTACTS. */
@@ -185,6 +194,18 @@ data class HomePrefs(
     /** True when at least one surface shows notifications inline, so their texts must be read. */
     val anyInlineNotifications: Boolean
         get() = inlineNotificationsFavorites || inlineNotificationsFolders || inlineNotificationsAppList
+
+    /** Strength of the tactile ticks, with the default for unknown values. */
+    val resolvedHapticsStrength: VibrationStrength
+        get() = VibrationStrength.fromId(hapticsStrength)
+
+    /** True when the alphabet rail is allowed to tick. */
+    val railHapticsEnabled: Boolean
+        get() = hapticsEnabled && hapticsRailEnabled
+
+    /** True when the Home rows are allowed to tick. */
+    val homeHapticsEnabled: Boolean
+        get() = hapticsEnabled && hapticsHomeEnabled
 
     /** Typography scale for the Home screen. */
     val homeTextScale: Float
@@ -273,6 +294,14 @@ class PrefsRepository internal constructor(
         val DOUBLE_TAP_TO_LOCK = booleanPreferencesKey("double_tap_to_lock")
         val SHOW_ALPHABET_ON_HOME = booleanPreferencesKey("show_alphabet_on_home")
         val ALPHABET_RAIL_POSITION_PERCENT = intPreferencesKey("alphabet_rail_position_percent")
+        /** Master switch of the tactile feedback. */
+        val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
+        /** Strength of the tactile ticks: "light", "medium" or "strong". */
+        val HAPTICS_STRENGTH = stringPreferencesKey("haptics_strength")
+        /** Tick when the alphabet rail moves to another letter. */
+        val HAPTICS_RAIL_ENABLED = booleanPreferencesKey("haptics_rail_enabled")
+        /** Tick when the magnified Home row under the finger changes. */
+        val HAPTICS_HOME_ENABLED = booleanPreferencesKey("haptics_home_enabled")
         val BOTTOM_BAR_MODE = stringPreferencesKey("bottom_bar_mode")
         val WEB_SEARCH_ENGINE = stringPreferencesKey("web_search_engine")
         val SEARCH_CONTACTS = booleanPreferencesKey("search_contacts")
@@ -359,6 +388,10 @@ class PrefsRepository internal constructor(
             DOUBLE_TAP_TO_LOCK,
             SHOW_ALPHABET_ON_HOME,
             ALPHABET_RAIL_POSITION_PERCENT,
+            HAPTICS_ENABLED,
+            HAPTICS_STRENGTH,
+            HAPTICS_RAIL_ENABLED,
+            HAPTICS_HOME_ENABLED,
             BOTTOM_BAR_MODE,
             WEB_SEARCH_ENGINE,
             SEARCH_CONTACTS,
@@ -503,6 +536,10 @@ class PrefsRepository internal constructor(
             doubleTapToLock = p[DOUBLE_TAP_TO_LOCK] ?: false,
             showAlphabetOnHome = p[SHOW_ALPHABET_ON_HOME] ?: false,
             alphabetRailPositionPercent = (p[ALPHABET_RAIL_POSITION_PERCENT] ?: 50).coerceIn(0, 100),
+            hapticsEnabled = p[HAPTICS_ENABLED] ?: true,
+            hapticsStrength = VibrationStrength.fromId(p[HAPTICS_STRENGTH]).id,
+            hapticsRailEnabled = p[HAPTICS_RAIL_ENABLED] ?: true,
+            hapticsHomeEnabled = p[HAPTICS_HOME_ENABLED] ?: true,
             bottomBarMode = resolvedBottomBarMode,
             webSearchEngine = WebSearchEngine.fromId(p[WEB_SEARCH_ENGINE]).id,
             searchContacts = p[SEARCH_CONTACTS] ?: false,
@@ -781,6 +818,22 @@ class PrefsRepository internal constructor(
 
     suspend fun setAlphabetRailPositionPercent(percent: Int) {
         dataStore.edit { it[ALPHABET_RAIL_POSITION_PERCENT] = percent.coerceIn(0, 100) }
+    }
+
+    suspend fun setHapticsEnabled(enabled: Boolean) {
+        dataStore.edit { it[HAPTICS_ENABLED] = enabled }
+    }
+
+    suspend fun setHapticsStrength(strength: VibrationStrength) {
+        dataStore.edit { it[HAPTICS_STRENGTH] = strength.id }
+    }
+
+    suspend fun setHapticsRailEnabled(enabled: Boolean) {
+        dataStore.edit { it[HAPTICS_RAIL_ENABLED] = enabled }
+    }
+
+    suspend fun setHapticsHomeEnabled(enabled: Boolean) {
+        dataStore.edit { it[HAPTICS_HOME_ENABLED] = enabled }
     }
 
     suspend fun setBottomBarMode(modeId: String) {

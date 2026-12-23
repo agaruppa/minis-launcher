@@ -7,6 +7,8 @@
         tools:ignore="QueryAllPackagesPermission" />
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Normal permission, granted at install: the short tick of the alphabet rail and the Home rows. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Weather line under the date: Open-Meteo over HTTPS, no key and no Play Services account. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />

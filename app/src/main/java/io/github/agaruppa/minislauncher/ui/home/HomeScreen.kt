@@ -50,6 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -148,6 +149,7 @@ import io.github.agaruppa.minislauncher.util.widgetSpacingDp
 import io.github.agaruppa.minislauncher.util.widgetBoxShrinkDp
 import io.github.agaruppa.minislauncher.util.widgetBoxOffsetXDp
 import io.github.agaruppa.minislauncher.util.openUrl
+import io.github.agaruppa.minislauncher.util.rememberHapticTicker
 import io.github.agaruppa.minislauncher.util.BottomBarMode
 import io.github.agaruppa.minislauncher.util.HomeBoundarySwipeController
 import io.github.agaruppa.minislauncher.util.HomeSwipeAction
@@ -241,6 +243,20 @@ fun HomeScreen(
     val homeListState = rememberLazyListState()
     // Finger lens over the Home list: the row under the finger scales up, purely visually.
     val homeRowMagnifier = remember { HomeRowMagnifier() }
+    // Settings → Vibration: one ticker for the Home rows, one for the alphabet rail.
+    val homeHaptics = rememberHapticTicker(
+        enabled = homePrefs.homeHapticsEnabled,
+        strength = homePrefs.resolvedHapticsStrength,
+    )
+    val railHaptics = rememberHapticTicker(
+        enabled = homePrefs.railHapticsEnabled,
+        strength = homePrefs.resolvedHapticsStrength,
+    )
+    val rowSwitchHysteresisPx = with(density) { HOME_ROW_SWITCH_HYSTERESIS_DP.dp.toPx() }
+    SideEffect {
+        homeRowMagnifier.onRowChange = { homeHaptics.tick() }
+        homeRowMagnifier.rowSwitchHysteresisPx = rowSwitchHysteresisPx
+    }
     DisposableEffect(homeRowMagnifier) {
         onDispose { homeRowMagnifier.reset() }
     }
@@ -1553,6 +1569,7 @@ fun HomeScreen(
                     restingPositionPercent = homePrefs.alphabetRailPositionPercent,
                     currentEntry = currentRailEntry,
                     onAccessibilitySelect = { viewModel.jumpToRailEntry(it) },
+                    railHaptics = railHaptics,
                     modifier = Modifier
                         .align(if (homePrefs.leftHandMode) Alignment.CenterStart else Alignment.CenterEnd),
                 )
@@ -1584,6 +1601,7 @@ fun HomeScreen(
                     currentEntry = currentRailEntry,
                     exposeSemantics = railVisibility.activeSide == RailSide.LEFT,
                     onAccessibilitySelect = { viewModel.jumpToRailEntry(it) },
+                    railHaptics = railHaptics,
                     modifier = Modifier.align(Alignment.CenterStart),
                 )
                 NiagaraWaveRail(
@@ -1613,6 +1631,7 @@ fun HomeScreen(
                     currentEntry = currentRailEntry,
                     exposeSemantics = railVisibility.activeSide == RailSide.RIGHT,
                     onAccessibilitySelect = { viewModel.jumpToRailEntry(it) },
+                    railHaptics = railHaptics,
                     modifier = Modifier.align(Alignment.CenterEnd),
                 )
             }

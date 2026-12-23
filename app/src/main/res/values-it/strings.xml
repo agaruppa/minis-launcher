@@ -452,6 +452,23 @@
     <!-- Categorie e sottosezioni Impostazioni -->
     <string name="settings_category_home">Home e Notifiche</string>
     <string name="settings_category_navigation_search">Navigazione e Ricerca</string>
+    <string name="settings_section_vibration">Vibrazione</string>
+    <string name="settings_category_vibration_desc">Brevissimi impulsi per la barra alfabetica e le righe della Home</string>
+    <string name="settings_haptics_enabled">Risposta tattile</string>
+    <string name="settings_haptics_enabled_desc">Brevissimi impulsi leggeri al cambio di lettera sulla barra e al passaggio del dito su un’altra riga della Home</string>
+    <string name="settings_haptics_strength">Intensità</string>
+    <string name="settings_haptics_strength_desc">Quanto si sente un impulso</string>
+    <string name="settings_haptics_strength_light">Leggera</string>
+    <string name="settings_haptics_strength_light_desc">Appena percettibile: un tocco morbido</string>
+    <string name="settings_haptics_strength_medium">Media</string>
+    <string name="settings_haptics_strength_medium_desc">Percepibile ma discreta</string>
+    <string name="settings_haptics_strength_strong">Forte</string>
+    <string name="settings_haptics_strength_strong_desc">Impulso deciso, si sente anche con la cover</string>
+    <string name="settings_haptics_surfaces">Dove vibrare</string>
+    <string name="settings_haptics_rail">Barra alfabetica</string>
+    <string name="settings_haptics_rail_desc">Impulso quando la barra passa a un’altra lettera</string>
+    <string name="settings_haptics_home">Schermata Home</string>
+    <string name="settings_haptics_home_desc">Impulso quando il dito passa a un’altra riga</string>
     <string name="settings_category_system_backup">Sistema e Backup</string>
     <string name="settings_category_appearance_desc">Tema, icone, orologio, dimensione testo, schermo</string>
     <string name="settings_category_home_desc">Preferiti, widget, chip rapidi, media, notifiche</string>

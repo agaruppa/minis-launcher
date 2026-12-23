@@ -59,6 +59,11 @@ internal enum class SettingsCategory(
         subtitleRes = R.string.settings_category_navigation_search_desc,
         iconRes = R.drawable.ic_search,
     ),
+    VIBRATION(
+        titleRes = R.string.settings_section_vibration,
+        subtitleRes = R.string.settings_category_vibration_desc,
+        iconRes = R.drawable.ic_voice_wave,
+    ),
     SYSTEM_AND_BACKUP(
         titleRes = R.string.settings_category_system_backup,
         subtitleRes = R.string.settings_category_system_backup_desc,
@@ -81,6 +86,7 @@ internal fun SettingsCategory.needsAttention(
     SettingsCategory.FOLDERS,
     SettingsCategory.NIAGARA_BUTTON,
     SettingsCategory.APPEARANCE,
+    SettingsCategory.VIBRATION,
     SettingsCategory.SYSTEM_AND_BACKUP,
     -> false
 }

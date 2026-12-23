@@ -47,6 +47,7 @@ import io.github.agaruppa.minislauncher.util.normalizeButtonUrl
 import io.github.agaruppa.minislauncher.util.FavoritesDisplayMode
 import io.github.agaruppa.minislauncher.util.FolderIconStyle
 import io.github.agaruppa.minislauncher.util.ThemeMode
+import io.github.agaruppa.minislauncher.util.VibrationStrength
 import io.github.agaruppa.minislauncher.util.WebSearchEngine
 
 private const val MAX_FONT_NAME_LENGTH = 120
@@ -89,6 +90,9 @@ sealed class BackupSetting(val name: String) {
             Flag(PrefsRepository.SEARCH_CONTACTS),
             Flag(PrefsRepository.NIAGARA_BUTTON_ENABLED),
             Flag(PrefsRepository.WEATHER_ENABLED),
+            Flag(PrefsRepository.HAPTICS_ENABLED),
+            Flag(PrefsRepository.HAPTICS_RAIL_ENABLED),
+            Flag(PrefsRepository.HAPTICS_HOME_ENABLED),
             Number(PrefsRepository.TEXT_SIZE_SCALE, MIN_TEXT_SCALE_PERCENT..MAX_TEXT_SCALE_PERCENT),
             Number(PrefsRepository.HOME_TEXT_SIZE_SP, MIN_AREA_TEXT_SP..MAX_AREA_TEXT_SP),
             Number(PrefsRepository.DRAWER_TEXT_SIZE_SP, MIN_AREA_TEXT_SP..MAX_AREA_TEXT_SP),
@@ -131,6 +135,9 @@ sealed class BackupSetting(val name: String) {
             ),
             Number(PrefsRepository.ALPHABET_RAIL_POSITION_PERCENT, 0..100),
             Number(PrefsRepository.WIDGET_CORNER_RADIUS_DP, WIDGET_CORNER_RADIUS_AUTO..MAX_WIDGET_CORNER_RADIUS_DP),
+            Choice(PrefsRepository.HAPTICS_STRENGTH) { id ->
+                VibrationStrength.entries.idOrNull(id) { it.id }
+            },
             Choice(PrefsRepository.THEME_MODE) { id -> ThemeMode.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.CLOCK_STYLE) { id -> ClockStyle.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.CLOCK_FORMAT) { id -> ClockFormat.entries.idOrNull(id) { it.id } },

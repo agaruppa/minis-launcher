@@ -154,6 +154,7 @@ fun SettingsScreen(
     var showThemeDialog by remember { mutableStateOf(false) }
     var showFavoritesDisplayModeDialog by remember { mutableStateOf(false) }
     var showFolderIconStyleDialog by remember { mutableStateOf(false) }
+    var showVibrationStrengthDialog by remember { mutableStateOf(false) }
     var showQuickChipsPositionDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
@@ -812,6 +813,20 @@ fun SettingsScreen(
                             },
                         )
 
+                        SettingsCategory.VIBRATION -> VibrationSettingsContent(
+                            homePrefs = homePrefs,
+                            onHapticsEnabledChange = { enabled ->
+                                scope.launch { prefsRepository.setHapticsEnabled(enabled) }
+                            },
+                            onOpenStrengthDialog = { showVibrationStrengthDialog = true },
+                            onRailHapticsChange = { enabled ->
+                                scope.launch { prefsRepository.setHapticsRailEnabled(enabled) }
+                            },
+                            onHomeHapticsChange = { enabled ->
+                                scope.launch { prefsRepository.setHapticsHomeEnabled(enabled) }
+                            },
+                        )
+
                         SettingsCategory.SYSTEM_AND_BACKUP -> SystemAndBackupSettingsContent(
                             onExportBackup = { showExportBackup = true },
                             onImportBackup = {
@@ -1039,6 +1054,17 @@ fun SettingsScreen(
                 showFavoritesDisplayModeDialog = false
             },
             onDismiss = { showFavoritesDisplayModeDialog = false },
+        )
+    }
+
+    if (showVibrationStrengthDialog) {
+        VibrationStrengthPickerSheet(
+            selectedStrength = homePrefs.resolvedHapticsStrength,
+            onSelect = { strength ->
+                scope.launch { prefsRepository.setHapticsStrength(strength) }
+                showVibrationStrengthDialog = false
+            },
+            onDismiss = { showVibrationStrengthDialog = false },
         )
     }
 

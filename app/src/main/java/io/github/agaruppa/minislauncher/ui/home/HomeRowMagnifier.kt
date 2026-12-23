@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -43,6 +44,43 @@ fun computeHomeRowMagnifyScale(
     return 1f + (maxScale - 1f) * factor
 }
 
+/** Finger travel past the midpoint between two rows before the magnified row changes, in dp. */
+const val HOME_ROW_SWITCH_HYSTERESIS_DP = 10f
+
+/**
+ * Row the finger is on: the row whose centre is nearest [fingerY]. [previousCenter] is the centre
+ * of the row that was magnified before, and the switch away from it needs the finger to pass the
+ * midpoint between the two rows by [hysteresisPx]. The hysteresis is per row, not per pixel, so a
+ * finger resting on the boundary does not flap between the two rows.
+ *
+ * Returns the index into [centers], or -1 when there is nothing to pick from.
+ */
+fun resolveMagnifiedRowIndex(
+    centers: List<Float>,
+    fingerY: Float,
+    previousCenter: Float,
+    hysteresisPx: Float,
+): Int {
+    if (centers.isEmpty() || fingerY.isNaN()) return -1
+    var nearest = -1
+    var nearestDist = Float.MAX_VALUE
+    for (i in centers.indices) {
+        val center = centers[i]
+        if (center.isNaN() || center == Float.POSITIVE_INFINITY || center == Float.NEGATIVE_INFINITY) continue
+        val dist = abs(center - fingerY)
+        if (dist < nearestDist) {
+            nearestDist = dist
+            nearest = i
+        }
+    }
+    if (nearest < 0) return -1
+    if (previousCenter.isNaN()) return nearest
+    val previous = centers.indexOfFirst { it == previousCenter }
+    if (previous < 0 || previous == nearest) return nearest
+    val previousDist = abs(centers[previous] - fingerY)
+    return if (previousDist - nearestDist < hysteresisPx.coerceAtLeast(0f)) previous else nearest
+}
+
 /**
  * Per-row scratch holder: the row centre in root coordinates, refreshed on every placement
  * (including the ones caused by scrolling). Deliberately not snapshot state - the value is read
@@ -71,13 +109,64 @@ class HomeRowMagnifier {
     var pressed by mutableStateOf(false)
         private set
 
+    /**
+     * Called when the finger moves on to another row. Plain callback, not snapshot state: the
+     * screen wires it to the Home tick of the Vibration settings.
+     */
+    var onRowChange: (() -> Unit)? = null
+
+    /** Rows that are currently placed, each with its centre in root coordinates. */
+    private val rows = ArrayList<HomeRowMagnifySlot>()
+
+    /** Centre of the row that is magnified right now; NaN until the first row is picked. */
+    private var activeRowCenter = Float.NaN
+
+    /** Hysteresis of the row switch, in pixels; set by the screen from dp. */
+    var rowSwitchHysteresisPx: Float = 0f
+
+    fun attachRow(slot: HomeRowMagnifySlot) {
+        if (rows.none { it === slot }) rows.add(slot)
+    }
+
+    fun detachRow(slot: HomeRowMagnifySlot) {
+        rows.removeAll { it === slot }
+        // The row that was magnified is gone: forget it, so the next finger position is silent.
+        if (slot.centerY == activeRowCenter) activeRowCenter = Float.NaN
+    }
+
     fun onFingerDown(localY: Float) {
         pressed = true
         fingerY = listOriginY + localY
+        // The row under the finger at touch-down is picked silently: only a move to another row ticks.
+        activeRowCenter = nearestRowCenter(fingerY)
     }
 
     fun onFingerMove(localY: Float) {
         fingerY = listOriginY + localY
+        notifyRowChange(fingerY)
+    }
+
+    /** Ticks when the finger has clearly moved on to another row. */
+    private fun notifyRowChange(rootY: Float) {
+        val centers = rows.map { it.centerY }
+        val index = resolveMagnifiedRowIndex(
+            centers = centers,
+            fingerY = rootY,
+            previousCenter = activeRowCenter,
+            hysteresisPx = rowSwitchHysteresisPx,
+        )
+        if (index < 0) return
+        val picked = centers[index]
+        if (picked == activeRowCenter) return
+        val hadRow = !activeRowCenter.isNaN()
+        activeRowCenter = picked
+        if (hadRow) onRowChange?.invoke()
+    }
+
+    private fun nearestRowCenter(rootY: Float): Float {
+        val centers = rows.map { it.centerY }.filter { it.isFinite() }
+        val index = resolveMagnifiedRowIndex(centers, rootY, Float.NaN, 0f)
+        return if (index < 0) Float.NaN else centers[index]
     }
 
     /** Finger up or cancelled: the last position stays so the scale springs back instead of snapping. */
@@ -89,6 +178,7 @@ class HomeRowMagnifier {
     fun reset() {
         pressed = false
         fingerY = Float.NaN
+        activeRowCenter = Float.NaN
     }
 }
 
@@ -112,6 +202,10 @@ fun rememberHomeRowMagnifierModifier(
         ),
         label = "homeRowMagnify",
     )
+    DisposableEffect(magnifier, slot) {
+        magnifier.attachRow(slot)
+        onDispose { magnifier.detachRow(slot) }
+    }
     return Modifier
         .onGloballyPositioned { coordinates ->
             slot.centerY = coordinates.boundsInRoot().center.y

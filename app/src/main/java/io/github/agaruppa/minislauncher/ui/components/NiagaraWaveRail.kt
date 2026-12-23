@@ -63,10 +63,12 @@ import io.github.agaruppa.minislauncher.data.model.RailEntry
 import io.github.agaruppa.minislauncher.ui.theme.LocalOverlayText
 import io.github.agaruppa.minislauncher.ui.theme.HomeTextColor
 import io.github.agaruppa.minislauncher.ui.theme.WallpaperTextShadow
+import io.github.agaruppa.minislauncher.util.HapticTicker
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 data class WaveTransform(
     val translationX: Float,
@@ -92,6 +94,64 @@ fun computeWaveTransform(
         scale = 1f + 0.45f * factor,
         alpha = 0.68f + 0.32f * factor,
     )
+}
+
+/** Reach of the wave along the rail, in slots: the finger's letter plus its two neighbours. */
+const val RAIL_SPREAD_RADIUS_SLOTS = 3.2f
+
+/** How far a neighbour slides away from the finger at the peak of the wave, in slots. */
+const val RAIL_SPREAD_MAX_SLOTS = 0.45f
+
+/** Depth of the resting arc, in dp: the middle of the alphabet bows away from the edge. */
+const val RAIL_ARC_DEPTH_DP = 16f
+
+/**
+ * Horizontal offset of one letter in the resting arc: 0 at the two ends of the alphabet and
+ * [arcDepthPx] in the middle, following a parabola so the letters trace one smooth bow. The
+ * caller applies the side: the bow always points towards the middle of the screen.
+ */
+fun computeArcOffsetX(index: Int, count: Int, arcDepthPx: Float): Float {
+    if (count <= 1 || arcDepthPx <= 0f) return 0f
+    if (index < 0 || index >= count) return 0f
+    val t = index.toFloat() / (count - 1)
+    val bulge = 1f - (2f * t - 1f) * (2f * t - 1f)
+    return arcDepthPx * bulge.coerceIn(0f, 1f)
+}
+
+/**
+ * Slide of one letter along the rail while the finger rests at [focusY]: neighbours are pushed
+ * away from the finger (positive below it, negative above it), while the letter right under the
+ * finger stays put and only grows. Zero outside [radiusPx], so letters far away keep their slot.
+ */
+fun computeWaveSpreadY(
+    itemCenterY: Float,
+    focusY: Float,
+    radiusPx: Float,
+    maxSpreadPx: Float,
+): Float {
+    if (radiusPx <= 0f || maxSpreadPx <= 0f) return 0f
+    if (itemCenterY.isNaN() || focusY.isNaN()) return 0f
+    val delta = itemCenterY - focusY
+    val dist = abs(delta)
+    if (dist <= 0f || dist >= radiusPx) return 0f
+    val factor = sin(PI.toFloat() * (dist / radiusPx))
+    return if (delta > 0f) maxSpreadPx * factor else -maxSpreadPx * factor
+}
+
+/** Index of the rail slot nearest to [y] (rail coordinates): the letter the release snaps to. */
+fun nearestRailIndex(y: Float, railTopPx: Float, railHeightPx: Float, count: Int): Int {
+    if (count <= 0 || railHeightPx <= 0f) return -1
+    if (y.isNaN() || railTopPx.isNaN()) return -1
+    val slot = railHeightPx / count
+    val raw = (y - railTopPx) / slot - 0.5f
+    return raw.roundToInt().coerceIn(0, count - 1)
+}
+
+/** Centre of slot [index] in rail coordinates: where the release snap parks the wave. */
+fun railSlotCenterY(index: Int, railTopPx: Float, railHeightPx: Float, count: Int): Float {
+    if (count <= 0 || railHeightPx <= 0f) return Float.NaN
+    val slot = railHeightPx / count
+    return railTopPx + (index.coerceIn(0, count - 1) + 0.5f) * slot
 }
 
 /** Extra pop of the rail letter that sits exactly under the finger: 30 % on top of the wave. */
@@ -327,6 +387,8 @@ fun NiagaraWaveRail(
     currentEntry: RailEntry? = activeEntry,
     exposeSemantics: Boolean = true,
     onAccessibilitySelect: (RailEntry) -> Unit = {},
+    /** Tick of the rail: the caller wires it to the Vibration settings; null keeps the view haptic. */
+    railHaptics: HapticTicker? = null,
 ) {
     val density = LocalDensity.current
     val view = LocalView.current
@@ -347,7 +409,9 @@ fun NiagaraWaveRail(
     val exclusionHeightPx = with(density) { 200.dp.toPx() }
     val minRailTopPx = with(density) { 48.dp.toPx() }
     val bottomMarginPx = with(density) { 36.dp.toPx() }
-    val badgeGapPx = with(density) { 38.dp.toPx() }
+    val arcDepthPx = with(density) { RAIL_ARC_DEPTH_DP.dp.toPx() }
+    // The bubble sits clear of the arc, so the bow never runs into the big letter.
+    val badgeGapPx = with(density) { 38.dp.toPx() } + arcDepthPx
     val badgeHalfPx = with(density) { (metrics.bubbleOuterSizeDp * 0.5f).dp.toPx() }
     val badgeEdgeMarginPx = with(density) { 56.dp.toPx() }
     val dragStartSlopPx = with(density) { 6.dp.toPx() }
@@ -363,8 +427,12 @@ fun NiagaraWaveRail(
     val railTopState = remember { mutableFloatStateOf(Float.NaN) }
     val fingerYState = remember { mutableFloatStateOf(-10_000f) }
     val distFromEdgeState = remember { mutableFloatStateOf(0f) }
+    // Letter the release snaps to: the wave settles there instead of jumping back from the finger.
+    val snapFocusYState = remember { mutableFloatStateOf(Float.NaN) }
 
     val currentIsVisible by rememberUpdatedState(isVisible)
+    val currentIsScrubbing by rememberUpdatedState(isScrubbing)
+    val currentRailHaptics by rememberUpdatedState(railHaptics)
     val currentAllowSystemBackGesture by rememberUpdatedState(allowSystemBackGesture)
     val currentRestingAlpha by rememberUpdatedState(restingAlpha)
     val currentRestingPositionPercent by rememberUpdatedState(restingPositionPercent)
@@ -390,6 +458,12 @@ fun NiagaraWaveRail(
     val hitWidth = metrics.hitWidthDp.dp
 
     fun triggerHaptic(entry: RailEntry) {
+        val ticker = currentRailHaptics
+        if (ticker != null) {
+            // Settings → Vibration owns the rail tick: amplitude and both switches live there.
+            ticker.tick()
+            return
+        }
         val isBoundary = entry == RailEntry.Favorites || entry == RailEntry.Work ||
             entry == RailEntry.Private || entry == RailEntry.Launcher
         val constant = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -423,6 +497,13 @@ fun NiagaraWaveRail(
         val maxTop = resolveMaxTopPx(totalH, railH)
         val raw = railTopState.floatValue
         return if (raw.isNaN()) resolveRestingRailTop(totalH, railH) else raw.coerceIn(minRailTopPx, maxTop)
+    }
+
+    /** Where the wave is centred: the finger while scrubbing, the snapped letter afterwards. */
+    fun resolveFocusY(): Float {
+        if (currentIsScrubbing) return fingerYState.floatValue
+        val snap = snapFocusYState.floatValue
+        return if (snap.isNaN()) fingerYState.floatValue else snap
     }
 
     LaunchedEffect(isOnHome, isScrubbing, restingPositionPercent, containerHeightPx, railHeightPx) {
@@ -583,7 +664,9 @@ fun NiagaraWaveRail(
     Box(
         modifier = modifier
             .fillMaxHeight()
-            .width(hitWidth)
+            // The arc draws the middle letters up to RAIL_ARC_DEPTH_DP inwards, so the touch
+            // strip grows by the same amount: a tap on the bowed part of the alphabet still lands.
+            .width(hitWidth + RAIL_ARC_DEPTH_DP.dp)
             .then(exclusionModifier)
             .then(semanticsModifier)
             .onSizeChanged { containerHeightPx = it.height }
@@ -692,6 +775,17 @@ fun NiagaraWaveRail(
                         }
                     } finally {
                         if (scrubbingStarted) {
+                            // Release snap: remember the nearest letter so the wave settles on it.
+                            val snapH = resolveRailHeightPx()
+                            val snapTop = resolveEffectiveRailTop()
+                            val snapIndex = nearestRailIndex(
+                                y = fingerYState.floatValue,
+                                railTopPx = snapTop,
+                                railHeightPx = snapH,
+                                count = entries.size,
+                            )
+                            val snapY = railSlotCenterY(snapIndex, snapTop, snapH, entries.size)
+                            if (!snapY.isNaN()) snapFocusYState.floatValue = snapY
                             currentOnScrubEnd()
                         }
                     }
@@ -733,18 +827,30 @@ fun NiagaraWaveRail(
                         pullDeadzonePx = pullDeadzonePx,
                         maxTotalShiftPx = maxTotalShiftPx,
                     )
-                    val itemCenterY = effectiveTop + (index + 0.5f) * (railH / count)
+                    val slotHeightPx = railH / count
+                    val focusY = resolveFocusY()
+                    val itemCenterY = effectiveTop + (index + 0.5f) * slotHeightPx
                     val wave = computeWaveTransform(
                         itemCenterY = itemCenterY,
-                        fingerY = fingerYState.floatValue,
+                        fingerY = focusY,
                         waveRadiusPx = effectiveRadius,
                         maxShiftPx = effectiveShift,
                         leftHandMode = leftHandMode,
                     )
-                    translationX = wave.translationX * progress
-                    val slotHeightPx = railH / count
+                    // Resting arc: the alphabet bows away from the edge, the ends stay put.
+                    val direction = if (leftHandMode) 1f else -1f
+                    val arcX = computeArcOffsetX(index, entries.size, arcDepthPx) * direction
+                    translationX = arcX + wave.translationX * progress
+                    // Wave: the letters around the finger slide apart along the rail, so the
+                    // neighbours of the active letter make room for it to grow.
+                    translationY = computeWaveSpreadY(
+                        itemCenterY = itemCenterY,
+                        focusY = focusY,
+                        radiusPx = slotHeightPx * RAIL_SPREAD_RADIUS_SLOTS,
+                        maxSpreadPx = slotHeightPx * RAIL_SPREAD_MAX_SLOTS,
+                    ) * progress
                     val pop = computeFingerPopFactor(
-                        distancePx = abs(itemCenterY - fingerYState.floatValue),
+                        distancePx = abs(itemCenterY - focusY),
                         radiusPx = slotHeightPx * 0.62f,
                     )
                     val scale = (1f + (wave.scale - 1f) * progress) * (1f + RAIL_FINGER_POP_MAX * pop * progress)
@@ -821,7 +927,7 @@ fun NiagaraWaveRail(
                     val maxBadgeShift = (screenWidthPx - badgeEdgeMarginPx).coerceAtLeast(baseMaxShiftPx)
                     val badgeShift = (effectiveShift + badgeGapPx).coerceAtMost(maxBadgeShift)
                     translationX = direction * badgeShift * progress
-                    translationY = fingerYState.floatValue
+                    translationY = resolveFocusY()
                         .coerceIn(effectiveTop, effectiveTop + railH) - badgeHalfPx
                     // The big letter grows out of the rail instead of just fading in.
                     val bubbleScale = 0.72f + 0.28f * progress

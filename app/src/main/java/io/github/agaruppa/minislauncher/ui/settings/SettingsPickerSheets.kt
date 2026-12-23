@@ -38,6 +38,7 @@ import io.github.agaruppa.minislauncher.util.ClockFormat
 import io.github.agaruppa.minislauncher.util.ClockStyle
 import io.github.agaruppa.minislauncher.util.FavoritesDisplayMode
 import io.github.agaruppa.minislauncher.util.FolderIconStyle
+import io.github.agaruppa.minislauncher.util.VibrationStrength
 import io.github.agaruppa.minislauncher.util.HomeSwipeUpAction
 import io.github.agaruppa.minislauncher.util.IconPackInfo
 import io.github.agaruppa.minislauncher.util.QuickChipsPosition
@@ -504,6 +505,43 @@ internal fun FolderIconStylePickerSheet(
                     subtitle = folderIconStyleDesc(style),
                     selected = selectedStyle == style,
                     onClick = { onSelect(style) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun VibrationStrengthPickerSheet(
+    selectedStrength: VibrationStrength,
+    onSelect: (VibrationStrength) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 6.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_haptics_strength),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SheetInk,
+            )
+            Text(
+                text = stringResource(R.string.settings_haptics_strength_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = SheetInk.copy(alpha = 0.7f),
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            VibrationStrength.entries.forEach { strength ->
+                PickerOptionRow(
+                    title = vibrationStrengthLabel(strength),
+                    subtitle = vibrationStrengthDesc(strength),
+                    selected = selectedStrength == strength,
+                    onClick = { onSelect(strength) },
                 )
             }
         }

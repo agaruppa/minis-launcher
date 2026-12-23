@@ -10,6 +10,7 @@ import io.github.agaruppa.minislauncher.data.model.serializeStoredHomeWidgets
 import io.github.agaruppa.minislauncher.data.repository.PrefsRepository
 import io.github.agaruppa.minislauncher.util.AppLocale
 import io.github.agaruppa.minislauncher.util.ClockFontPreset
+import io.github.agaruppa.minislauncher.util.VibrationStrength
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -172,6 +173,62 @@ class BackupParityTest {
         // Without the font file the font preset falls back to the default, as before.
         val noFont = planRestore(backup, target(installed, hasCustomFont = false))
         assertFalse(PrefsRepository.CLOCK_FONT_PRESET in noFont.prefValues)
+    }
+
+    @Test
+    fun `the vibration switches and strength survive a backup round-trip`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.HAPTICS_ENABLED to false,
+            PrefsRepository.HAPTICS_RAIL_ENABLED to true,
+            PrefsRepository.HAPTICS_HOME_ENABLED to false,
+            PrefsRepository.HAPTICS_STRENGTH to VibrationStrength.STRONG.id,
+        )
+        val settings = exportSettings(prefs, phone)
+        assertEquals(false, settings.flags[PrefsRepository.HAPTICS_ENABLED.name])
+        assertEquals(true, settings.flags[PrefsRepository.HAPTICS_RAIL_ENABLED.name])
+        assertEquals(false, settings.flags[PrefsRepository.HAPTICS_HOME_ENABLED.name])
+        assertEquals(VibrationStrength.STRONG.id, settings.choices[PrefsRepository.HAPTICS_STRENGTH.name])
+
+        val backup = roundTrip(
+            LauncherBackup(
+                appVersion = "1.0.6",
+                language = "en",
+                settings = settings,
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        val plan = planRestore(backup, target(emptyList()))
+        assertEquals(false, plan.prefValues[PrefsRepository.HAPTICS_ENABLED])
+        assertEquals(true, plan.prefValues[PrefsRepository.HAPTICS_RAIL_ENABLED])
+        assertEquals(false, plan.prefValues[PrefsRepository.HAPTICS_HOME_ENABLED])
+        assertEquals(VibrationStrength.STRONG.id, plan.prefValues[PrefsRepository.HAPTICS_STRENGTH])
+    }
+
+    @Test
+    fun `a vibration strength the build does not know is dropped instead of restored`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.HAPTICS_STRENGTH to "shiver",
+            PrefsRepository.HAPTICS_ENABLED to true,
+        )
+        val settings = exportSettings(prefs, phone)
+        assertNull(settings.choices[PrefsRepository.HAPTICS_STRENGTH.name])
+        assertEquals(true, settings.flags[PrefsRepository.HAPTICS_ENABLED.name])
+
+        val backup = roundTrip(
+            LauncherBackup(
+                appVersion = "1.0.6",
+                language = "en",
+                settings = BackupSettingValues(
+                    flags = mapOf(PrefsRepository.HAPTICS_ENABLED.name to true),
+                    choices = mapOf(PrefsRepository.HAPTICS_STRENGTH.name to "shiver"),
+                ),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        val plan = planRestore(backup, target(emptyList()))
+        assertNull(plan.prefValues[PrefsRepository.HAPTICS_STRENGTH])
     }
 
     @Test

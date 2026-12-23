@@ -40,6 +40,7 @@ import io.github.agaruppa.minislauncher.util.FavoritesDisplayMode
 import io.github.agaruppa.minislauncher.util.FolderIconStyle
 import io.github.agaruppa.minislauncher.util.QuickChipsPosition
 import io.github.agaruppa.minislauncher.util.ThemeMode
+import io.github.agaruppa.minislauncher.util.VibrationStrength
 import kotlin.math.roundToInt
 
 @Composable
@@ -437,6 +438,20 @@ internal fun SettingsAction(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+@Composable
+internal fun vibrationStrengthLabel(strength: VibrationStrength): String = when (strength) {
+    VibrationStrength.LIGHT -> stringResource(R.string.settings_haptics_strength_light)
+    VibrationStrength.MEDIUM -> stringResource(R.string.settings_haptics_strength_medium)
+    VibrationStrength.STRONG -> stringResource(R.string.settings_haptics_strength_strong)
+}
+
+@Composable
+internal fun vibrationStrengthDesc(strength: VibrationStrength): String = when (strength) {
+    VibrationStrength.LIGHT -> stringResource(R.string.settings_haptics_strength_light_desc)
+    VibrationStrength.MEDIUM -> stringResource(R.string.settings_haptics_strength_medium_desc)
+    VibrationStrength.STRONG -> stringResource(R.string.settings_haptics_strength_strong_desc)
 }
 
 @Composable

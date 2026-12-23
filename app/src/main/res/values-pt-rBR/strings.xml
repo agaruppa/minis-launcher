@@ -453,6 +453,23 @@
     <!-- Settings categories and subsections -->
     <string name="settings_category_home">Tela inicial e notificações</string>
     <string name="settings_category_navigation_search">Navegação e busca</string>
+    <string name="settings_section_vibration">Vibração</string>
+    <string name="settings_category_vibration_desc">Toques curtos para a barra alfabética e as linhas da tela inicial</string>
+    <string name="settings_haptics_enabled">Resposta tátil</string>
+    <string name="settings_haptics_enabled_desc">Toques curtos e leves ao mudar de letra na barra e ao passar o dedo para outra linha da tela inicial</string>
+    <string name="settings_haptics_strength">Intensidade</string>
+    <string name="settings_haptics_strength_desc">O quanto cada toque é sentido</string>
+    <string name="settings_haptics_strength_light">Leve</string>
+    <string name="settings_haptics_strength_light_desc">Quase imperceptível: um toque suave</string>
+    <string name="settings_haptics_strength_medium">Média</string>
+    <string name="settings_haptics_strength_medium_desc">Perceptível, mas discreta</string>
+    <string name="settings_haptics_strength_strong">Forte</string>
+    <string name="settings_haptics_strength_strong_desc">Toque firme, dá para sentir mesmo com capa</string>
+    <string name="settings_haptics_surfaces">Onde vibrar</string>
+    <string name="settings_haptics_rail">Barra alfabética</string>
+    <string name="settings_haptics_rail_desc">Toque quando a barra passa para outra letra</string>
+    <string name="settings_haptics_home">Tela inicial</string>
+    <string name="settings_haptics_home_desc">Toque quando o dedo passa para outra linha</string>
     <string name="settings_category_system_backup">Sistema e backup</string>
     <string name="settings_category_appearance_desc">Tema, pacote de ícones, relógio, tamanho do texto, tela</string>
     <string name="settings_category_home_desc">Favoritos, widgets, atalhos rápidos, mídia, notificações</string>
