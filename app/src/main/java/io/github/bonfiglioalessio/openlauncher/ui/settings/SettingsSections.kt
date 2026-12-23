@@ -34,6 +34,12 @@ import io.github.bonfiglioalessio.openlauncher.ui.home.widgetHeightLabelRes
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
+import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_OFFSET_X_DP
+import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_OFFSET_Y_DP
+import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.MIN_HOME_OFFSET_X_DP
+import io.github.bonfiglioalessio.openlauncher.util.MIN_HOME_OFFSET_Y_DP
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import kotlin.math.roundToInt
@@ -79,9 +85,21 @@ internal fun AppearanceSettingsContent(
     onWallpaperDimChangeFinished: (Int) -> Unit,
     onHideStatusBarChange: (Boolean) -> Unit,
     onHideNavBarChange: (Boolean) -> Unit,
+    onClockSizeSpChangeFinished: (Int) -> Unit,
+    onHomeOffsetXChangeFinished: (Int) -> Unit,
+    onHomeOffsetYChangeFinished: (Int) -> Unit,
 ) {
     var textScaleSlider by remember(homePrefs.textSizeScale) {
         mutableFloatStateOf(homePrefs.textSizeScale)
+    }
+    var clockSizeSlider by remember(homePrefs.clockSizeSp) {
+        mutableFloatStateOf(homePrefs.clockSizeSp.toFloat())
+    }
+    var homeOffsetXSlider by remember(homePrefs.homeOffsetXDp) {
+        mutableFloatStateOf(homePrefs.homeOffsetXDp.toFloat())
+    }
+    var homeOffsetYSlider by remember(homePrefs.homeOffsetYDp) {
+        mutableFloatStateOf(homePrefs.homeOffsetYDp.toFloat())
     }
     var homeTextSpSlider by remember(homePrefs.homeTextSizeSp) {
         mutableFloatStateOf(homePrefs.homeTextSizeSp.toFloat())
@@ -110,6 +128,16 @@ internal fun AppearanceSettingsContent(
             stringResource(selectedClockFormat.labelRes)
         }",
         onClick = onOpenClockDialog,
+    )
+    TextSizeSpSlider(
+        title = stringResource(R.string.settings_clock_size),
+        subtitle = stringResource(R.string.settings_clock_size_desc),
+        value = clockSizeSlider,
+        onValueChange = { clockSizeSlider = it },
+        onValueChangeFinished = { onClockSizeSpChangeFinished(clockSizeSlider.roundToInt()) },
+        minSp = MIN_CLOCK_SIZE_SP,
+        maxSp = MAX_CLOCK_SIZE_SP,
+        maxPreviewSp = 28,
     )
 
     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
@@ -169,6 +197,43 @@ internal fun AppearanceSettingsContent(
         checked = homePrefs.hideNavBar,
         onCheckedChange = onHideNavBarChange,
     )
+
+    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+    SectionHeader(stringResource(R.string.settings_subsection_home_offset))
+    val offsetX = homeOffsetXSlider.roundToInt()
+    val offsetY = homeOffsetYSlider.roundToInt()
+    TextSizeSpSlider(
+        title = stringResource(R.string.settings_home_offset_x),
+        subtitle = stringResource(R.string.settings_home_offset_desc),
+        value = homeOffsetXSlider,
+        onValueChange = { homeOffsetXSlider = it },
+        onValueChangeFinished = { onHomeOffsetXChangeFinished(homeOffsetXSlider.roundToInt()) },
+        minSp = MIN_HOME_OFFSET_X_DP,
+        maxSp = MAX_HOME_OFFSET_X_DP,
+        maxPreviewSp = 20,
+    )
+    TextSizeSpSlider(
+        title = stringResource(R.string.settings_home_offset_y),
+        subtitle = stringResource(R.string.settings_home_offset_desc),
+        value = homeOffsetYSlider,
+        onValueChange = { homeOffsetYSlider = it },
+        onValueChangeFinished = { onHomeOffsetYChangeFinished(homeOffsetYSlider.roundToInt()) },
+        minSp = MIN_HOME_OFFSET_Y_DP,
+        maxSp = MAX_HOME_OFFSET_Y_DP,
+        maxPreviewSp = 20,
+    )
+    if (offsetX != 0 || offsetY != 0) {
+        SettingsAction(
+            title = stringResource(R.string.settings_home_offset_reset),
+            subtitle = stringResource(R.string.settings_home_offset_reset_desc),
+            onClick = {
+                homeOffsetXSlider = 0f
+                homeOffsetYSlider = 0f
+                onHomeOffsetXChangeFinished(0)
+                onHomeOffsetYChangeFinished(0)
+            },
+        )
+    }
 }
 
 @Composable
@@ -189,6 +254,11 @@ internal fun HomeSettingsContent(
     onOpenInlineNotificationsDialog: () -> Unit,
     onOrganizeIntoFolders: () -> Unit = {},
     organizeSubtitle: String? = null,
+    niagaraTapAppLabel: String = "",
+    niagaraSwipeAppLabel: String = "",
+    onNiagaraButtonEnabledChange: (Boolean) -> Unit = {},
+    onOpenNiagaraTapAppPicker: () -> Unit = {},
+    onOpenNiagaraSwipeAppPicker: () -> Unit = {},
 ) {
     SectionHeader(stringResource(R.string.settings_section_folders))
     SettingsAction(
@@ -298,6 +368,27 @@ internal fun HomeSettingsContent(
         ),
         onClick = onOpenInlineNotificationsDialog,
     )
+
+    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+    SectionHeader(stringResource(R.string.settings_section_niagara_button))
+    SettingsToggle(
+        title = stringResource(R.string.settings_niagara_button),
+        subtitle = stringResource(R.string.settings_niagara_button_desc),
+        checked = homePrefs.niagaraButtonEnabled,
+        onCheckedChange = onNiagaraButtonEnabledChange,
+    )
+    if (homePrefs.niagaraButtonEnabled) {
+        SettingsAction(
+            title = stringResource(R.string.settings_niagara_button_tap_app),
+            subtitle = niagaraTapAppLabel,
+            onClick = onOpenNiagaraTapAppPicker,
+        )
+        SettingsAction(
+            title = stringResource(R.string.settings_niagara_button_swipe_app),
+            subtitle = niagaraSwipeAppLabel,
+            onClick = onOpenNiagaraSwipeAppPicker,
+        )
+    }
 }
 
 @Composable

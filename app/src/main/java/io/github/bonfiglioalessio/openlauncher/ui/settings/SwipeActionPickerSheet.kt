@@ -53,6 +53,8 @@ fun SwipeActionPickerSheet(
     apps: List<AppInfo>,
     onSelect: (HomeSwipeAction) -> Unit,
     modifier: Modifier = Modifier,
+    /** False for pickers that only accept one app (e.g. the Niagara Button apps). */
+    showAllAppsOption: Boolean = true,
 ) {
     var query by remember { mutableStateOf("") }
     val trimmedQuery = query.trim()
@@ -157,13 +159,15 @@ fun SwipeActionPickerSheet(
                         onClick = { onSelect(HomeSwipeAction.None) },
                     )
                 }
-                item(key = "__all_apps__") {
-                    SwipePickerOptionRow(
-                        title = stringResource(R.string.swipe_action_all_apps),
-                        subtitle = stringResource(R.string.swipe_action_all_apps_desc),
-                        selected = selectedAction == HomeSwipeAction.AllApps,
-                        onClick = { onSelect(HomeSwipeAction.AllApps) },
-                    )
+                if (showAllAppsOption) {
+                    item(key = "__all_apps__") {
+                        SwipePickerOptionRow(
+                            title = stringResource(R.string.swipe_action_all_apps),
+                            subtitle = stringResource(R.string.swipe_action_all_apps_desc),
+                            selected = selectedAction == HomeSwipeAction.AllApps,
+                            onClick = { onSelect(HomeSwipeAction.AllApps) },
+                        )
+                    }
                 }
                 item(key = "__divider__") {
                     HorizontalDivider(

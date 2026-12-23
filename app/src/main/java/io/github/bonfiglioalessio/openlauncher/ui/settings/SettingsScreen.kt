@@ -57,6 +57,7 @@ import io.github.bonfiglioalessio.openlauncher.MainActivity
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.backup.BackupReadResult
 import io.github.bonfiglioalessio.openlauncher.data.backup.LauncherBackup
+import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
@@ -140,6 +141,8 @@ fun SettingsScreen(
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
     var editingSwipeDirection by remember { mutableStateOf<HorizontalSwipeDirection?>(null) }
+    var showNiagaraTapPicker by remember { mutableStateOf(false) }
+    var showNiagaraSwipePicker by remember { mutableStateOf(false) }
     var organizeSubtitle by remember { mutableStateOf<String?>(null) }
     val failedLabel = stringResource(R.string.settings_organize_folders_failed)
     val doneLabel = stringResource(R.string.settings_organize_folders_done)
@@ -300,6 +303,15 @@ fun SettingsScreen(
                 appList.firstOrNull { it.appKey == action.appKey }?.appLabel
                     ?: action.appKey.substringBefore('|')
             }
+        }
+    }
+    val formatAppKeyLabel: (String?) -> String = { key ->
+        val trimmedKey = key?.trim().orEmpty()
+        if (trimmedKey.isEmpty()) {
+            swipeOffLabel
+        } else {
+            appList.firstOrNull { it.appKey == trimmedKey }?.appLabel
+                ?: trimmedKey.substringBefore('|')
         }
     }
     val fontPickerLauncher = rememberLauncherForActivityResult(
@@ -498,6 +510,15 @@ fun SettingsScreen(
                             onHideNavBarChange = { enabled ->
                                 scope.launch { prefsRepository.setHideNavBar(enabled) }
                             },
+                            onClockSizeSpChangeFinished = { sp ->
+                                scope.launch { prefsRepository.setClockSizeSp(sp) }
+                            },
+                            onHomeOffsetXChangeFinished = { dp ->
+                                scope.launch { prefsRepository.setHomeOffsetXDp(dp) }
+                            },
+                            onHomeOffsetYChangeFinished = { dp ->
+                                scope.launch { prefsRepository.setHomeOffsetYDp(dp) }
+                            },
                         )
 
                         SettingsCategory.HOME -> HomeSettingsContent(
@@ -536,6 +557,13 @@ fun SettingsScreen(
                                 }
                             },
                             organizeSubtitle = organizeSubtitle,
+                            niagaraTapAppLabel = formatAppKeyLabel(homePrefs.niagaraButtonAppKey),
+                            niagaraSwipeAppLabel = formatAppKeyLabel(homePrefs.niagaraButtonSwipeAppKey),
+                            onNiagaraButtonEnabledChange = { enabled ->
+                                scope.launch { prefsRepository.setNiagaraButtonEnabled(enabled) }
+                            },
+                            onOpenNiagaraTapAppPicker = { showNiagaraTapPicker = true },
+                            onOpenNiagaraSwipeAppPicker = { showNiagaraSwipePicker = true },
                         )
 
                         SettingsCategory.NAVIGATION_AND_SEARCH -> NavigationAndSearchSettingsContent(
@@ -841,6 +869,34 @@ fun SettingsScreen(
         }
     }
 
+    if (showNiagaraTapPicker) {
+        NiagaraButtonAppPickerSheet(
+            title = stringResource(R.string.settings_niagara_button_tap_app),
+            selectedAppKey = homePrefs.niagaraButtonAppKey,
+            apps = appList.filterNot { it.isPrivateSpace },
+            iconPackKey = homePrefs.iconPackPackage,
+            onSelect = { appKey ->
+                scope.launch { prefsRepository.setNiagaraButtonAppKey(appKey) }
+                showNiagaraTapPicker = false
+            },
+            onDismiss = { showNiagaraTapPicker = false },
+        )
+    }
+
+    if (showNiagaraSwipePicker) {
+        NiagaraButtonAppPickerSheet(
+            title = stringResource(R.string.settings_niagara_button_swipe_app),
+            selectedAppKey = homePrefs.niagaraButtonSwipeAppKey,
+            apps = appList.filterNot { it.isPrivateSpace },
+            iconPackKey = homePrefs.iconPackPackage,
+            onSelect = { appKey ->
+                scope.launch { prefsRepository.setNiagaraButtonSwipeAppKey(appKey) }
+                showNiagaraSwipePicker = false
+            },
+            onDismiss = { showNiagaraSwipePicker = false },
+        )
+    }
+
     if (showLanguageDialog) {
         LanguagePickerSheet(
             selectedTag = appLanguageTag,
@@ -901,5 +957,39 @@ fun SettingsScreen(
             },
             onDismiss = { showAccessibilityDisclosure = false },
         )
+    }
+}
+
+/**
+ * Sheet that binds one app to the Niagara Button (tap or swipe up). Wraps the shared app
+ * picker: only apps are offered, "Off" clears the binding.
+ */
+@Composable
+private fun NiagaraButtonAppPickerSheet(
+    title: String,
+    selectedAppKey: String?,
+    apps: List<AppInfo>,
+    iconPackKey: String?,
+    onSelect: (String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        CompositionLocalProvider(LocalIconPackKey provides iconPackKey) {
+            SwipeActionPickerSheet(
+                title = title,
+                selectedAction = selectedAppKey?.takeIf { it.isNotBlank() }
+                    ?.let { HomeSwipeAction.LaunchApp(it) }
+                    ?: HomeSwipeAction.None,
+                apps = apps,
+                showAllAppsOption = false,
+                onSelect = { chosen ->
+                    when (chosen) {
+                        is HomeSwipeAction.LaunchApp -> onSelect(chosen.appKey)
+                        HomeSwipeAction.None -> onSelect(null)
+                        else -> Unit
+                    }
+                },
+            )
+        }
     }
 }

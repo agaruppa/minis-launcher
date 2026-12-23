@@ -72,6 +72,18 @@ enum class ClockStyle(
     }
 }
 
+/** Range of the Home clock size, in sp, of the time digits. */
+const val MIN_CLOCK_SIZE_SP = 40
+const val MAX_CLOCK_SIZE_SP = 120
+
+/** Size the built-in clock metrics were drawn for; every style matches it at this value. */
+const val DEFAULT_CLOCK_SIZE_SP = 64
+
+fun clampClockSizeSp(sp: Int): Int = sp.coerceIn(MIN_CLOCK_SIZE_SP, MAX_CLOCK_SIZE_SP)
+
+/** Scale applied to the built-in clock metrics so that [sp] on screen is [DEFAULT_CLOCK_SIZE_SP]. */
+fun clockScaleForSizeSp(sp: Int): Float = clampClockSizeSp(sp) / DEFAULT_CLOCK_SIZE_SP.toFloat()
+
 const val MAX_CUSTOM_FONT_BYTES = 10L * 1024L * 1024L
 private const val CUSTOM_FONT_FILENAME = "custom_clock_font.ttf"
 

@@ -3,6 +3,19 @@ package io.github.bonfiglioalessio.openlauncher.util
 import android.net.Uri
 import androidx.compose.runtime.Immutable
 
+/**
+ * Range of the Home content shift, in dp: the clock, the date and every app/folder row move
+ * together, while the list padding and the safe areas stay where they are.
+ */
+const val MIN_HOME_OFFSET_X_DP = -60
+const val MAX_HOME_OFFSET_X_DP = 60
+const val MIN_HOME_OFFSET_Y_DP = -120
+const val MAX_HOME_OFFSET_Y_DP = 120
+
+fun clampHomeOffsetXDp(dp: Int): Int = dp.coerceIn(MIN_HOME_OFFSET_X_DP, MAX_HOME_OFFSET_X_DP)
+
+fun clampHomeOffsetYDp(dp: Int): Int = dp.coerceIn(MIN_HOME_OFFSET_Y_DP, MAX_HOME_OFFSET_Y_DP)
+
 enum class HorizontalSwipeDirection {
     LEFT,
     RIGHT,

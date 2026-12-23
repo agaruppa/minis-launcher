@@ -36,10 +36,14 @@ import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
+import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_CLOCK_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
+import io.github.bonfiglioalessio.openlauncher.util.clampClockSizeSp
+import io.github.bonfiglioalessio.openlauncher.util.clampHomeOffsetXDp
+import io.github.bonfiglioalessio.openlauncher.util.clampHomeOffsetYDp
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -71,6 +75,17 @@ data class HomePrefs(
     val wallpaperDimPercent: Int = 0,
     val clockStyle: String = ClockStyle.OUTLINE.id,
     val clockFormat: String = ClockFormat.SYSTEM.id,
+    /** Size of the Home clock digits, in sp; every clock style scales with it. */
+    val clockSizeSp: Int = DEFAULT_CLOCK_SIZE_SP,
+    /** Shift of the whole Home content (clock, date, rows), in dp, on top of the safe insets. */
+    val homeOffsetXDp: Int = 0,
+    val homeOffsetYDp: Int = 0,
+    /** Floating Niagara Button in the bottom-right corner of Home. */
+    val niagaraButtonEnabled: Boolean = true,
+    /** App the button opens on a tap. */
+    val niagaraButtonAppKey: String? = null,
+    /** App the button opens on a swipe up. */
+    val niagaraButtonSwipeAppKey: String? = null,
     val showGeminiBar: Boolean = false,
     val doubleTapToLock: Boolean = false,
     val showAlphabetOnHome: Boolean = false,
@@ -142,6 +157,16 @@ class PrefsRepository internal constructor(
         val WALLPAPER_DIM_PERCENT = intPreferencesKey("wallpaper_dim_percent")
         val CLOCK_STYLE = stringPreferencesKey("clock_style")
         val CLOCK_FORMAT = stringPreferencesKey("clock_format")
+        /** Home clock digit size, in sp. */
+        val CLOCK_SIZE_SP = intPreferencesKey("clock_size_sp")
+        /** Shift of the whole Home content, in dp. */
+        val HOME_OFFSET_X_DP = intPreferencesKey("home_offset_x_dp")
+        val HOME_OFFSET_Y_DP = intPreferencesKey("home_offset_y_dp")
+        val NIAGARA_BUTTON_ENABLED = booleanPreferencesKey("niagara_button_enabled")
+        /** `AppInfo.appKey` the Niagara Button opens on a tap. */
+        val NIAGARA_BUTTON_APP_KEY = stringPreferencesKey("niagara_button_app_key")
+        /** `AppInfo.appKey` the Niagara Button opens on a swipe up. */
+        val NIAGARA_BUTTON_SWIPE_APP_KEY = stringPreferencesKey("niagara_button_swipe_app_key")
         val SHOW_GEMINI_BAR = booleanPreferencesKey("show_gemini_bar")
         val DOUBLE_TAP_TO_LOCK = booleanPreferencesKey("double_tap_to_lock")
         val SHOW_ALPHABET_ON_HOME = booleanPreferencesKey("show_alphabet_on_home")
@@ -246,6 +271,12 @@ class PrefsRepository internal constructor(
             wallpaperDimPercent = (p[WALLPAPER_DIM_PERCENT] ?: 0).coerceIn(0, 70),
             clockStyle = p[CLOCK_STYLE] ?: ClockStyle.OUTLINE.id,
             clockFormat = ClockFormat.fromId(p[CLOCK_FORMAT]).id,
+            clockSizeSp = p[CLOCK_SIZE_SP]?.let(::clampClockSizeSp) ?: DEFAULT_CLOCK_SIZE_SP,
+            homeOffsetXDp = p[HOME_OFFSET_X_DP]?.let(::clampHomeOffsetXDp) ?: 0,
+            homeOffsetYDp = p[HOME_OFFSET_Y_DP]?.let(::clampHomeOffsetYDp) ?: 0,
+            niagaraButtonEnabled = p[NIAGARA_BUTTON_ENABLED] ?: true,
+            niagaraButtonAppKey = p[NIAGARA_BUTTON_APP_KEY]?.takeIf { it.isNotBlank() },
+            niagaraButtonSwipeAppKey = p[NIAGARA_BUTTON_SWIPE_APP_KEY]?.takeIf { it.isNotBlank() },
             showGeminiBar = resolvedBottomBarMode == BottomBarMode.GEMINI.id,
             doubleTapToLock = p[DOUBLE_TAP_TO_LOCK] ?: false,
             showAlphabetOnHome = p[SHOW_ALPHABET_ON_HOME] ?: false,
@@ -365,6 +396,43 @@ class PrefsRepository internal constructor(
 
     suspend fun setClockFormat(formatId: String) {
         dataStore.edit { it[CLOCK_FORMAT] = ClockFormat.fromId(formatId).id }
+    }
+
+    suspend fun setClockSizeSp(sp: Int) {
+        dataStore.edit { it[CLOCK_SIZE_SP] = clampClockSizeSp(sp) }
+    }
+
+    suspend fun setHomeOffsetXDp(dp: Int) {
+        dataStore.edit { it[HOME_OFFSET_X_DP] = clampHomeOffsetXDp(dp) }
+    }
+
+    suspend fun setHomeOffsetYDp(dp: Int) {
+        dataStore.edit { it[HOME_OFFSET_Y_DP] = clampHomeOffsetYDp(dp) }
+    }
+
+    suspend fun setNiagaraButtonEnabled(enabled: Boolean) {
+        dataStore.edit { it[NIAGARA_BUTTON_ENABLED] = enabled }
+    }
+
+    /** App the Niagara Button opens on a tap; null or blank clears the binding. */
+    suspend fun setNiagaraButtonAppKey(appKey: String?) {
+        setOptionalAppKey(NIAGARA_BUTTON_APP_KEY, appKey)
+    }
+
+    /** App the Niagara Button opens on a swipe up; null or blank clears the binding. */
+    suspend fun setNiagaraButtonSwipeAppKey(appKey: String?) {
+        setOptionalAppKey(NIAGARA_BUTTON_SWIPE_APP_KEY, appKey)
+    }
+
+    private suspend fun setOptionalAppKey(key: Preferences.Key<String>, appKey: String?) {
+        val trimmed = appKey?.trim().orEmpty()
+        dataStore.edit { prefs ->
+            if (trimmed.isEmpty()) {
+                prefs.remove(key)
+            } else {
+                prefs[key] = trimmed
+            }
+        }
     }
 
     suspend fun setShowGeminiBar(show: Boolean) {

@@ -50,6 +50,8 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
+import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_CLOCK_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.clockScaleForSizeSp
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockOutlineTypeface
 import java.text.SimpleDateFormat
@@ -63,6 +65,7 @@ fun ClockBatteryHeader(
     clockFontCustomName: String? = null,
     clockStyle: String = ClockStyle.OUTLINE.id,
     clockFormat: String = ClockFormat.SYSTEM.id,
+    clockSizeSp: Int = DEFAULT_CLOCK_SIZE_SP,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -165,6 +168,8 @@ fun ClockBatteryHeader(
         resolveClockFontSpec(context, clockFontPreset)
     }
     val resolvedStyle = remember(clockStyle) { ClockStyle.fromId(clockStyle) }
+    // One size setting drives every clock style: the built-in metrics were drawn for 64 sp.
+    val clockScale = remember(clockSizeSp) { clockScaleForSizeSp(clockSizeSp) }
 
     Column(modifier = modifier) {
         ClockTimeText(
@@ -172,6 +177,7 @@ fun ClockBatteryHeader(
             minutes = minutesFormat.format(date),
             fontSpec = fontSpec,
             style = resolvedStyle,
+            scale = clockScale,
             clockFontPreset = clockFontPreset,
             clockFontCustomName = clockFontCustomName,
             modifier = Modifier.clickable(

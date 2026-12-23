@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
@@ -117,6 +118,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.HomeWidgetCarousel
 import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.MediaPlayerWidget
+import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraButton
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraWaveRail
 import io.github.bonfiglioalessio.openlauncher.ui.components.QuickChipsRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.RailSide
@@ -778,6 +780,9 @@ fun HomeScreen(
                 ),
                 modifier = Modifier
                     .fillMaxSize()
+                    // Whole-content shift (Settings → Appearance → Home layout): the list keeps
+                    // its own padding and the safe areas, only its placement moves.
+                    .offset(x = homePrefs.homeOffsetXDp.dp, y = homePrefs.homeOffsetYDp.dp)
                     .padding(top = safeTopDp)
                     .pointerInput(homeListState, homeSwipeController) {
                         try {
@@ -824,6 +829,7 @@ fun HomeScreen(
                         clockFontCustomName = homePrefs.clockFontCustomName,
                         clockStyle = homePrefs.clockStyle,
                         clockFormat = homePrefs.clockFormat,
+                        clockSizeSp = homePrefs.clockSizeSp,
                     )
                 }
 
@@ -1075,6 +1081,47 @@ fun HomeScreen(
                 }
             }
         }
+            // 4. Niagara Button: floating round button in the bottom-right corner.
+            if (homePrefs.niagaraButtonEnabled) {
+                val niagaraTapApp = remember(allApps, homePrefs.niagaraButtonAppKey) {
+                    homePrefs.niagaraButtonAppKey?.let { key -> allApps.firstOrNull { it.appKey == key } }
+                }
+                val niagaraSwipeApp = remember(allApps, homePrefs.niagaraButtonSwipeAppKey) {
+                    homePrefs.niagaraButtonSwipeAppKey?.let { key -> allApps.firstOrNull { it.appKey == key } }
+                }
+                if (niagaraTapApp != null || niagaraSwipeApp != null) {
+                    // Clears the media widget, the quick chips and the bottom bar, like the list does.
+                    val niagaraButtonBottomPad = 20.dp +
+                        (if (homePrefs.showMediaWidget && mediaState != null) 84.dp else 0.dp) +
+                        (if (homePrefs.showQuickChips && resolvedQuickChips.isNotEmpty()) 48.dp else 0.dp) +
+                        (if (bottomBarMode != BottomBarMode.NONE) 68.dp else 0.dp)
+                    NiagaraButton(
+                        primaryApp = niagaraTapApp,
+                        swipeApp = niagaraSwipeApp,
+                        onTap = {
+                            val target = niagaraTapApp ?: niagaraSwipeApp
+                            if (target != null) {
+                                launchApp(target, false)
+                            } else {
+                                context.showToast(resources.getString(R.string.app_not_found))
+                            }
+                        },
+                        onSwipeUp = {
+                            val target = niagaraSwipeApp ?: niagaraTapApp
+                            if (target != null) {
+                                launchApp(target, false)
+                            } else {
+                                context.showToast(resources.getString(R.string.app_not_found))
+                            }
+                        },
+                        contentDescription = stringResource(R.string.niagara_button_cd),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .navigationBarsPadding()
+                            .padding(end = 20.dp, bottom = niagaraButtonBottomPad),
+                    )
+                }
+            }
         }
 
         // 2. Alphabet Scrubbing & Scrollable A-Z List Overlay

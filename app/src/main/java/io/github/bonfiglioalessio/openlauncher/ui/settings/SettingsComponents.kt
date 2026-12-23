@@ -307,8 +307,14 @@ internal fun TextSizeSpSlider(
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
     modifier: Modifier = Modifier,
+    minSp: Int = MIN_AREA_TEXT_SP,
+    maxSp: Int = MAX_AREA_TEXT_SP,
+    /** The value label previews the size, capped so a 120 sp clock does not blow up the row. */
+    maxPreviewSp: Int = MAX_AREA_TEXT_SP,
+    subtitle: String? = null,
 ) {
     val sp = value.roundToInt()
+    val previewSp = sp.coerceAtMost(maxPreviewSp)
     Column(modifier = modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -321,16 +327,26 @@ internal fun TextSizeSpSlider(
             )
             Text(
                 text = stringResource(R.string.settings_text_size_sp_value, sp),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = sp.sp, lineHeight = (sp + 6).sp),
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = previewSp.sp,
+                    lineHeight = (previewSp + 6).sp,
+                ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (subtitle != null) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
             )
         }
         Slider(
             value = value,
             onValueChange = onValueChange,
             onValueChangeFinished = onValueChangeFinished,
-            valueRange = MIN_AREA_TEXT_SP.toFloat()..MAX_AREA_TEXT_SP.toFloat(),
-            steps = MAX_AREA_TEXT_SP - MIN_AREA_TEXT_SP - 1,
+            valueRange = minSp.toFloat()..maxSp.toFloat(),
+            steps = maxSp - minSp - 1,
         )
     }
 }
