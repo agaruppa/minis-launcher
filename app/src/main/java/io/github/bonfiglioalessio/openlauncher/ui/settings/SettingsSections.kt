@@ -202,28 +202,23 @@ internal fun AppearanceSettingsContent(
     SectionHeader(stringResource(R.string.settings_subsection_home_offset))
     val offsetX = homeOffsetXSlider.roundToInt()
     val offsetY = homeOffsetYSlider.roundToInt()
-    TextSizeSpSlider(
+    DpValueSlider(
         title = stringResource(R.string.settings_home_offset_x),
         subtitle = stringResource(R.string.settings_home_offset_desc),
         value = homeOffsetXSlider,
         onValueChange = { homeOffsetXSlider = it },
         onValueChangeFinished = { onHomeOffsetXChangeFinished(homeOffsetXSlider.roundToInt()) },
-        minSp = MIN_HOME_OFFSET_X_DP,
-        maxSp = MAX_HOME_OFFSET_X_DP,
-        // dp, not sp: the label keeps the body size and only the unit changes.
-        maxPreviewSp = 17,
-        valueLabelRes = R.string.settings_offset_dp_value,
+        minDp = MIN_HOME_OFFSET_X_DP,
+        maxDp = MAX_HOME_OFFSET_X_DP,
     )
-    TextSizeSpSlider(
+    DpValueSlider(
         title = stringResource(R.string.settings_home_offset_y),
         subtitle = stringResource(R.string.settings_home_offset_desc),
         value = homeOffsetYSlider,
         onValueChange = { homeOffsetYSlider = it },
         onValueChangeFinished = { onHomeOffsetYChangeFinished(homeOffsetYSlider.roundToInt()) },
-        minSp = MIN_HOME_OFFSET_Y_DP,
-        maxSp = MAX_HOME_OFFSET_Y_DP,
-        maxPreviewSp = 17,
-        valueLabelRes = R.string.settings_offset_dp_value,
+        minDp = MIN_HOME_OFFSET_Y_DP,
+        maxDp = MAX_HOME_OFFSET_Y_DP,
     )
     if (offsetX != 0 || offsetY != 0) {
         SettingsAction(

@@ -317,7 +317,9 @@ internal fun TextSizeSpSlider(
     @StringRes valueLabelRes: Int = R.string.settings_text_size_sp_value,
 ) {
     val sp = value.roundToInt()
-    val previewSp = sp.coerceAtMost(maxPreviewSp)
+    // Clamp to a positive size: this component must never feed a non-positive fontSize/
+    // lineHeight into Compose text (lineHeight = previewSp + 6).
+    val previewSp = sp.coerceAtMost(maxPreviewSp).coerceAtLeast(1)
     Column(modifier = modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -350,6 +352,60 @@ internal fun TextSizeSpSlider(
             onValueChangeFinished = onValueChangeFinished,
             valueRange = minSp.toFloat()..maxSp.toFloat(),
             steps = maxSp - minSp - 1,
+        )
+    }
+}
+
+/**
+ * Slider for a value measured in dp (the Home content shift).
+ *
+ * Deliberately NOT [TextSizeSpSlider]: that component scales the value label's fontSize and
+ * lineHeight with the value, which makes no sense for an offset and crashes Compose text as
+ * soon as the value is negative ("IllegalStateException: lineHeight can't be negative").
+ * Here the label keeps the plain bodyMedium style and only the unit in the text changes.
+ */
+@Composable
+internal fun DpValueSlider(
+    title: String,
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    onValueChangeFinished: () -> Unit,
+    minDp: Int,
+    maxDp: Int,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    @StringRes valueLabelRes: Int = R.string.settings_offset_dp_value,
+) {
+    val dp = value.roundToInt()
+    Column(modifier = modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = stringResource(valueLabelRes, dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (subtitle != null) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+            )
+        }
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            onValueChangeFinished = onValueChangeFinished,
+            valueRange = minDp.toFloat()..maxDp.toFloat(),
+            steps = maxDp - minDp - 1,
         )
     }
 }
