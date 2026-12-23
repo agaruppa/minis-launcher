@@ -66,6 +66,7 @@ import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_WEATHER_TEXT_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.clampDateTextSizeSp
 import io.github.bonfiglioalessio.openlauncher.util.clampWeatherTextSizeSp
 import io.github.bonfiglioalessio.openlauncher.util.effectiveClockFontPresetId
+import io.github.bonfiglioalessio.openlauncher.util.localizedDatePattern
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalAppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.clockScaleForSizeSp
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
@@ -202,7 +203,7 @@ fun ClockBatteryHeader(
     val hoursFormat = remember(locale, use24h) { SimpleDateFormat(if (use24h) "HH" else "h", locale) }
     val minutesFormat = remember(locale) { SimpleDateFormat("mm", locale) }
     // Full weekday and month: "Tuesday 22 December" instead of "Tue 22 dec".
-    val dateFormat = remember(locale) { SimpleDateFormat("EEEE d MMMM", locale) }
+    val dateFormat = remember(locale) { SimpleDateFormat(localizedDatePattern(locale, "EEEEdMMMM", "EEEE d MMMM"), locale) }
     val overlayTextColor = LocalOverlayText.current.text
     val dateAnnotated = remember(date, batteryPercent, locale, overlayTextColor) {
         // Keep the formatter's own casing (English gives "Tuesday 22 December") and only

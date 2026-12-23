@@ -12,15 +12,18 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.UserHandle
+import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.createBitmap
+import io.github.bonfiglioalessio.openlauncher.R
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 const val BUILTIN_OUTLINE_ICON_PACK = "builtin:outline"
-const val BUILTIN_OUTLINE_ICON_PACK_LABEL = "Outline (integrato)"
+@StringRes
+val BUILTIN_OUTLINE_ICON_PACK_LABEL = R.string.icon_pack_builtin_outline
 
 enum class OutlineGlyph {
     WHATSAPP,

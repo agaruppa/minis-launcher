@@ -75,6 +75,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
+import io.github.bonfiglioalessio.openlauncher.util.localizedDatePattern
 import java.util.Locale
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -289,7 +290,7 @@ fun TimelineOverlay(
                 }
             }
             val monthLabel = remember(displayedYear, displayedMonth, locale) {
-                SimpleDateFormat("MMMM yyyy", locale)
+                SimpleDateFormat(localizedDatePattern(locale, "MMMMy", "MMMM yyyy"), locale)
                     .format(Date(monthCal.timeInMillis))
                     .uppercase(locale)
             }
@@ -458,7 +459,7 @@ fun TimelineOverlay(
         val isViewingToday = ScheduleTime.isSameDay(selectedDayStartMillis, todayStartMillis)
         val todayLabel = stringResource(R.string.timeline_today)
         val selectedDayHeader = remember(selectedDayStartMillis, isViewingToday, locale, todayLabel) {
-            val base = SimpleDateFormat("EEEE, MMM d", locale)
+            val base = SimpleDateFormat(localizedDatePattern(locale, "EEEEdMMM", "EEEE, MMM d"), locale)
                 .format(Date(selectedDayStartMillis))
                 .uppercase(locale)
             if (isViewingToday) {

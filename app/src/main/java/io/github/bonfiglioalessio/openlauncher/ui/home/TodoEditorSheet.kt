@@ -55,6 +55,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.ScheduleDatePickerD
 import io.github.bonfiglioalessio.openlauncher.ui.components.ScheduleTimePickerDialog
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberAppLocale
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
+import io.github.bonfiglioalessio.openlauncher.util.localizedDatePattern
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -368,7 +369,7 @@ fun TodoEditorSheet(
                 !ScheduleTime.isSameDay(effectiveDateStartMillis, todayStartMillis) &&
                 !ScheduleTime.isSameDay(effectiveDateStartMillis, tomorrowStartMillis)
             ) {
-                SimpleDateFormat("EEE, d MMM", locale).format(Date(effectiveDateStartMillis))
+                SimpleDateFormat(localizedDatePattern(locale, "EEEdMMM", "EEE, d MMM"), locale).format(Date(effectiveDateStartMillis))
             } else {
                 stringResource(R.string.todo_schedule_pick_date)
             }

@@ -50,6 +50,7 @@
     <string name="settings_manage_favorites">Gerenciar e reordenar favoritos</string>
     <plurals name="settings_favorites_count">
         <item quantity="one">%1$d item na tela inicial</item>
+        <item quantity="many">%1$d itens na tela inicial</item>
         <item quantity="other">%1$d itens na tela inicial</item>
     </plurals>
     <string name="settings_favorites_display_mode">Modo de exibição dos favoritos</string>
@@ -104,7 +105,7 @@
     <string name="change_icon_default">Padrão</string>
     <string name="change_icon_default_desc">Segue o pacote de ícones</string>
     <string name="change_icon_original">Ícone original do app</string>
-    <string name="change_icon_outline">Outline</string>
+    <string name="change_icon_outline">Contorno</string>
     <string name="change_icon_search_hint">Buscar ícones</string>
     <string name="hidden_app_label">Oculto</string>
     <string name="settings_section_drawer">Lista de apps e alfabeto</string>
@@ -112,6 +113,7 @@
     <string name="settings_hidden_apps_none">Nenhum. Pressione e segure um app para ocultá-lo</string>
     <plurals name="settings_hidden_apps_count">
         <item quantity="one">%1$d app oculto da gaveta de apps</item>
+        <item quantity="many">%1$d apps ocultos da gaveta de apps</item>
         <item quantity="other">%1$d apps ocultos da gaveta de apps</item>
     </plurals>
     <string name="settings_hidden_apps_desc">Apps ocultos não aparecem na gaveta de apps nem nos instalados recentemente. Para abrir um deles, busque o nome completo. Favoritos fixados continuam na tela inicial. Toque em um para mostrá-lo novamente.</string>
@@ -129,6 +131,7 @@
     <string name="settings_notif_badges_desc">Mostra apenas a quantidade de notificações (ex.: 1), sem texto, para preservar a privacidade</string>
     <plurals name="notification_preview_count">
         <item quantity="one">%1$d notificação</item>
+        <item quantity="many">%1$d notificações</item>
         <item quantity="other">%1$d notificações</item>
     </plurals>
     <string name="settings_bottom_bar">Barra inferior na tela inicial</string>
@@ -314,6 +317,7 @@
     <string name="inline_notif_clear_app">Limpar tudo</string>
     <plurals name="inline_notif_more">
         <item quantity="one">+%1$d a mais</item>
+        <item quantity="many">+%1$d a mais</item>
         <item quantity="other">+%1$d a mais</item>
     </plurals>
 
@@ -334,6 +338,7 @@
     <string name="settings_quick_chips_title">Atalhos rápidos</string>
     <plurals name="settings_quick_chips_on_summary">
         <item quantity="one">Ativados · %1$d atalho</item>
+        <item quantity="many">Ativados · %1$d atalhos</item>
         <item quantity="other">Ativados · %1$d atalhos</item>
     </plurals>
     <string name="settings_calendar_access">Acesso ao Google Agenda</string>
@@ -349,6 +354,7 @@
     <string name="settings_widget_carousel_empty">Nenhum · Toque para adicionar widgets do Android</string>
     <plurals name="settings_widget_carousel_summary">
         <item quantity="one">%1$d widget · %2$s</item>
+        <item quantity="many">%1$d widgets · %2$s</item>
         <item quantity="other">%1$d widgets · %2$s</item>
     </plurals>
     <string name="edit_widgets_title">Widgets da tela inicial</string>
@@ -391,11 +397,12 @@
     <string name="folder_search_apps_hint">Filtrar apps…</string>
     <plurals name="folder_apps_count">
         <item quantity="one">%1$d app</item>
+        <item quantity="many">%1$d apps</item>
         <item quantity="other">%1$d apps</item>
     </plurals>
 
     <!-- Backup & restore -->
-    <string name="settings_section_backup">Backup</string>
+    <string name="settings_section_backup">Backup e restauração</string>
     <string name="settings_backup_export">Exportar configuração</string>
     <string name="settings_backup_export_desc">Salvar configurações, tela inicial e pastas em um arquivo</string>
     <string name="settings_backup_import">Importar configuração</string>
@@ -415,6 +422,7 @@
     <string name="backup_restore_done">Configuração restaurada</string>
     <plurals name="backup_restore_done_skipped">
         <item quantity="one">Configuração restaurada. %d app não está instalado e foi ignorado.</item>
+        <item quantity="many">Configuração restaurada. %d apps não estão instalados e foram ignorados.</item>
         <item quantity="other">Configuração restaurada. %d apps não estão instalados e foram ignorados.</item>
     </plurals>
     <string name="backup_restore_failed">Não foi possível restaurar a configuração</string>
@@ -445,4 +453,103 @@
     <string name="settings_subsection_text">Texto</string>
     <string name="settings_subsection_screen">Tela</string>
     <string name="settings_subsection_search">Busca</string>
+    <string name="settings_section_folders">Pastas</string>
+    <string name="settings_folder_card_side_inset">Margem lateral do cartão de pasta</string>
+    <string name="settings_folder_card_side_inset_desc">Margem esquerda e direita do cartão de pasta: um valor maior deixa o cartão mais estreito. Continua limitado a 400 dp, então nunca ocupa a tela inteira de um tablet.</string>
+    <string name="settings_organize_folders">Organizar apps em pastas</string>
+    <string name="settings_organize_folders_desc">Agrupa todos os apps instalados em pastas por categoria</string>
+    <string name="settings_organize_folders_done">Concluído: %1$d pastas, %2$d apps</string>
+    <string name="settings_organize_folders_failed">Não foi possível organizar os apps</string>
+    <string name="settings_app_font">Fonte</string>
+    <string name="settings_app_font_desc">Fonte de todo o launcher: apps, pastas, busca, configurações e diálogos</string>
+    <string name="app_font_system">Sistema (aparência padrão)</string>
+    <string name="clock_font_inherit">Igual à fonte do app</string>
+    <string name="settings_offset_dp_value">%1$d dp</string>
+    <string name="settings_quick_chips_position">Posição da barra de atalhos rápidos</string>
+    <string name="settings_quick_chips_position_desc">Onde fica a linha de atalhos rápidos na Tela inicial</string>
+    <string name="settings_quick_chips_position_bottom">Na parte inferior</string>
+    <string name="settings_quick_chips_position_bottom_desc">Acima da barra de busca / Gemini, como antes</string>
+    <string name="settings_quick_chips_position_under_weather">Abaixo do clima</string>
+    <string name="settings_quick_chips_position_under_weather_desc">Logo abaixo do relógio e do clima, acima do widget</string>
+    <string name="settings_quick_chips_position_under_widget">Abaixo do widget</string>
+    <string name="settings_quick_chips_position_under_widget_desc">Abaixo do carrossel de widgets, acima da lista de apps</string>
+    <string name="settings_quick_chips_offset_x">Deslocamento horizontal da barra de atalhos</string>
+    <string name="settings_quick_chips_offset_x_desc">Desliza a linha de atalhos para a esquerda ou direita, em dp</string>
+    <string name="settings_quick_chips_offset_reset">Redefinir o deslocamento da barra de atalhos</string>
+    <string name="settings_quick_chips_offset_reset_desc">Voltar a 0 dp</string>
+    <string name="settings_category_language_desc">Idioma atual do launcher</string>
+    <string name="settings_category_clock_weather">Relógio e clima</string>
+    <string name="settings_category_clock_weather_desc">Estilo do relógio, tamanhos, clima</string>
+    <string name="settings_category_widgets">Widgets</string>
+    <string name="settings_category_widgets_desc">Widgets, espaçamento, atalhos rápidos, mídia</string>
+    <string name="settings_category_icons">Ícones</string>
+    <string name="settings_category_icons_desc">Pacote de ícones, ícone de pasta</string>
+    <string name="settings_category_folders_desc">Organizar apps, margem do cartão</string>
+    <string name="settings_category_niagara_button_desc">Botão flutuante, toque e deslize</string>
+    <string name="settings_category_notifications_desc">Acesso a notificações, selos, notificações inline</string>
+    <string name="settings_clock_size">Tamanho do relógio</string>
+    <string name="settings_clock_size_desc">Tamanho dos dígitos da hora na Tela inicial, em sp</string>
+    <string name="settings_date_text_size">Tamanho da data</string>
+    <string name="settings_date_text_size_desc">Tamanho da linha de dia da semana e data abaixo do relógio, em sp</string>
+    <string name="settings_subsection_home_offset">Layout da Tela inicial</string>
+    <string name="settings_home_offset_x">Deslocamento horizontal</string>
+    <string name="settings_home_offset_y">Deslocamento vertical</string>
+    <string name="settings_home_offset_desc">Move o relógio, a data e todas as linhas de apps juntos, em dp</string>
+    <string name="settings_home_offset_reset">Redefinir deslocamento</string>
+    <string name="settings_home_offset_reset_desc">Voltar à posição padrão da Tela inicial</string>
+    <string name="settings_folder_icon_style">Ícone de pasta</string>
+    <string name="settings_folder_icon_style_desc">Como uma pasta é desenhada na lista da Tela inicial</string>
+    <string name="folder_icon_style_grid">Pré-visualizações de apps</string>
+    <string name="folder_icon_style_grid_desc">A pasta mostra uma grade 2×2 com os ícones dos seus apps</string>
+    <string name="folder_icon_style_category">Ícone de categoria</string>
+    <string name="folder_icon_style_category_desc">A pasta mostra um ícone da sua categoria: um balão de chat para Mensagens, um cartão para Finanças e assim por diante</string>
+    <string name="settings_home_row_spacing">Espaçamento entre linhas</string>
+    <string name="settings_home_row_spacing_desc">Espaço vertical extra entre as linhas de favoritos na Tela inicial, em dp; 0 mantém a aparência padrão, valores negativos compactam a lista</string>
+    <string name="settings_home_row_spacing_reset">Redefinir espaçamento entre linhas</string>
+    <string name="settings_home_row_spacing_reset_desc">Voltar à distância padrão entre linhas</string>
+    <string name="settings_home_padding_start">Margem esquerda</string>
+    <string name="settings_home_padding_end">Margem direita</string>
+    <string name="settings_home_padding_desc">Margem lateral da lista da Tela inicial, em dp; 24 mantém a aparência padrão. A lista é sempre limitada para nunca sair da borda direita da tela</string>
+    <string name="settings_home_padding_reset">Redefinir margem</string>
+    <string name="settings_home_padding_reset_desc">Voltar aos 24 dp padrão em ambos os lados</string>
+    <string name="settings_subsection_widget_spacing">Espaçamento e deslocamento do widget</string>
+    <string name="settings_widget_spacing_top">Espaço extra acima do widget</string>
+    <string name="settings_widget_spacing_bottom">Espaço extra abaixo do widget</string>
+    <string name="settings_widget_spacing_desc">Soma-se à margem interna de 14 dp, em dp; 0 mantém a aparência padrão, valores negativos também reduzem a caixa do widget</string>
+    <string name="settings_widget_offset_x">Deslocamento horizontal do widget</string>
+    <string name="settings_widget_offset_x_desc">Desliza a caixa do widget da Tela inicial para a esquerda ou direita, em dp; 0 mantém a posição atual, valores negativos alinham o widget com a data e as linhas de apps</string>
+    <string name="settings_widget_spacing_reset">Redefinir espaçamento do widget</string>
+    <string name="settings_widget_spacing_reset_desc">Voltar às margens padrão ao redor do widget</string>
+    <string name="settings_section_niagara_button">Botão de canto</string>
+    <string name="settings_niagara_button">Botão flutuante</string>
+    <string name="settings_niagara_button_desc">Botão redondo no canto inferior direito da Tela inicial</string>
+    <string name="settings_niagara_button_tap_app">Ao tocar abre</string>
+    <string name="settings_niagara_button_swipe_app">Ao deslizar para cima abre</string>
+    <string name="settings_niagara_button_link">Link / URL…</string>
+    <string name="settings_niagara_button_link_desc">Abre um endereço web em vez de um app</string>
+    <string name="settings_niagara_button_link_value">Link · %1$s</string>
+    <string name="settings_niagara_button_link_dialog_title">Link / URL</string>
+    <string name="settings_niagara_button_link_url_hint">https://example.com</string>
+    <string name="settings_niagara_button_link_label_hint">Nome (opcional)</string>
+    <string name="settings_niagara_button_link_invalid">Digite um endereço válido</string>
+    <string name="settings_subsection_niagara_button_position">Posição do botão</string>
+    <string name="settings_niagara_button_offset_x">Deslocamento horizontal</string>
+    <string name="settings_niagara_button_offset_y">Deslocamento vertical</string>
+    <string name="settings_niagara_button_offset_desc">Move apenas o botão, em dp; 0 é o canto inferior direito</string>
+    <string name="settings_niagara_button_offset_reset">Redefinir posição do botão</string>
+    <string name="settings_niagara_button_offset_reset_desc">Voltar ao canto inferior direito</string>
+    <string name="niagara_button_cd">Botão de canto</string>
+    <string name="settings_subsection_weather">Clima</string>
+    <string name="settings_weather_text_size">Tamanho do clima</string>
+    <string name="settings_weather_text_size_desc">Tamanho da linha do clima abaixo da data, em sp</string>
+    <string name="settings_weather_text_size_reset">Redefinir tamanho do clima</string>
+    <string name="settings_weather_text_size_reset_desc">Voltar aos 13 sp padrão</string>
+    <string name="settings_weather_enabled">Mostrar clima</string>
+    <string name="settings_weather_enabled_desc">Temperatura, chance de chuva, vento e sensação térmica abaixo da data</string>
+    <string name="settings_weather_needs_location">Permissão de localização necessária</string>
+    <string name="settings_weather_needs_location_desc">Toque para o launcher localizar sua região para o clima</string>
+    <string name="weather_temp">%1$s°</string>
+    <string name="weather_precip">%1$d%% de chuva</string>
+    <string name="weather_wind">%1$s km/h</string>
+    <string name="weather_feels">sensação %1$s°</string>
 </resources>
