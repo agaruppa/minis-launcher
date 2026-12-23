@@ -34,11 +34,34 @@ internal fun shouldContinuePrewarm(
 }
 
 /**
- * Process-wide byte-bounded LRU cache for rasterized app icon bitmaps (capped at 3 MB).
+ * How much of the icon cache may stay in memory after a [AppIconCache.trimMemory] call for the
+ * given [android.content.ComponentCallbacks2] level. A pure function so the policy is unit-testable.
+ *
+ * The old policy wiped the cache to zero on TRIM_MEMORY_RUNNING_LOW (10) — a level Android sends
+ * while the launcher is still the foreground app — so every return to Home re-decoded every icon.
+ */
+internal fun cacheLimitKbAfterTrim(level: Int, maxSizeKb: Int = AppIconCache.MAX_SIZE_KB): Int = when {
+    // COMPLETE / MODERATE: the process is a background candidate, drop everything.
+    level >= ComponentCallbacks2.TRIM_MEMORY_MODERATE -> 0
+    // BACKGROUND (40): the launcher left the screen, keep a warm core for the return.
+    level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND -> (maxSizeKb * 40) / 100
+    // UI_HIDDEN (20): Home is not visible any more, keep a bit more than half.
+    level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> (maxSizeKb * 55) / 100
+    // RUNNING_CRITICAL (15): the system is really short, keep only a quarter.
+    level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL -> (maxSizeKb * 25) / 100
+    // RUNNING_LOW (10): still running, trim gently instead of wiping the whole cache.
+    level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> (maxSizeKb * 50) / 100
+    // RUNNING_MODERATE (5): a light trim, half the cache.
+    level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE -> (maxSizeKb * 50) / 100
+    else -> maxSizeKb
+}
+
+/**
+ * Process-wide byte-bounded LRU cache for rasterized app icon bitmaps (capped at 8 MB).
  * Keyed by "packageName|userSerialNumber|sizePx" so Personal and Work/Private profiles never collide.
  */
 object AppIconCache {
-    private const val MAX_SIZE_KB = 3072 // 3 MB
+    internal const val MAX_SIZE_KB = 8192 // 8 MB
     // Keep 20% headroom so background prewarm never evicts already-warmed Home favorites on large app lists.
     internal const val PREWARM_BUDGET_KB = (MAX_SIZE_KB * 80) / 100
 
@@ -445,11 +468,27 @@ object AppIconCache {
 
     @Suppress("DEPRECATION")
     fun trimMemory(level: Int) {
-        when {
-            level >= ComponentCallbacks2.TRIM_MEMORY_MODERATE -> cache.evictAll()
-            level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> cache.trimToSize(0)
-            else -> cache.trimToSize(MAX_SIZE_KB / 2)
-        }
+        val limitKb = cacheLimitKbAfterTrim(level)
+        if (limitKb >= MAX_SIZE_KB) return
+        if (limitKb <= 0) cache.evictAll() else cache.trimToSize(limitKb)
+    }
+
+    /**
+     * Set when the system told us Home is visible again (TRIM_MEMORY_UI_VISIBLE): the cache was
+     * trimmed while we were away, so the icons have to be warmed up again in the background.
+     */
+    @Volatile
+    private var prewarmRequested: Boolean = false
+
+    fun requestPrewarm() {
+        prewarmRequested = true
+    }
+
+    /** True once after [requestPrewarm]; the caller then runs [prewarmAll] off the main thread. */
+    fun consumePrewarmRequest(): Boolean {
+        if (!prewarmRequested) return false
+        prewarmRequested = false
+        return true
     }
 
     fun clear() {

@@ -42,24 +42,76 @@ class AppIconCacheTest {
     }
 
     @Test
-    fun `trimMemory reduces or clears cache under memory pressure`() {
-        repeat(10) { idx ->
-            AppIconCache.putForTest("com.app.$idx", 0L, 96, testBitmap())
+    fun `trimMemory keeps half of the cache on RUNNING_LOW instead of wiping it`() {
+        // 32 x 256 KB = 8192 KB, i.e. the whole 8 MB cap is full.
+        repeat(32) { idx ->
+            AppIconCache.putForTest("com.app.$idx", 0L, 256, testBitmap(256, 256))
         }
-        assertTrue(AppIconCache.sizeKb() > 0)
+        val before = AppIconCache.sizeKb()
+        assertTrue("sizeKb=$before", before > AppIconCache.MAX_SIZE_KB / 2)
 
         AppIconCache.trimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)
 
+        val after = AppIconCache.sizeKb()
+        assertTrue("cache was wiped: sizeKb=$after", after > 0)
+        assertTrue("sizeKb=$after over the RUNNING_LOW limit", after <= AppIconCache.MAX_SIZE_KB / 2)
+        // The most recently used entries survive the trim.
+        assertNotNull(AppIconCache.getIfCached("com.app.31", 0L, 256))
+        assertNull(AppIconCache.getIfCached("com.app.0", 0L, 256))
+    }
+
+    @Test
+    fun `trimMemory trims to 55 percent on UI_HIDDEN and clears on MODERATE`() {
+        repeat(32) { idx ->
+            AppIconCache.putForTest("com.hidden.$idx", 0L, 256, testBitmap(256, 256))
+        }
+        AppIconCache.trimMemory(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)
+        val afterHidden = AppIconCache.sizeKb()
+        assertTrue("sizeKb=$afterHidden", afterHidden > 0)
+        assertTrue(
+            "sizeKb=$afterHidden over 55% of ${AppIconCache.MAX_SIZE_KB}",
+            afterHidden <= (AppIconCache.MAX_SIZE_KB * 55) / 100,
+        )
+
+        AppIconCache.trimMemory(ComponentCallbacks2.TRIM_MEMORY_MODERATE)
         assertEquals(0, AppIconCache.sizeKb())
     }
 
     @Test
-    fun `cache respects 3072 KB upper bound`() {
-        // 512x512 ARGB_8888 is 1024 KB per icon; putting 5 should evict oldest and stay <= 3072 KB
-        repeat(5) { idx ->
-            AppIconCache.putForTest("com.big.$idx", 0L, 512, testBitmap(512, 512))
+    fun `cacheLimitKbAfterTrim maps every trim level to a share of the cache`() {
+        val max = 8192
+        assertEquals(max, cacheLimitKbAfterTrim(0, max))
+        assertEquals(max, cacheLimitKbAfterTrim(ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE - 1, max))
+        assertEquals(max / 2, cacheLimitKbAfterTrim(ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE, max))
+        assertEquals(max / 4, cacheLimitKbAfterTrim(ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL, max))
+        assertEquals(max / 2, cacheLimitKbAfterTrim(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW, max))
+        assertEquals((max * 55) / 100, cacheLimitKbAfterTrim(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN, max))
+        assertEquals((max * 40) / 100, cacheLimitKbAfterTrim(ComponentCallbacks2.TRIM_MEMORY_BACKGROUND, max))
+        assertEquals(0, cacheLimitKbAfterTrim(ComponentCallbacks2.TRIM_MEMORY_MODERATE, max))
+        assertEquals(0, cacheLimitKbAfterTrim(ComponentCallbacks2.TRIM_MEMORY_COMPLETE, max))
+    }
+
+    @Test
+    fun `prewarm request is consumed once`() {
+        // Drain any request left over by another test.
+        AppIconCache.consumePrewarmRequest()
+        assertFalse(AppIconCache.consumePrewarmRequest())
+
+        AppIconCache.requestPrewarm()
+        assertTrue(AppIconCache.consumePrewarmRequest())
+        assertFalse(AppIconCache.consumePrewarmRequest())
+    }
+
+    @Test
+    fun `cache respects its upper bound`() {
+        val max = AppIconCache.MAX_SIZE_KB
+        // 1024x1024 ARGB_8888 is 4096 KB per icon; putting 3 must evict the oldest and stay <= max.
+        repeat(3) { idx ->
+            AppIconCache.putForTest("com.big.$idx", 0L, 1024, testBitmap(1024, 1024))
         }
-        assertTrue("sizeKb=${AppIconCache.sizeKb()} exceeded 3072", AppIconCache.sizeKb() <= 3072)
+        assertTrue("sizeKb=${AppIconCache.sizeKb()} exceeded $max", AppIconCache.sizeKb() <= max)
+        assertNotNull(AppIconCache.getIfCached("com.big.2", 0L, 1024))
+        assertNull(AppIconCache.getIfCached("com.big.0", 0L, 1024))
     }
 
     @Test
@@ -73,9 +125,10 @@ class AppIconCacheTest {
 
     @Test
     fun `shouldContinuePrewarm stops before exceeding budget and preserves warm favorites`() {
-        assertTrue(shouldContinuePrewarm(currentSizeKb = 2000, incomingSizeKb = 457))
-        assertFalse(shouldContinuePrewarm(currentSizeKb = 2000, incomingSizeKb = 458))
-        assertFalse(shouldContinuePrewarm(currentSizeKb = AppIconCache.PREWARM_BUDGET_KB))
+        val budget = AppIconCache.PREWARM_BUDGET_KB
+        assertTrue(shouldContinuePrewarm(currentSizeKb = budget - 457, incomingSizeKb = 457))
+        assertFalse(shouldContinuePrewarm(currentSizeKb = budget - 457, incomingSizeKb = 458))
+        assertFalse(shouldContinuePrewarm(currentSizeKb = budget))
 
         // Warm a favorite first, then simulate prewarm loop inserting 512 KB entries up to budget
         AppIconCache.putForTest("com.fav.app", 0L, 256, testBitmap(256, 256)) // 256 KB
