@@ -378,7 +378,7 @@ class AppRepository @Inject constructor(
         return runCatching { launcherApps.privateSpaceSettingsIntent }.getOrNull()
     }
 
-    fun refreshAppsIfStale(minIntervalMs: Long = 15_000L): Boolean {
+    fun refreshAppsIfStale(minIntervalMs: Long = 60_000L): Boolean {
         val now = SystemClock.elapsedRealtime()
         val isStale = _appList.value.isEmpty() ||
             lastRefreshElapsedMs == 0L ||

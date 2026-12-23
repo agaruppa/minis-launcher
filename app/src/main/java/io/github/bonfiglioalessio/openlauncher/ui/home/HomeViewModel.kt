@@ -200,6 +200,7 @@ class HomeViewModel internal constructor(
         customAppLabels,
         customAppIcons,
     ) { apps, labels, icons -> applyCustomAppIcons(applyCustomAppLabels(apps, labels), icons) }
+        .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Synchronous view of [labeledApps], always in step with the repository. */
@@ -236,10 +237,12 @@ class HomeViewModel internal constructor(
         }.filterNot { it.isProfilePaused || it.isPrivateSpace }
             .distinctBy { it.appKey }
     }
+        .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val favoriteKeys: StateFlow<Set<String>> = favorites
         .map { list -> list.map { normalizedFavoriteKey(it) }.toSet() }
+        .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
     val folders: StateFlow<List<HomeFolder>> = (folderDao?.observeAllFolders() ?: flowOf(emptyList()))
@@ -250,6 +253,7 @@ class HomeViewModel internal constructor(
 
     val folderAppsByFolderId: StateFlow<Map<Long, List<FolderApp>>> = allFolderApps
         .map { rows -> rows.sortedBy { it.position }.groupBy { it.folderId } }
+        .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     val folderIdsByAppKey: StateFlow<Map<String, Set<Long>>> = allFolderApps
@@ -260,6 +264,7 @@ class HomeViewModel internal constructor(
             }
             map
         }
+        .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     /** App shortcuts placed on Home, in stored order. */
@@ -268,6 +273,7 @@ class HomeViewModel internal constructor(
 
     val homeShortcutKeys: StateFlow<Set<String>> = homeShortcuts
         .map { rows -> rows.mapTo(HashSet()) { it.shortcutKey } }
+        .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
     /** Live label/state of the Home shortcuts; null until read, or when the system cannot be asked. */
@@ -340,11 +346,13 @@ class HomeViewModel internal constructor(
     ) { items, prefs ->
         if (prefs.mutedHubPackages.isEmpty()) items
         else items.filterNot { it.packageName in prefs.mutedHubPackages }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    }.flowOn(defaultDispatcher)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Readable notifications per `appKey`, newest first, for the inline lists under app rows. Muted apps are left out. */
     val inlineNotifications: StateFlow<Map<String, List<HubNotificationItem>>> = hubNotifications
         .map(::groupNotificationsByApp)
+        .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     val resolvedQuickChips: StateFlow<List<ResolvedQuickChip>> = combine(
@@ -362,7 +370,7 @@ class HomeViewModel internal constructor(
                 }
             }
         }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    }.flowOn(defaultDispatcher).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val searchSuggestions: StateFlow<List<SearchSuggestion>> = combine(
         searchHistoryDao.observeAll(),
@@ -873,7 +881,7 @@ class HomeViewModel internal constructor(
         }
     }
 
-    fun refreshAppsOnResume(minIntervalMs: Long = 15_000L) {
+    fun refreshAppsOnResume(minIntervalMs: Long = 60_000L) {
         viewModelScope.launch(ioDispatcher) {
             appRepository.refreshAppsIfStale(minIntervalMs)
         }
