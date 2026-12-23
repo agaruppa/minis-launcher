@@ -52,6 +52,21 @@ class LoadedIconPack(
             resources.getDrawableForDensity(resId, densityDpi, null)
         }.getOrNull()
     }
+
+    /**
+     * Drawable looked up by its own name, so a caller can ask for a generic id the pack ships
+     * for every app it themes (for example `messengers` or `gallery`) instead of an app id.
+     */
+    @Suppress("DEPRECATION")
+    fun resolveNamedDrawable(drawableName: String, densityDpi: Int): Drawable? {
+        val resId = runCatching {
+            resources.getIdentifier(drawableName, "drawable", packageName)
+        }.getOrDefault(0)
+        if (resId == 0) return null
+        return runCatching {
+            resources.getDrawableForDensity(resId, densityDpi, null)
+        }.getOrNull()
+    }
 }
 
 /** Reads `<item drawable="name"/>` entries from an icon pack's `drawable.xml`. */

@@ -8,11 +8,17 @@ import org.junit.Test
 class SettingsCategoryTest {
 
     @Test
-    fun `categories are ordered into five distinct groups with unique resources`() {
+    fun `categories are ordered into eleven distinct groups with unique resources`() {
         val entries = SettingsCategory.entries
         assertEquals(
             listOf(
+                SettingsCategory.LANGUAGE,
                 SettingsCategory.HOME,
+                SettingsCategory.CLOCK_AND_WEATHER,
+                SettingsCategory.WIDGETS,
+                SettingsCategory.ICONS,
+                SettingsCategory.FOLDERS,
+                SettingsCategory.NIAGARA_BUTTON,
                 SettingsCategory.APPEARANCE,
                 SettingsCategory.NOTIFICATIONS,
                 SettingsCategory.NAVIGATION_AND_SEARCH,
@@ -23,6 +29,11 @@ class SettingsCategoryTest {
         assertEquals(entries.size, entries.map { it.titleRes }.toSet().size)
         assertEquals(entries.size, entries.map { it.subtitleRes }.toSet().size)
         assertEquals(entries.size, entries.map { it.iconRes }.toSet().size)
+    }
+
+    @Test
+    fun `language is the first category of the hub`() {
+        assertEquals(SettingsCategory.LANGUAGE, SettingsCategory.entries.first())
     }
 
     @Test
@@ -47,34 +58,18 @@ class SettingsCategoryTest {
                 contactsPermissionMissing = false,
             ),
         )
-        assertFalse(
-            SettingsCategory.HOME.needsAttention(
-                notifAccessMissing = true,
-                accessibilityMissing = true,
-                contactsPermissionMissing = true,
-            ),
-        )
-        assertFalse(
-            SettingsCategory.APPEARANCE.needsAttention(
-                notifAccessMissing = true,
-                accessibilityMissing = true,
-                contactsPermissionMissing = true,
-            ),
-        )
-        assertFalse(
-            SettingsCategory.NAVIGATION_AND_SEARCH.needsAttention(
-                notifAccessMissing = true,
-                accessibilityMissing = false,
-                contactsPermissionMissing = false,
-            ),
-        )
-        assertFalse(
-            SettingsCategory.SYSTEM_AND_BACKUP.needsAttention(
-                notifAccessMissing = true,
-                accessibilityMissing = true,
-                contactsPermissionMissing = true,
-            ),
-        )
+        SettingsCategory.entries
+            .filter { it != SettingsCategory.NOTIFICATIONS }
+            .forEach { category ->
+                assertFalse(
+                    category.name,
+                    category.needsAttention(
+                        notifAccessMissing = true,
+                        accessibilityMissing = false,
+                        contactsPermissionMissing = false,
+                    ),
+                )
+            }
     }
 
     @Test
@@ -93,6 +88,18 @@ class SettingsCategoryTest {
                 contactsPermissionMissing = true,
             ),
         )
+        SettingsCategory.entries
+            .filter { it != SettingsCategory.NAVIGATION_AND_SEARCH }
+            .forEach { category ->
+                assertFalse(
+                    category.name,
+                    category.needsAttention(
+                        notifAccessMissing = false,
+                        accessibilityMissing = true,
+                        contactsPermissionMissing = true,
+                    ),
+                )
+            }
     }
 
     @Test

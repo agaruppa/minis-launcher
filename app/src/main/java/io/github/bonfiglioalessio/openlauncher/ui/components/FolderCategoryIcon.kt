@@ -2,16 +2,24 @@ package io.github.bonfiglioalessio.openlauncher.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -20,6 +28,9 @@ import io.github.bonfiglioalessio.openlauncher.data.category.AppCategory
 import io.github.bonfiglioalessio.openlauncher.data.category.categoryForFolderName
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
+import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
+import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
+import kotlin.math.roundToInt
 
 /** 24 dp vector glyph drawn for a category folder; every category has its own. */
 internal fun categoryIconRes(category: AppCategory): Int = when (category) {
@@ -60,11 +71,14 @@ internal fun categoryAccent(category: AppCategory): Color = when (category) {
 }
 
 /**
- * One icon per Home folder (Settings → Appearance → Home → Folder icon → Category icon).
+ * One icon per Home folder (Settings → Icons → Folder icon → Category icon).
  *
  * The folder's category comes from its name (the auto organiser names folders after
- * [AppCategory.displayName]); the glyph is tinted with [categoryAccent] inside the same rounded
- * box [FolderPreviewIcon] uses, so rows keep their height, alignment and badge offset.
+ * [AppCategory.displayName]). With an icon pack selected the category icon comes from that pack,
+ * so a folder looks like the apps inside it: the built-in outline pack renders the matching
+ * outline glyph, a third-party pack is asked for a drawable with the category's name. When the
+ * pack has nothing for the category we keep the bundled vector — tinted white without the accent
+ * plate if the pack draws monochrome glyphs, otherwise in the original accent style.
  *
  * [boxSize] is the 38 dp default on a normal Home row and the shrunk box of
  * `folderIconBoxDp(rowSpacingExtra)` (down to 24 dp at -28 dp spacing) on a dense one; the
@@ -86,6 +100,46 @@ fun FolderCategoryIcon(
     val firstApp = remember(apps) { apps.firstOrNull { !it.isPrivateSpace } ?: apps.firstOrNull() }
     if (category == null && firstApp != null) {
         AppIcon(app = firstApp, size = boxSize, modifier = modifier)
+        return
+    }
+    val packKey = LocalIconPackKey.current
+    val densityDpi = LocalContext.current.resources.displayMetrics.densityDpi
+    val iconPx = with(LocalDensity.current) { (boxSize * 0.86f).roundToPx() }
+    var packIcon by remember(category, packKey, iconPx) { mutableStateOf<ImageBitmap?>(null) }
+    var monochromePack by remember(packKey) { mutableStateOf(false) }
+    LaunchedEffect(category, packKey, iconPx) {
+        packIcon = null
+        monochromePack = false
+        if (category == null || packKey == null) return@LaunchedEffect
+        packIcon = AppIconCache.loadCategoryIcon(category, iconPx, densityDpi)
+        if (packIcon == null) monochromePack = AppIconCache.isActivePackMonochrome(densityDpi)
+    }
+    val packed = packIcon
+    if (packed != null) {
+        Box(modifier = modifier.size(boxSize), contentAlignment = Alignment.Center) {
+            Image(
+                bitmap = packed,
+                contentDescription = null,
+                colorFilter = if (packKey == BUILTIN_OUTLINE_ICON_PACK && LocalInvertOutlineIcons.current) {
+                    InvertRgbColorFilter
+                } else {
+                    null
+                },
+                modifier = Modifier.size(boxSize),
+            )
+        }
+        return
+    }
+    if (monochromePack) {
+        val tint = if (LocalInvertOutlineIcons.current) Color.Black else Color.White
+        Box(modifier = modifier.size(boxSize), contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(category?.let { categoryIconRes(it) } ?: R.drawable.ic_folder),
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(boxSize * 0.58f),
+            )
+        }
         return
     }
     val shape = RoundedCornerShape(cornerRadius)

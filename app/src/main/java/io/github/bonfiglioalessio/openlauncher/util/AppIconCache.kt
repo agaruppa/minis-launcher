@@ -10,9 +10,11 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
+import io.github.bonfiglioalessio.openlauncher.data.category.AppCategory
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.yield
 
 internal fun iconBitmapSizeKb(bitmap: ImageBitmap): Int {
@@ -332,6 +334,69 @@ object AppIconCache {
             }
         }
     }
+
+    /**
+     * Folder-category icon from the active pack. The built-in outline pack renders the outline
+     * glyph that matches the category, any other pack is asked for a drawable named after it.
+     * Returns null when the pack has nothing for the category, so the caller keeps our vector.
+     */
+    suspend fun loadCategoryIcon(
+        category: AppCategory,
+        sizePx: Int,
+        densityDpi: Int,
+    ): ImageBitmap? = withContext(Dispatchers.IO) {
+        val cacheKey = "category|${category.name}|${activeIconPackPackage()}|$sizePx"
+        cache[cacheKey]?.let { return@withContext it }
+        val startGen = packGeneration
+        val rendered = runCatching {
+            if (builtInOutlineEnabled) {
+                CategoryIconPack.outlineGlyph(category)?.let {
+                    renderOutlineGlyphBitmap(it, sizePx).asImageBitmap()
+                }
+            } else {
+                val pack = activeIconPack ?: return@runCatching null
+                CategoryIconPack.candidateNames(category, pack.packageName).firstNotNullOfOrNull { name ->
+                    pack.resolveNamedDrawable(name, densityDpi)
+                        ?.toBitmap(width = sizePx, height = sizePx)
+                        ?.asImageBitmap()
+                }
+            }
+        }.getOrNull()
+        if (rendered != null && packGeneration == startGen) cache.put(cacheKey, rendered)
+        rendered
+    }
+
+    /**
+     * True when the active pack draws achromatic glyphs (outline / monochrome packs). Sampled
+     * from the first few drawables the pack maps, then remembered until the pack changes, so a
+     * folder icon can drop our accent plate when the pack itself has no coloured tiles.
+     */
+    suspend fun isActivePackMonochrome(densityDpi: Int): Boolean = withContext(Dispatchers.IO) {
+        val key = activeIconPackPackage() ?: return@withContext false
+        val cachedMono = monochromePacks[key]
+        if (cachedMono != null) return@withContext cachedMono
+        val pack = activeIconPack ?: return@withContext false
+        val pixels = ArrayList<Int>()
+        var sampled = 0
+        for (name in pack.drawableNames().distinct().take(MONOCHROME_SAMPLE_SIZE)) {
+            val drawable = pack.resolveNamedDrawable(name, densityDpi) ?: continue
+            val bitmap = runCatching {
+                drawable.toBitmap(width = MONOCHROME_SAMPLE_PX, height = MONOCHROME_SAMPLE_PX)
+            }.getOrNull() ?: continue
+            val buffer = IntArray(MONOCHROME_SAMPLE_PX * MONOCHROME_SAMPLE_PX)
+            bitmap.getPixels(buffer, 0, MONOCHROME_SAMPLE_PX, 0, 0, MONOCHROME_SAMPLE_PX, MONOCHROME_SAMPLE_PX)
+            buffer.forEach { pixels.add(it) }
+            sampled++
+        }
+        if (sampled == 0) return@withContext false
+        val result = CategoryIconPack.isAchromatic(pixels.toIntArray())
+        monochromePacks[key] = result
+        result
+    }
+
+    private const val MONOCHROME_SAMPLE_SIZE = 4
+    private const val MONOCHROME_SAMPLE_PX = 24
+    private val monochromePacks = ConcurrentHashMap<String, Boolean>()
 
     internal fun putForTest(
         packageName: String,
