@@ -52,6 +52,7 @@ import io.github.agaruppa.minislauncher.util.clampQuickChipsOffsetXDp
 import io.github.agaruppa.minislauncher.util.FavoritesDisplayMode
 import io.github.agaruppa.minislauncher.util.FolderIconStyle
 import io.github.agaruppa.minislauncher.util.HomeSwipeAction
+import io.github.agaruppa.minislauncher.util.HomeSwipeUpAction
 import io.github.agaruppa.minislauncher.util.ThemeMode
 import io.github.agaruppa.minislauncher.util.WebSearchEngine
 import io.github.agaruppa.minislauncher.util.clampClockSizeSp
@@ -153,6 +154,8 @@ data class HomePrefs(
     val searchContacts: Boolean = false,
     val swipeRightAction: String? = null,
     val swipeLeftAction: String? = null,
+    /** What a swipe up on Home does: null keeps Recents, "recents", "search" or "none". */
+    val swipeUpAction: String? = null,
     val showHomeWidgets: Boolean = true,
     val showQuickChips: Boolean = false,
     val quickChips: List<QuickChip> = DEFAULT_QUICK_CHIPS,
@@ -276,6 +279,7 @@ class PrefsRepository internal constructor(
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val SWIPE_RIGHT_ACTION = stringPreferencesKey("swipe_right_action")
         val SWIPE_LEFT_ACTION = stringPreferencesKey("swipe_left_action")
+        val SWIPE_UP_ACTION = stringPreferencesKey("swipe_up_action")
         /** `AppInfo.appKey`s (`package|userSerial`) the user hid from the drawer. */
         val HIDDEN_APP_KEYS = stringSetPreferencesKey("hidden_app_keys")
         /** Names the user gave apps, as `appKey` + separator + label entries. */
@@ -425,6 +429,7 @@ class PrefsRepository internal constructor(
             searchContacts = p[SEARCH_CONTACTS] ?: false,
             swipeRightAction = HomeSwipeAction.fromStorageValue(p[SWIPE_RIGHT_ACTION]).toStorageValue(),
             swipeLeftAction = HomeSwipeAction.fromStorageValue(p[SWIPE_LEFT_ACTION]).toStorageValue(),
+            swipeUpAction = HomeSwipeUpAction.fromStorageValue(p[SWIPE_UP_ACTION]).toStorageValue(),
             showHomeWidgets = p[SHOW_HOME_WIDGETS] ?: true,
             showQuickChips = p[SHOW_QUICK_CHIPS] ?: false,
             quickChips = parseQuickChips(p[QUICK_CHIPS_RAW]),
@@ -717,6 +722,17 @@ class PrefsRepository internal constructor(
 
     suspend fun setSwipeLeftAction(action: HomeSwipeAction) {
         setSwipeAction(SWIPE_LEFT_ACTION, action)
+    }
+
+    suspend fun setSwipeUpAction(action: HomeSwipeUpAction) {
+        dataStore.edit { prefs ->
+            val value = action.toStorageValue()
+            if (value == null) {
+                prefs.remove(SWIPE_UP_ACTION)
+            } else {
+                prefs[SWIPE_UP_ACTION] = value
+            }
+        }
     }
 
     private suspend fun setSwipeAction(

@@ -218,6 +218,11 @@
     <string name="settings_section_gestures">Жесты</string>
     <string name="settings_swipe_right">Свайп вправо на главном экране</string>
     <string name="settings_swipe_left">Свайп влево на главном экране</string>
+    <string name="settings_swipe_up">Свайп вверх на главном экране</string>
+    <string name="swipe_up_action_recents">Недавние задачи</string>
+    <string name="swipe_up_action_recents_desc">Открывает системный список недавних задач (нужна служба специальных возможностей)</string>
+    <string name="swipe_up_action_search">Поиск</string>
+    <string name="swipe_up_action_search_desc">Открывает поиск лаунчера</string>
     <string name="swipe_action_all_apps">Все приложения</string>
     <string name="swipe_action_all_apps_desc">Открывает список приложений по алфавиту</string>
     <string name="swipe_action_no_results">Подходящих приложений нет</string>
@@ -227,6 +232,12 @@
     <string name="settings_double_tap_lock_desc">Двойное касание по пустому месту на главном экране гасит экран</string>
     <string name="settings_enable_accessibility">Включить службу специальных возможностей</string>
     <string name="settings_enable_accessibility_desc">Нужна, чтобы гасить экран двойным касанием и открывать недавние задачи свайпом вверх (содержимое экрана не читается)</string>
+    <string name="settings_accessibility_status_on">Служба включена</string>
+    <string name="settings_accessibility_status_off">Служба выключена</string>
+    <string name="recents_unavailable_title">Недавние задачи недоступны</string>
+    <string name="recents_unavailable_body">Нужна служба специальных возможностей</string>
+    <string name="recents_unavailable_open_settings">Открыть настройки</string>
+    <string name="recents_unavailable_search">Поиск</string>
     <string name="accessibility_lock_screen_desc">Служба используется только для блокировки экрана двойным касанием и открытия списка недавних задач свайпом вверх. Minis Launcher не читает содержимое экрана и не перехватывает ввод.</string>
     <string name="accessibility_disclosure_title">Пояснение о службе специальных возможностей</string>
     <string name="accessibility_disclosure_body">Minis Launcher обращается к API AccessibilityService в Android исключительно для блокировки экрана при двойном касании по пустому месту на главном экране (GLOBAL_ACTION_LOCK_SCREEN).\n\nMinis Launcher не читает содержимое экрана, нажатия клавиш и личные данные, ничего не собирает и не передаёт.</string>

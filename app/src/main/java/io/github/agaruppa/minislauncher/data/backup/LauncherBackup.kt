@@ -97,6 +97,7 @@ data class BackupSettingValues(
     val quickChips: List<String>? = null,
     val swipeRight: String? = null,
     val swipeLeft: String? = null,
+    val swipeUp: String? = null,
     val mutedHubPackages: List<String> = emptyList(),
 )
 
@@ -125,6 +126,7 @@ private const val SETTING_CUSTOM_ICONS = "custom_app_icons"
 private const val SETTING_QUICK_CHIPS = "quick_chips"
 private const val SETTING_SWIPE_RIGHT = "swipe_right_action"
 private const val SETTING_SWIPE_LEFT = "swipe_left_action"
+private const val SETTING_SWIPE_UP = "swipe_up_action"
 private const val SETTING_MUTED_HUB = "muted_hub_packages"
 
 fun encodeLauncherBackup(backup: LauncherBackup): String {
@@ -159,6 +161,7 @@ fun encodeLauncherBackup(backup: LauncherBackup): String {
     s.quickChips?.let { settings.put(SETTING_QUICK_CHIPS, JSONArray(it)) }
     s.swipeRight?.let { settings.put(SETTING_SWIPE_RIGHT, it) }
     s.swipeLeft?.let { settings.put(SETTING_SWIPE_LEFT, it) }
+    s.swipeUp?.let { settings.put(SETTING_SWIPE_UP, it) }
     if (s.mutedHubPackages.isNotEmpty()) {
         settings.put(SETTING_MUTED_HUB, JSONArray(s.mutedHubPackages.sorted()))
     }
@@ -287,6 +290,7 @@ private fun decodeSettings(json: JSONObject): BackupSettingValues {
         quickChips = chips,
         swipeRight = json.optStringOrNull(SETTING_SWIPE_RIGHT)?.takeIf(::isValidSwipeValue),
         swipeLeft = json.optStringOrNull(SETTING_SWIPE_LEFT)?.takeIf(::isValidSwipeValue),
+        swipeUp = json.optStringOrNull(SETTING_SWIPE_UP)?.takeIf(::isValidSwipeUpValue),
         mutedHubPackages = json.optJSONArray(SETTING_MUTED_HUB)
             ?.strings()
             ?.filter(::isPlausiblePackageName)
@@ -300,12 +304,17 @@ internal const val CHIP_APP_PREFIX = "app:"
 internal const val SWIPE_NONE = "none"
 internal const val SWIPE_ALL_APPS = "all_apps"
 internal const val SWIPE_APP_PREFIX = "app:"
+internal const val SWIPE_UP_RECENTS = "recents"
+internal const val SWIPE_UP_SEARCH = "search"
 
 private fun isValidChipKey(value: String): Boolean = when {
     value.startsWith(CHIP_ACTION_PREFIX) -> value.length > CHIP_ACTION_PREFIX.length
     value.startsWith(CHIP_APP_PREFIX) -> PortableAppKey.decode(value.removePrefix(CHIP_APP_PREFIX)) != null
     else -> false
 }
+
+private fun isValidSwipeUpValue(value: String): Boolean =
+    value == SWIPE_UP_RECENTS || value == SWIPE_UP_SEARCH || value == SWIPE_NONE
 
 private fun isValidSwipeValue(value: String): Boolean = when {
     value == SWIPE_NONE || value == SWIPE_ALL_APPS -> true

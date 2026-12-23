@@ -212,6 +212,11 @@
     <string name="settings_section_gestures">Gestures</string>
     <string name="settings_swipe_right">Swipe right on Home</string>
     <string name="settings_swipe_left">Swipe left on Home</string>
+    <string name="settings_swipe_up">Swipe up on Home</string>
+    <string name="swipe_up_action_recents">Recents</string>
+    <string name="swipe_up_action_recents_desc">Open the system task switcher (needs the accessibility service)</string>
+    <string name="swipe_up_action_search">Search</string>
+    <string name="swipe_up_action_search_desc">Open launcher search</string>
     <string name="swipe_action_all_apps">All apps</string>
     <string name="swipe_action_all_apps_desc">Open the A–Z app list</string>
     <string name="swipe_action_no_results">No matching apps</string>
@@ -221,6 +226,12 @@
     <string name="settings_double_tap_lock_desc">Double-tap empty space on Home to turn off the display</string>
     <string name="settings_enable_accessibility">Enable accessibility service</string>
     <string name="settings_enable_accessibility_desc">Used to lock the screen on double-tap and to open Recents on swipe up (reads zero screen data)</string>
+    <string name="settings_accessibility_status_on">Service is on</string>
+    <string name="settings_accessibility_status_off">Service is off</string>
+    <string name="recents_unavailable_title">Recents are unavailable</string>
+    <string name="recents_unavailable_body">Needs the accessibility service</string>
+    <string name="recents_unavailable_open_settings">Open settings</string>
+    <string name="recents_unavailable_search">Search</string>
     <string name="accessibility_lock_screen_desc">Used strictly to lock the screen on double-tap and to open the task switcher (Recents) on swipe up. Minis Launcher never reads screen content or inputs.</string>
     <string name="accessibility_disclosure_title">Accessibility Service Disclosure</string>
     <string name="accessibility_disclosure_body">Minis Launcher uses Android\'s AccessibilityService API exclusively to lock your screen when you double-tap empty space on Home (GLOBAL_ACTION_LOCK_SCREEN).\n\nMinis Launcher does not read screen content, keystrokes, or personal data, does not collect or share any information, and has no internet access.</string>

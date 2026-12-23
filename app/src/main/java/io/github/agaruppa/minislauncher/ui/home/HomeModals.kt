@@ -34,6 +34,7 @@ import io.github.agaruppa.minislauncher.data.repository.HomePrefs
 import io.github.agaruppa.minislauncher.data.widget.WidgetProviderItem
 import io.github.agaruppa.minislauncher.service.ScreenLockAccessibilityService
 import io.github.agaruppa.minislauncher.ui.components.AccessibilityDisclosureDialog
+import io.github.agaruppa.minislauncher.ui.components.RecentsUnavailableDialog
 import io.github.agaruppa.minislauncher.ui.components.AppActionModal
 import io.github.agaruppa.minislauncher.ui.components.ChangeIconSheet
 import io.github.agaruppa.minislauncher.ui.components.InWindowBottomSheet
@@ -71,6 +72,10 @@ internal class HomeModalState {
     var showEditQuickChips by mutableStateOf(false)
     var showEditWidgets by mutableStateOf(false)
     var showAccessibilityDisclosure by mutableStateOf(false)
+    /** Swipe up asked for Recents while the accessibility service is off. */
+    var showRecentsUnavailable by mutableStateOf(false)
+    /** Set by "Cancel": the explanation is not shown again until the launcher restarts. */
+    var recentsUnavailableDismissed by mutableStateOf(false)
 
     fun openNewTodo(
         dayMillis: Long? = null,
@@ -118,6 +123,7 @@ internal class HomeModalState {
         showEditQuickChips = false
         showEditWidgets = false
         showAccessibilityDisclosure = false
+        showRecentsUnavailable = false
     }
 }
 
@@ -516,6 +522,25 @@ internal fun BoxScope.HomeModalsHost(
                 ScreenLockAccessibilityService.openSettings(context)
             },
             onDismiss = { modals.showAccessibilityDisclosure = false },
+        )
+    }
+
+    if (modals.showRecentsUnavailable) {
+        RecentsUnavailableDialog(
+            onOpenSettings = {
+                modals.showRecentsUnavailable = false
+                modals.recentsUnavailableDismissed = true
+                ScreenLockAccessibilityService.openSettings(context)
+            },
+            onSearch = {
+                modals.showRecentsUnavailable = false
+                modals.recentsUnavailableDismissed = true
+                viewModel.openSearch()
+            },
+            onDismiss = {
+                modals.showRecentsUnavailable = false
+                modals.recentsUnavailableDismissed = true
+            },
         )
     }
 }

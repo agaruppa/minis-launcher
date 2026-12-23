@@ -148,6 +148,9 @@ import io.github.agaruppa.minislauncher.util.openUrl
 import io.github.agaruppa.minislauncher.util.BottomBarMode
 import io.github.agaruppa.minislauncher.util.HomeBoundarySwipeController
 import io.github.agaruppa.minislauncher.util.HomeSwipeAction
+import io.github.agaruppa.minislauncher.util.HomeSwipeUpAction
+import io.github.agaruppa.minislauncher.util.SwipeUpOutcome
+import io.github.agaruppa.minislauncher.util.resolveSwipeUpOutcome
 import io.github.agaruppa.minislauncher.util.HorizontalSwipeDirection
 import io.github.agaruppa.minislauncher.util.IconPackManager
 import io.github.agaruppa.minislauncher.util.LocalIconTransitionHost
@@ -209,6 +212,25 @@ fun HomeScreen(
 
     val haptic = LocalHapticFeedback.current
     val modals = rememberHomeModalState()
+    // Swipe up on Home: Recents (default), Search or off, with a one-time explanation when the
+    // accessibility service that opens Recents is not enabled.
+    val swipeUpAction = remember(homePrefs.swipeUpAction) {
+        HomeSwipeUpAction.fromStorageValue(homePrefs.swipeUpAction)
+    }
+    val onSwipeUp: () -> Unit = {
+        val outcome = resolveSwipeUpOutcome(
+            action = swipeUpAction,
+            accessibilityEnabled = ScreenLockAccessibilityService.isEnabled(context),
+            recentsDialogDismissed = modals.recentsUnavailableDismissed,
+        )
+        when (outcome) {
+            SwipeUpOutcome.OPEN_RECENTS ->
+                if (!ScreenLockAccessibilityService.openRecents()) viewModel.openSearch()
+            SwipeUpOutcome.OPEN_SEARCH -> viewModel.openSearch()
+            SwipeUpOutcome.SHOW_RECENTS_DIALOG -> modals.showRecentsUnavailable = true
+            SwipeUpOutcome.NOTHING -> Unit
+        }
+    }
     var activeIconPackKey by remember { mutableStateOf(AppIconCache.activeIconPackPackage()) }
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var isTorchOn by remember { mutableStateOf(false) }
@@ -611,11 +633,9 @@ fun HomeScreen(
                     )
                     if (direction != null) {
                         when (direction) {
-                            // Swipe up opens the system Recents; search stays reachable from the
-                            // search chip/button. Without the accessibility service, fall back to search.
-                            SwipeDirection.UP -> if (!ScreenLockAccessibilityService.openRecents()) {
-                                viewModel.openSearch()
-                            }
+                            // Swipe up follows the "Swipe up on Home" setting; Recents needs the
+                            // accessibility service, so without it the owner is told why.
+                            SwipeDirection.UP -> onSwipeUp()
                             SwipeDirection.DOWN -> context.expandNotificationDrawer()
                         }
                         homeOverscroll?.applyToFling(Velocity(0f, available.y)) { Velocity.Zero }
@@ -712,8 +732,8 @@ fun HomeScreen(
                                 if (absY >= absX) {
                                     if (totalDy > 0f) {
                                         context.expandNotificationDrawer()
-                                    } else if (!ScreenLockAccessibilityService.openRecents()) {
-                                        viewModel.openSearch()
+                                    } else {
+                                        onSwipeUp()
                                     }
                                 } else {
                                     val direction = if (totalDx > 0f) {

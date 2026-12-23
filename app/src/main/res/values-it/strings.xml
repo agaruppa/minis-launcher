@@ -202,6 +202,11 @@
     <string name="settings_section_gestures">Gesti</string>
     <string name="settings_swipe_right">Scorri a destra in Home</string>
     <string name="settings_swipe_left">Scorri a sinistra in Home</string>
+    <string name="settings_swipe_up">Scorri verso l\'alto in Home</string>
+    <string name="swipe_up_action_recents">App recenti</string>
+    <string name="swipe_up_action_recents_desc">Apre il selettore di attività di sistema (richiede il servizio di accessibilità)</string>
+    <string name="swipe_up_action_search">Cerca</string>
+    <string name="swipe_up_action_search_desc">Apre la ricerca del launcher</string>
     <string name="swipe_action_all_apps">Tutte le app</string>
     <string name="swipe_action_all_apps_desc">Apre la lista alfabetica delle app</string>
     <string name="swipe_action_no_results">Nessuna app trovata</string>
@@ -210,7 +215,13 @@
     <string name="settings_double_tap_lock">Doppio tocco per spegnere lo schermo</string>
     <string name="settings_double_tap_lock_desc">Tocca due volte lo sfondo in Home per spegnere il display</string>
     <string name="settings_enable_accessibility">Abilita servizio di accessibilità</string>
-    <string name="settings_enable_accessibility_desc">Usato solo per spegnere lo schermo al doppio tocco (non legge alcun dato)</string>
+    <string name="settings_enable_accessibility_desc">Usato per spegnere lo schermo al doppio tocco e per aprire le app recenti scorrendo verso l\'alto (non legge alcun dato)</string>
+    <string name="settings_accessibility_status_on">Servizio attivo</string>
+    <string name="settings_accessibility_status_off">Servizio disattivato</string>
+    <string name="recents_unavailable_title">App recenti non disponibili</string>
+    <string name="recents_unavailable_body">Serve il servizio di accessibilità</string>
+    <string name="recents_unavailable_open_settings">Apri impostazioni</string>
+    <string name="recents_unavailable_search">Cerca</string>
     <string name="accessibility_lock_screen_desc">Usato esclusivamente per bloccare lo schermo al doppio tocco sullo sfondo vuoto in Home. Minis Launcher non legge mai contenuti o input.</string>
     <string name="accessibility_disclosure_title">Informativa sul servizio di accessibilità</string>
     <string name="accessibility_disclosure_body">Minis Launcher utilizza l\'API AccessibilityService di Android esclusivamente per bloccare lo schermo quando fai doppio tocco sullo sfondo vuoto in Home (GLOBAL_ACTION_LOCK_SCREEN).\n\nMinis Launcher non legge mai contenuti dello schermo, digitazioni o dati personali, non raccoglie né condivide alcuna informazione e non ha accesso a Internet.</string>

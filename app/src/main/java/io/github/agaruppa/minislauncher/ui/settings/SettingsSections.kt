@@ -772,6 +772,7 @@ internal fun NavigationAndSearchSettingsContent(
     isContactsGranted: Boolean,
     swipeRightSubtitle: String,
     swipeLeftSubtitle: String,
+    swipeUpSubtitle: String,
     isAccessibilityEnabled: Boolean,
     hiddenAppsCount: Int,
     onOpenBottomBarDialog: () -> Unit,
@@ -779,6 +780,7 @@ internal fun NavigationAndSearchSettingsContent(
     onSearchContactsChange: (Boolean) -> Unit,
     onEditSwipeRight: () -> Unit,
     onEditSwipeLeft: () -> Unit,
+    onEditSwipeUp: () -> Unit,
     onDoubleTapToLockChange: (Boolean) -> Unit,
     onOpenAccessibilityDisclosure: () -> Unit,
     onOpenHiddenApps: () -> Unit,
@@ -828,6 +830,11 @@ internal fun NavigationAndSearchSettingsContent(
         subtitle = swipeLeftSubtitle,
         onClick = onEditSwipeLeft,
     )
+    SettingsAction(
+        title = stringResource(R.string.settings_swipe_up),
+        subtitle = swipeUpSubtitle,
+        onClick = onEditSwipeUp,
+    )
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
         SettingsToggle(
             title = stringResource(R.string.settings_double_tap_lock),
@@ -835,13 +842,20 @@ internal fun NavigationAndSearchSettingsContent(
             checked = homePrefs.doubleTapToLock,
             onCheckedChange = onDoubleTapToLockChange,
         )
-        if (homePrefs.doubleTapToLock && !isAccessibilityEnabled) {
-            SettingsAction(
-                title = stringResource(R.string.settings_enable_accessibility),
-                subtitle = stringResource(R.string.settings_enable_accessibility_desc),
-                onClick = onOpenAccessibilityDisclosure,
-            )
-        }
+        // Always reachable: Recents on swipe up and double-tap to lock both need the service,
+        // so the row stays visible and states whether it is on, whatever the toggle says.
+        SettingsAction(
+            title = stringResource(R.string.settings_enable_accessibility),
+            subtitle = stringResource(R.string.settings_enable_accessibility_desc) + " · " +
+                stringResource(
+                    if (isAccessibilityEnabled) {
+                        R.string.settings_accessibility_status_on
+                    } else {
+                        R.string.settings_accessibility_status_off
+                    },
+                ),
+            onClick = onOpenAccessibilityDisclosure,
+        )
     }
 
     SettingsAction(

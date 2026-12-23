@@ -88,6 +88,7 @@ import io.github.agaruppa.minislauncher.util.ClockFontPreset
 import io.github.agaruppa.minislauncher.util.ClockFormat
 import io.github.agaruppa.minislauncher.util.ClockStyle
 import io.github.agaruppa.minislauncher.util.HomeSwipeAction
+import io.github.agaruppa.minislauncher.util.HomeSwipeUpAction
 import io.github.agaruppa.minislauncher.util.HorizontalSwipeDirection
 import io.github.agaruppa.minislauncher.util.IconPackInfo
 import io.github.agaruppa.minislauncher.util.IconPackManager
@@ -157,6 +158,7 @@ fun SettingsScreen(
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
     var editingSwipeDirection by remember { mutableStateOf<HorizontalSwipeDirection?>(null) }
+    var showSwipeUpPicker by remember { mutableStateOf(false) }
     var showNiagaraTapPicker by remember { mutableStateOf(false) }
     var showNiagaraSwipePicker by remember { mutableStateOf(false) }
     var organizeSubtitle by remember { mutableStateOf<String?>(null) }
@@ -361,6 +363,16 @@ fun SettingsScreen(
     }
     val swipeOffLabel = stringResource(R.string.settings_off)
     val swipeAllAppsLabel = stringResource(R.string.swipe_action_all_apps)
+    val resolvedSwipeUp = remember(homePrefs.swipeUpAction) {
+        HomeSwipeUpAction.fromStorageValue(homePrefs.swipeUpAction)
+    }
+    val swipeUpRecentsLabel = stringResource(R.string.swipe_up_action_recents)
+    val swipeUpSearchLabel = stringResource(R.string.swipe_up_action_search)
+    val swipeUpSubtitle = when (resolvedSwipeUp) {
+        HomeSwipeUpAction.Default, HomeSwipeUpAction.Recents -> swipeUpRecentsLabel
+        HomeSwipeUpAction.Search -> swipeUpSearchLabel
+        HomeSwipeUpAction.None -> swipeOffLabel
+    }
     val formatSwipeSubtitle: (HomeSwipeAction) -> String = { action ->
         when (action) {
             HomeSwipeAction.None,
@@ -763,6 +775,7 @@ fun SettingsScreen(
                             isContactsGranted = isContactsGranted,
                             swipeRightSubtitle = formatSwipeSubtitle(resolvedSwipeRight),
                             swipeLeftSubtitle = formatSwipeSubtitle(resolvedSwipeLeft),
+                            swipeUpSubtitle = swipeUpSubtitle,
                             isAccessibilityEnabled = isAccessibilityEnabled,
                             hiddenAppsCount = hiddenApps.size,
                             onOpenBottomBarDialog = { showBottomBarDialog = true },
@@ -776,6 +789,7 @@ fun SettingsScreen(
                             },
                             onEditSwipeRight = { editingSwipeDirection = HorizontalSwipeDirection.RIGHT },
                             onEditSwipeLeft = { editingSwipeDirection = HorizontalSwipeDirection.LEFT },
+                            onEditSwipeUp = { showSwipeUpPicker = true },
                             onDoubleTapToLockChange = { enabled ->
                                 scope.launch { prefsRepository.setDoubleTapToLock(enabled) }
                                 if (enabled && !isAccessibilityEnabled) {
@@ -1101,6 +1115,17 @@ fun SettingsScreen(
                 )
             }
         }
+    }
+
+    if (showSwipeUpPicker) {
+        SwipeUpActionPickerSheet(
+            selectedAction = resolvedSwipeUp,
+            onSelect = { chosen ->
+                scope.launch { prefsRepository.setSwipeUpAction(chosen) }
+                showSwipeUpPicker = false
+            },
+            onDismiss = { showSwipeUpPicker = false },
+        )
     }
 
     if (showNiagaraTapPicker) {

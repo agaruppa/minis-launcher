@@ -38,6 +38,7 @@ import io.github.agaruppa.minislauncher.util.ClockFormat
 import io.github.agaruppa.minislauncher.util.ClockStyle
 import io.github.agaruppa.minislauncher.util.FavoritesDisplayMode
 import io.github.agaruppa.minislauncher.util.FolderIconStyle
+import io.github.agaruppa.minislauncher.util.HomeSwipeUpAction
 import io.github.agaruppa.minislauncher.util.IconPackInfo
 import io.github.agaruppa.minislauncher.util.QuickChipsPosition
 import io.github.agaruppa.minislauncher.util.ThemeMode
@@ -394,6 +395,48 @@ internal fun BottomBarPickerSheet(
                 subtitle = stringResource(R.string.bottom_bar_gemini_desc),
                 selected = selectedMode == BottomBarMode.GEMINI,
                 onClick = { onSelect(BottomBarMode.GEMINI) },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun SwipeUpActionPickerSheet(
+    selectedAction: HomeSwipeUpAction,
+    onSelect: (HomeSwipeUpAction) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 6.dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_swipe_up),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SheetInk,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            PickerOptionRow(
+                title = stringResource(R.string.swipe_up_action_recents),
+                subtitle = stringResource(R.string.swipe_up_action_recents_desc),
+                selected = selectedAction == HomeSwipeUpAction.Default ||
+                    selectedAction == HomeSwipeUpAction.Recents,
+                onClick = { onSelect(HomeSwipeUpAction.Recents) },
+            )
+            PickerOptionRow(
+                title = stringResource(R.string.swipe_up_action_search),
+                subtitle = stringResource(R.string.swipe_up_action_search_desc),
+                selected = selectedAction == HomeSwipeUpAction.Search,
+                onClick = { onSelect(HomeSwipeUpAction.Search) },
+            )
+            PickerOptionRow(
+                title = stringResource(R.string.settings_off),
+                selected = selectedAction == HomeSwipeUpAction.None,
+                onClick = { onSelect(HomeSwipeUpAction.None) },
             )
         }
     }

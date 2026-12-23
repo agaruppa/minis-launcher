@@ -18,6 +18,7 @@ import io.github.agaruppa.minislauncher.util.AppIconOverride
 import io.github.agaruppa.minislauncher.util.BottomBarMode
 import io.github.agaruppa.minislauncher.util.ClockFontPreset
 import io.github.agaruppa.minislauncher.util.HomeSwipeAction
+import io.github.agaruppa.minislauncher.util.HomeSwipeUpAction
 
 /**
  * User serial numbers of this install's profiles. Android assigns them per device, so a backup
@@ -64,6 +65,7 @@ internal val RESTORED_PREF_KEYS: List<Preferences.Key<*>> = BackupSetting.all.ma
     PrefsRepository.QUICK_CHIPS_RAW,
     PrefsRepository.SWIPE_RIGHT_ACTION,
     PrefsRepository.SWIPE_LEFT_ACTION,
+    PrefsRepository.SWIPE_UP_ACTION,
     PrefsRepository.MUTED_HUB_PACKAGES,
 )
 
@@ -110,8 +112,16 @@ internal fun exportSettings(prefs: Preferences, profiles: ProfileSerials): Backu
         quickChips = quickChips,
         swipeRight = exportSwipe(prefs[PrefsRepository.SWIPE_RIGHT_ACTION], profiles),
         swipeLeft = exportSwipe(prefs[PrefsRepository.SWIPE_LEFT_ACTION], profiles),
+        swipeUp = exportSwipeUp(prefs[PrefsRepository.SWIPE_UP_ACTION]),
         mutedHubPackages = prefs[PrefsRepository.MUTED_HUB_PACKAGES].orEmpty().toList(),
     )
+}
+
+private fun exportSwipeUp(raw: String?): String? = when (val action = HomeSwipeUpAction.fromStorageValue(raw)) {
+    HomeSwipeUpAction.Default -> null
+    HomeSwipeUpAction.Recents -> SWIPE_UP_RECENTS
+    HomeSwipeUpAction.Search -> SWIPE_UP_SEARCH
+    HomeSwipeUpAction.None -> SWIPE_NONE
 }
 
 private fun exportSwipe(raw: String?, profiles: ProfileSerials): String? =
@@ -258,8 +268,17 @@ internal fun planRestore(backup: LauncherBackup, target: RestoreTarget): Restore
             ?.let { HomeSwipeAction.LaunchApp(it.appKey).toStorageValue() }
         else -> HomeSwipeAction.fromStorageValue(raw).toStorageValue()
     }
+    fun restoreSwipeUp(raw: String?): String? = when {
+        raw == null -> null
+        raw == SWIPE_UP_RECENTS -> HomeSwipeUpAction.Recents.toStorageValue()
+        raw == SWIPE_UP_SEARCH -> HomeSwipeUpAction.Search.toStorageValue()
+        raw == SWIPE_NONE -> HomeSwipeUpAction.None.toStorageValue()
+        else -> null
+    }
+
     restoreSwipe(s.swipeRight)?.let { values[PrefsRepository.SWIPE_RIGHT_ACTION] = it }
     restoreSwipe(s.swipeLeft)?.let { values[PrefsRepository.SWIPE_LEFT_ACTION] = it }
+    restoreSwipeUp(s.swipeUp)?.let { values[PrefsRepository.SWIPE_UP_ACTION] = it }
 
     if (s.mutedHubPackages.isNotEmpty()) {
         values[PrefsRepository.MUTED_HUB_PACKAGES] = s.mutedHubPackages.toSet()

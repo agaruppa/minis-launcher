@@ -364,6 +364,72 @@ fun resolveHomeSwipeAction(
     return if (isDefaultAllAppsDirection) HomeSwipeAction.AllApps else HomeSwipeAction.None
 }
 
+/**
+ * What a swipe up on Home does. [Default] keeps the historical behaviour (Recents) and stores
+ * nothing, so an untouched install keeps reading null from DataStore.
+ */
+@Immutable
+sealed interface HomeSwipeUpAction {
+    data object Default : HomeSwipeUpAction
+    data object Recents : HomeSwipeUpAction
+    data object Search : HomeSwipeUpAction
+    data object None : HomeSwipeUpAction
+
+    fun toStorageValue(): String? = when (this) {
+        Default -> null
+        Recents -> RECENTS_ID
+        Search -> SEARCH_ID
+        None -> NONE_ID
+    }
+
+    companion object {
+        private const val RECENTS_ID = "recents"
+        private const val SEARCH_ID = "search"
+        private const val NONE_ID = "none"
+
+        fun fromStorageValue(raw: String?): HomeSwipeUpAction {
+            val trimmed = raw?.trim().orEmpty()
+            return when (trimmed) {
+                "" -> Default
+                RECENTS_ID -> Recents
+                SEARCH_ID -> Search
+                NONE_ID -> None
+                else -> Default
+            }
+        }
+    }
+}
+
+/** What the launcher should do when the owner swipes up on Home. */
+enum class SwipeUpOutcome {
+    /** Open the system Recents screen (needs the accessibility service). */
+    OPEN_RECENTS,
+    /** Open the launcher's own search. */
+    OPEN_SEARCH,
+    /** Recents was asked for but the accessibility service is off: explain it in a dialog. */
+    SHOW_RECENTS_DIALOG,
+    /** Swipe up is switched off. */
+    NOTHING,
+}
+
+/**
+ * Decides what a swipe up does. Recents needs the accessibility service; without it the owner
+ * gets the dialog once per launch and, after declining it, the old fallback (search).
+ */
+fun resolveSwipeUpOutcome(
+    action: HomeSwipeUpAction,
+    accessibilityEnabled: Boolean,
+    recentsDialogDismissed: Boolean,
+): SwipeUpOutcome = when (action) {
+    HomeSwipeUpAction.None -> SwipeUpOutcome.NOTHING
+    HomeSwipeUpAction.Search -> SwipeUpOutcome.OPEN_SEARCH
+    HomeSwipeUpAction.Default, HomeSwipeUpAction.Recents -> when {
+        accessibilityEnabled -> SwipeUpOutcome.OPEN_RECENTS
+        recentsDialogDismissed -> SwipeUpOutcome.OPEN_SEARCH
+        else -> SwipeUpOutcome.SHOW_RECENTS_DIALOG
+    }
+}
+
 enum class BottomBarMode(val id: String) {
     NONE("none"),
     SEARCH("search"),

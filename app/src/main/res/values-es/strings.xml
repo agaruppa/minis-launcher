@@ -202,6 +202,11 @@
     <string name="settings_section_gestures">Gestos</string>
     <string name="settings_swipe_right">Deslizar a la derecha en Inicio</string>
     <string name="settings_swipe_left">Deslizar a la izquierda en Inicio</string>
+    <string name="settings_swipe_up">Deslizar hacia arriba en Inicio</string>
+    <string name="swipe_up_action_recents">Recientes</string>
+    <string name="swipe_up_action_recents_desc">Abre el selector de tareas del sistema (requiere el servicio de accesibilidad)</string>
+    <string name="swipe_up_action_search">Buscar</string>
+    <string name="swipe_up_action_search_desc">Abre la búsqueda del launcher</string>
     <string name="swipe_action_all_apps">Todas las apps</string>
     <string name="swipe_action_all_apps_desc">Abre la lista de apps de la A a la Z</string>
     <string name="swipe_action_no_results">Ninguna app coincide</string>
@@ -210,7 +215,13 @@
     <string name="settings_double_tap_lock">Doble toque para bloquear la pantalla</string>
     <string name="settings_double_tap_lock_desc">Toca dos veces un espacio vacío de Inicio para apagar la pantalla</string>
     <string name="settings_enable_accessibility">Activar servicio de accesibilidad</string>
-    <string name="settings_enable_accessibility_desc">Solo se usa para bloquear la pantalla con un doble toque (no lee ningún dato de la pantalla)</string>
+    <string name="settings_enable_accessibility_desc">Se usa para bloquear la pantalla con un doble toque y para abrir Recientes al deslizar hacia arriba (no lee ningún dato de la pantalla)</string>
+    <string name="settings_accessibility_status_on">Servicio activado</string>
+    <string name="settings_accessibility_status_off">Servicio desactivado</string>
+    <string name="recents_unavailable_title">Recientes no está disponible</string>
+    <string name="recents_unavailable_body">Requiere el servicio de accesibilidad</string>
+    <string name="recents_unavailable_open_settings">Abrir ajustes</string>
+    <string name="recents_unavailable_search">Buscar</string>
     <string name="accessibility_lock_screen_desc">Se usa únicamente para bloquear la pantalla al tocar dos veces un espacio vacío de Inicio. Minis Launcher nunca lee el contenido de la pantalla ni las pulsaciones.</string>
     <string name="accessibility_disclosure_title">Aviso sobre el servicio de accesibilidad</string>
     <string name="accessibility_disclosure_body">Minis Launcher usa la API AccessibilityService de Android exclusivamente para bloquear la pantalla cuando tocas dos veces un espacio vacío de Inicio (GLOBAL_ACTION_LOCK_SCREEN).\n\nMinis Launcher no lee el contenido de la pantalla, las pulsaciones ni datos personales, no recopila ni comparte información y no tiene acceso a Internet.</string>
