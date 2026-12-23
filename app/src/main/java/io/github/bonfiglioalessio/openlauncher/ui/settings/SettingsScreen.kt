@@ -535,10 +535,35 @@ fun SettingsScreen(
                             onSelectCategory = { selectedCategory = it },
                         )
 
+                        SettingsCategory.LANGUAGE -> LanguageSettingsContent(
+                            selectedLanguageLabel = selectedLanguageLabel,
+                            onOpenLanguageDialog = { showLanguageDialog = true },
+                        )
+
                         SettingsCategory.HOME -> HomeSettingsContent(
                             homePrefs = homePrefs,
                             homeItemsCount = favorites.size + folders.size + homeShortcuts.size,
-                            isCalendarGranted = isCalendarGranted,
+                            onOpenEditFavorites = { showEditFavorites = true },
+                            onOpenFavoritesDisplayModeDialog = { showFavoritesDisplayModeDialog = true },
+                            onHomeOffsetXChangeFinished = { dp ->
+                                scope.launch { prefsRepository.setHomeOffsetXDp(dp) }
+                            },
+                            onHomeOffsetYChangeFinished = { dp ->
+                                scope.launch { prefsRepository.setHomeOffsetYDp(dp) }
+                            },
+                            onHomeRowSpacingChangeFinished = { dp ->
+                                scope.launch { prefsRepository.setHomeRowSpacingDp(dp) }
+                            },
+                            onHomeContentPaddingStartChangeFinished = { dp ->
+                                scope.launch { prefsRepository.setHomeContentPaddingStartDp(dp) }
+                            },
+                            onHomeContentPaddingEndChangeFinished = { dp ->
+                                scope.launch { prefsRepository.setHomeContentPaddingEndDp(dp) }
+                            },
+                        )
+
+                        SettingsCategory.CLOCK_AND_WEATHER -> ClockWeatherSettingsContent(
+                            homePrefs = homePrefs,
                             selectedClockStyle = selectedClockStyle,
                             selectedClockFontLabel = selectedClockFontLabel,
                             selectedClockFormat = selectedClockFormat,
@@ -560,32 +585,11 @@ fun SettingsScreen(
                                 locationPermLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                             },
                             locationPermissionMissing = !isLocationGranted,
-                            onHomeOffsetXChangeFinished = { dp ->
-                                scope.launch { prefsRepository.setHomeOffsetXDp(dp) }
-                            },
-                            onHomeOffsetYChangeFinished = { dp ->
-                                scope.launch { prefsRepository.setHomeOffsetYDp(dp) }
-                            },
-                            onHomeRowSpacingChangeFinished = { dp ->
-                                scope.launch { prefsRepository.setHomeRowSpacingDp(dp) }
-                            },
-                            onHomeContentPaddingStartChangeFinished = { dp ->
-                                scope.launch { prefsRepository.setHomeContentPaddingStartDp(dp) }
-                            },
-                            onHomeContentPaddingEndChangeFinished = { dp ->
-                                scope.launch { prefsRepository.setHomeContentPaddingEndDp(dp) }
-                            },
-                            onWidgetSpacingTopChangeFinished = { dp ->
-                                scope.launch { prefsRepository.setWidgetSpacingTopDp(dp) }
-                            },
-                            onWidgetSpacingBottomChangeFinished = { dp ->
-                                scope.launch { prefsRepository.setWidgetSpacingBottomDp(dp) }
-                            },
-                            onWidgetOffsetXChangeFinished = { dp ->
-                                scope.launch { prefsRepository.setWidgetOffsetXDp(dp) }
-                            },
-                            onOpenEditFavorites = { showEditFavorites = true },
-                            onOpenFavoritesDisplayModeDialog = { showFavoritesDisplayModeDialog = true },
+                        )
+
+                        SettingsCategory.WIDGETS -> WidgetsSettingsContent(
+                            homePrefs = homePrefs,
+                            isCalendarGranted = isCalendarGranted,
                             onShowHomeWidgetsChange = { enabled ->
                                 scope.launch { prefsRepository.setShowHomeWidgets(enabled) }
                             },
@@ -597,6 +601,26 @@ fun SettingsScreen(
                             onRequestCalendarAccess = {
                                 calendarPermLauncher.launch(Manifest.permission.READ_CALENDAR)
                             },
+                            onWidgetSpacingTopChangeFinished = { dp ->
+                                scope.launch { prefsRepository.setWidgetSpacingTopDp(dp) }
+                            },
+                            onWidgetSpacingBottomChangeFinished = { dp ->
+                                scope.launch { prefsRepository.setWidgetSpacingBottomDp(dp) }
+                            },
+                            onWidgetOffsetXChangeFinished = { dp ->
+                                scope.launch { prefsRepository.setWidgetOffsetXDp(dp) }
+                            },
+                        )
+
+                        SettingsCategory.ICONS -> IconsSettingsContent(
+                            homePrefs = homePrefs,
+                            selectedPackLabel = selectedPackLabel,
+                            onOpenIconPackDialog = { showIconPackDialog = true },
+                            onOpenFolderIconStyleDialog = { showFolderIconStyleDialog = true },
+                        )
+
+                        SettingsCategory.FOLDERS -> FoldersSettingsContent(
+                            homePrefs = homePrefs,
                             onOrganizeIntoFolders = {
                                 scope.launch {
                                     val result = viewModel.organizeAppsIntoFolders()
@@ -608,6 +632,13 @@ fun SettingsScreen(
                                 }
                             },
                             organizeSubtitle = organizeSubtitle,
+                            onFolderCardSideInsetChangeFinished = { dp ->
+                                scope.launch { prefsRepository.setFolderCardSideInsetDp(dp) }
+                            },
+                        )
+
+                        SettingsCategory.NIAGARA_BUTTON -> NiagaraButtonSettingsContent(
+                            homePrefs = homePrefs,
                             niagaraTapAppLabel = formatNiagaraTargetLabel(
                                 homePrefs.niagaraButtonUrl,
                                 homePrefs.niagaraButtonUrlLabel,
@@ -629,17 +660,12 @@ fun SettingsScreen(
                             onNiagaraButtonOffsetYChangeFinished = { dp ->
                                 scope.launch { prefsRepository.setNiagaraButtonOffsetYDp(dp) }
                             },
-                            onFolderCardSideInsetChangeFinished = { dp ->
-                                scope.launch { prefsRepository.setFolderCardSideInsetDp(dp) }
-                            },
                         )
 
                         SettingsCategory.APPEARANCE -> AppearanceSettingsContent(
                             homePrefs = homePrefs,
                             themeMode = themeMode,
-                            selectedPackLabel = selectedPackLabel,
                             onOpenThemeDialog = { showThemeDialog = true },
-                            onOpenIconPackDialog = { showIconPackDialog = true },
                             onTextScaleChangeFinished = { percent ->
                                 scope.launch { prefsRepository.setTextSizeScale(percent) }
                             },
@@ -718,7 +744,6 @@ fun SettingsScreen(
                         )
 
                         SettingsCategory.SYSTEM_AND_BACKUP -> SystemAndBackupSettingsContent(
-                            selectedLanguageLabel = selectedLanguageLabel,
                             onExportBackup = { showExportBackup = true },
                             onImportBackup = {
                                 // Some file managers label .json files as plain text or binary.
@@ -733,7 +758,6 @@ fun SettingsScreen(
                                 }
                             },
                             onOpenDefaultLauncher = { context.openDefaultLauncherSettings() },
-                            onOpenLanguageDialog = { showLanguageDialog = true },
                         )
                     }
                 }

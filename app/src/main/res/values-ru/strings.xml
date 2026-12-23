@@ -54,7 +54,7 @@
     <string name="settings_organize_folders_desc">Собирает все установленные приложения в папки по категориям</string>
     <string name="settings_organize_folders_done">Готово: папок — %1$d, приложений — %2$d</string>
     <string name="settings_organize_folders_failed">Не удалось разложить приложения</string>
-    <string name="settings_manage_favorites">Выбрать и упорядочить избранное</string>
+    <string name="settings_manage_favorites">Порядок избранного</string>
     <plurals name="settings_favorites_count">
         <item quantity="one">%1$d значок на главном экране</item>
         <item quantity="few">%1$d значка на главном экране</item>
@@ -175,7 +175,7 @@
     <string name="settings_off">Выкл.</string>
     <string name="settings_wallpaper_dim_desc">Накладывает на обои тёмную вуаль, чтобы текст читался лучше</string>
     <string name="settings_section_system">Система</string>
-    <string name="settings_refresh_apps">Обновить список приложений</string>
+    <string name="settings_refresh_apps">Обновить приложения</string>
     <string name="settings_refresh_apps_desc">Заново прочитать установленные приложения и сбросить кэш значков</string>
     <string name="toast_apps_refreshed">Обновлено приложений: %1$d</string>
     <string name="settings_default_launcher">Сделать лаунчером по умолчанию</string>
@@ -457,10 +457,19 @@
 
     <!-- Settings categories and subsections -->
     <string name="settings_category_home">Главный экран</string>
+    <string name="settings_category_language_desc">Текущий язык лаунчера</string>
+    <string name="settings_category_clock_weather">Часы и погода</string>
+    <string name="settings_category_clock_weather_desc">Стиль часов, размеры, погода</string>
+    <string name="settings_category_widgets">Виджеты</string>
+    <string name="settings_category_widgets_desc">Виджеты, отступы, быстрые кнопки, медиа</string>
+    <string name="settings_category_icons">Иконки</string>
+    <string name="settings_category_icons_desc">Набор значков, значок папки</string>
+    <string name="settings_category_folders_desc">Сортировка приложений, отступ карточки</string>
+    <string name="settings_category_niagara_button_desc">Плавающая кнопка, нажатие и свайп</string>
     <string name="settings_category_navigation_search">Навигация и поиск</string>
     <string name="settings_category_system_backup">Система и резервные копии</string>
-    <string name="settings_category_appearance_desc">Тема, набор значков, размер текста, экран</string>
-    <string name="settings_category_home_desc">Часы, раскладка, виджеты, избранное, папки, плавающая кнопка</string>
+    <string name="settings_category_appearance_desc">Тема, размер текста, экран</string>
+    <string name="settings_category_home_desc">Раскладка, сдвиг, отступы, избранное</string>
     <string name="settings_category_navigation_search_desc">Поиск, жесты, скрытые приложения, алфавитный указатель</string>
     <string name="settings_category_system_backup_desc">Язык, обновление приложений, лаунчер по умолчанию, выгрузка, загрузка</string>
     <string name="settings_category_notifications_desc">Доступ, счётчики, уведомления в строке</string>
@@ -492,7 +501,6 @@
     <string name="settings_home_padding_reset">Сбросить отступы</string>
     <string name="settings_home_padding_reset_desc">Вернуть обычные 24 dp с обеих сторон</string>
     <string name="settings_subsection_widget_spacing">Отступы и сдвиг виджета</string>
-    <string name="settings_subsection_clock_date">Часы, дата и погода</string>
     <string name="settings_widget_spacing_top">Дополнительный отступ над виджетом</string>
     <string name="settings_widget_spacing_bottom">Дополнительный отступ под виджетом</string>
     <string name="settings_widget_spacing_desc">Сверх встроенных 14 dp, в dp; 0 — обычный вид, отрицательные значения ещё и уменьшают рамку виджета</string>

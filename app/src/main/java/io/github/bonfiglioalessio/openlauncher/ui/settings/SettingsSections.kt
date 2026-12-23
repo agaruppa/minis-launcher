@@ -90,172 +90,29 @@ internal fun SettingsHubContent(
 }
 
 @Composable
-internal fun AppearanceSettingsContent(
-    homePrefs: HomePrefs,
-    themeMode: ThemeMode,
-    selectedPackLabel: String,
-    onOpenThemeDialog: () -> Unit,
-    onOpenIconPackDialog: () -> Unit,
-    onTextScaleChangeFinished: (Int) -> Unit,
-    onSeparateTextSizesChange: (Boolean) -> Unit,
-    onHomeTextSpChangeFinished: (Int) -> Unit,
-    onDrawerTextSpChangeFinished: (Int) -> Unit,
-    onWallpaperDimChangeFinished: (Int) -> Unit,
-    onHideStatusBarChange: (Boolean) -> Unit,
-    onHideNavBarChange: (Boolean) -> Unit,
+internal fun LanguageSettingsContent(
+    selectedLanguageLabel: String,
+    onOpenLanguageDialog: () -> Unit,
 ) {
-    var textScaleSlider by remember(homePrefs.textSizeScale) {
-        mutableFloatStateOf(homePrefs.textSizeScale)
-    }
-    var homeTextSpSlider by remember(homePrefs.homeTextSizeSp) {
-        mutableFloatStateOf(homePrefs.homeTextSizeSp.toFloat())
-    }
-    var drawerTextSpSlider by remember(homePrefs.drawerTextSizeSp) {
-        mutableFloatStateOf(homePrefs.drawerTextSizeSp.toFloat())
-    }
-    var wallpaperDimSlider by remember(homePrefs.wallpaperDimPercent) {
-        mutableFloatStateOf(homePrefs.wallpaperDimPercent.toFloat())
-    }
-
-    SectionHeader(stringResource(R.string.settings_subsection_style))
     SettingsAction(
-        title = stringResource(R.string.settings_theme),
-        subtitle = themeModeLabel(themeMode),
-        onClick = onOpenThemeDialog,
-    )
-    SettingsAction(
-        title = stringResource(R.string.settings_icon_pack),
-        subtitle = selectedPackLabel,
-        onClick = onOpenIconPackDialog,
-    )
-
-    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-    SectionHeader(stringResource(R.string.settings_subsection_text))
-    SettingsSliderRow(
-        title = stringResource(R.string.settings_text_size),
-        valueLabel = "${(textScaleSlider * 100).roundToInt()}%",
-        value = textScaleSlider,
-        onValueChange = { textScaleSlider = it },
-        onValueChangeFinished = { onTextScaleChangeFinished((textScaleSlider * 100).roundToInt()) },
-        valueRange = MIN_TEXT_SCALE_PERCENT / 100f..MAX_TEXT_SCALE_PERCENT / 100f,
-        steps = (MAX_TEXT_SCALE_PERCENT - MIN_TEXT_SCALE_PERCENT) / 5 - 1,
-    )
-    SettingsToggle(
-        title = stringResource(R.string.settings_separate_text_sizes),
-        subtitle = stringResource(R.string.settings_separate_text_sizes_desc),
-        checked = homePrefs.separateTextSizes,
-        onCheckedChange = onSeparateTextSizesChange,
-    )
-    if (homePrefs.separateTextSizes) {
-        TextSizeSpSlider(
-            title = stringResource(R.string.settings_home_text_size),
-            value = homeTextSpSlider,
-            onValueChange = { homeTextSpSlider = it },
-            onValueChangeFinished = { onHomeTextSpChangeFinished(homeTextSpSlider.roundToInt()) },
-        )
-        TextSizeSpSlider(
-            title = stringResource(R.string.settings_drawer_text_size),
-            value = drawerTextSpSlider,
-            onValueChange = { drawerTextSpSlider = it },
-            onValueChangeFinished = { onDrawerTextSpChangeFinished(drawerTextSpSlider.roundToInt()) },
-        )
-    }
-
-    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-    SectionHeader(stringResource(R.string.settings_subsection_screen))
-    val dimRounded = wallpaperDimSlider.roundToInt()
-    SettingsSliderRow(
-        title = stringResource(R.string.settings_wallpaper_dim),
-        valueLabel = if (dimRounded == 0) stringResource(R.string.settings_off) else "$dimRounded%",
-        subtitle = stringResource(R.string.settings_wallpaper_dim_desc),
-        value = wallpaperDimSlider,
-        onValueChange = { wallpaperDimSlider = it },
-        onValueChangeFinished = { onWallpaperDimChangeFinished(wallpaperDimSlider.roundToInt()) },
-        valueRange = 0f..70f,
-        steps = 13,
-    )
-    SettingsToggle(
-        title = stringResource(R.string.settings_hide_status_bar),
-        subtitle = stringResource(R.string.settings_hide_status_bar_desc),
-        checked = homePrefs.hideStatusBar,
-        onCheckedChange = onHideStatusBarChange,
-    )
-    SettingsToggle(
-        title = stringResource(R.string.settings_hide_nav_bar),
-        subtitle = stringResource(R.string.settings_hide_nav_bar_desc),
-        checked = homePrefs.hideNavBar,
-        onCheckedChange = onHideNavBarChange,
+        title = stringResource(R.string.settings_language),
+        subtitle = selectedLanguageLabel,
+        onClick = onOpenLanguageDialog,
     )
 }
-
-/** 2 dp steps: enough precision for a gap, few enough ticks to look calm. */
-private const val WIDGET_SPACING_STEP_DP = 2
 
 @Composable
 internal fun HomeSettingsContent(
     homePrefs: HomePrefs,
     homeItemsCount: Int,
-    isCalendarGranted: Boolean,
-    selectedClockStyle: ClockStyle,
-    selectedClockFontLabel: String,
-    selectedClockFormat: ClockFormat,
-    onOpenClockDialog: () -> Unit,
-    onClockSizeSpChangeFinished: (Int) -> Unit,
-    onDateTextSizeSpChangeFinished: (Int) -> Unit,
-    onWeatherEnabledChange: (Boolean) -> Unit,
-    onRequestLocationPermission: () -> Unit,
-    onHomeOffsetXChangeFinished: (Int) -> Unit,
-    onHomeOffsetYChangeFinished: (Int) -> Unit,
     onOpenEditFavorites: () -> Unit,
     onOpenFavoritesDisplayModeDialog: () -> Unit,
-    onShowHomeWidgetsChange: (Boolean) -> Unit,
-    onOpenEditWidgets: () -> Unit,
-    onOpenEditQuickChips: () -> Unit,
-    onShowMediaWidgetChange: (Boolean) -> Unit,
-    onRequestCalendarAccess: () -> Unit,
-    locationPermissionMissing: Boolean = false,
+    onHomeOffsetXChangeFinished: (Int) -> Unit,
+    onHomeOffsetYChangeFinished: (Int) -> Unit,
     onHomeRowSpacingChangeFinished: (Int) -> Unit = {},
     onHomeContentPaddingStartChangeFinished: (Int) -> Unit = {},
     onHomeContentPaddingEndChangeFinished: (Int) -> Unit = {},
-    onWidgetSpacingTopChangeFinished: (Int) -> Unit = {},
-    onWidgetSpacingBottomChangeFinished: (Int) -> Unit = {},
-    onWidgetOffsetXChangeFinished: (Int) -> Unit = {},
-    onOrganizeIntoFolders: () -> Unit = {},
-    onOpenFolderIconStyleDialog: () -> Unit = {},
-    organizeSubtitle: String? = null,
-    niagaraTapAppLabel: String = "",
-    niagaraSwipeAppLabel: String = "",
-    onNiagaraButtonEnabledChange: (Boolean) -> Unit = {},
-    onOpenNiagaraTapAppPicker: () -> Unit = {},
-    onOpenNiagaraSwipeAppPicker: () -> Unit = {},
-    onNiagaraButtonOffsetXChangeFinished: (Int) -> Unit = {},
-    onNiagaraButtonOffsetYChangeFinished: (Int) -> Unit = {},
-    onFolderCardSideInsetChangeFinished: (Int) -> Unit = {},
 ) {
-    var niagaraOffsetXSlider by remember(homePrefs.niagaraButtonOffsetXDp) {
-        mutableFloatStateOf(homePrefs.niagaraButtonOffsetXDp.toFloat())
-    }
-    var niagaraOffsetYSlider by remember(homePrefs.niagaraButtonOffsetYDp) {
-        mutableFloatStateOf(homePrefs.niagaraButtonOffsetYDp.toFloat())
-    }
-    var folderCardInsetSlider by remember(homePrefs.folderCardSideInsetDp) {
-        mutableFloatStateOf(homePrefs.folderCardSideInsetDp.toFloat())
-    }
-    var clockSizeSlider by remember(homePrefs.clockSizeSp) {
-        mutableFloatStateOf(homePrefs.clockSizeSp.toFloat())
-    }
-    var dateSizeSlider by remember(homePrefs.dateTextSizeSp) {
-        mutableFloatStateOf(homePrefs.dateTextSizeSp.toFloat())
-    }
-    var widgetTopSlider by remember(homePrefs.widgetSpacingTopDp) {
-        mutableFloatStateOf(homePrefs.widgetSpacingTopDp.toFloat())
-    }
-    var widgetBottomSlider by remember(homePrefs.widgetSpacingBottomDp) {
-        mutableFloatStateOf(homePrefs.widgetSpacingBottomDp.toFloat())
-    }
-    var widgetOffsetXSlider by remember(homePrefs.widgetOffsetXDp) {
-        mutableFloatStateOf(homePrefs.widgetOffsetXDp.toFloat())
-    }
     var homeOffsetXSlider by remember(homePrefs.homeOffsetXDp) {
         mutableFloatStateOf(homePrefs.homeOffsetXDp.toFloat())
     }
@@ -272,53 +129,6 @@ internal fun HomeSettingsContent(
         mutableFloatStateOf(homePrefs.homeContentPaddingEndDp.toFloat())
     }
 
-    SectionHeader(stringResource(R.string.settings_subsection_clock_date))
-    SettingsAction(
-        title = stringResource(R.string.settings_clock_title),
-        subtitle = "${stringResource(selectedClockStyle.labelRes)} · $selectedClockFontLabel · ${
-            stringResource(selectedClockFormat.labelRes)
-        }",
-        onClick = onOpenClockDialog,
-    )
-    TextSizeSpSlider(
-        title = stringResource(R.string.settings_clock_size),
-        subtitle = stringResource(R.string.settings_clock_size_desc),
-        value = clockSizeSlider,
-        onValueChange = { clockSizeSlider = it },
-        onValueChangeFinished = { onClockSizeSpChangeFinished(clockSizeSlider.roundToInt()) },
-        minSp = MIN_CLOCK_SIZE_SP,
-        maxSp = MAX_CLOCK_SIZE_SP,
-        maxPreviewSp = 28,
-    )
-    TextSizeSpSlider(
-        title = stringResource(R.string.settings_date_text_size),
-        subtitle = stringResource(R.string.settings_date_text_size_desc),
-        value = dateSizeSlider,
-        onValueChange = { dateSizeSlider = it },
-        onValueChangeFinished = { onDateTextSizeSpChangeFinished(dateSizeSlider.roundToInt()) },
-        minSp = MIN_DATE_TEXT_SIZE_SP,
-        maxSp = MAX_DATE_TEXT_SIZE_SP,
-        maxPreviewSp = MAX_DATE_TEXT_SIZE_SP,
-    )
-
-    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-    SectionHeader(stringResource(R.string.settings_subsection_weather))
-    SettingsToggle(
-        title = stringResource(R.string.settings_weather_enabled),
-        subtitle = stringResource(R.string.settings_weather_enabled_desc),
-        checked = homePrefs.weatherEnabled,
-        onCheckedChange = onWeatherEnabledChange,
-    )
-    if (homePrefs.weatherEnabled && locationPermissionMissing) {
-        SettingsAction(
-            title = stringResource(R.string.settings_weather_needs_location),
-            subtitle = stringResource(R.string.settings_weather_needs_location_desc),
-            onClick = onRequestLocationPermission,
-        )
-    }
-
-    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-    SectionHeader(stringResource(R.string.settings_subsection_home_offset))
     val offsetX = homeOffsetXSlider.roundToInt()
     val offsetY = homeOffsetYSlider.roundToInt()
     DpValueSlider(
@@ -415,8 +225,108 @@ internal fun HomeSettingsContent(
         )
     }
 
-    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-    SectionHeader(stringResource(R.string.settings_section_home_widgets))
+    SettingsAction(
+        title = stringResource(R.string.settings_manage_favorites),
+        subtitle = pluralStringResource(
+            R.plurals.settings_favorites_count,
+            homeItemsCount,
+            homeItemsCount,
+        ),
+        onClick = onOpenEditFavorites,
+    )
+    SettingsAction(
+        title = stringResource(R.string.settings_favorites_display_mode),
+        subtitle = favoritesDisplayModeLabel(homePrefs.resolvedFavoritesDisplayMode),
+        onClick = onOpenFavoritesDisplayModeDialog,
+    )
+}
+
+@Composable
+internal fun ClockWeatherSettingsContent(
+    homePrefs: HomePrefs,
+    selectedClockStyle: ClockStyle,
+    selectedClockFontLabel: String,
+    selectedClockFormat: ClockFormat,
+    onOpenClockDialog: () -> Unit,
+    onClockSizeSpChangeFinished: (Int) -> Unit,
+    onDateTextSizeSpChangeFinished: (Int) -> Unit,
+    onWeatherEnabledChange: (Boolean) -> Unit,
+    onRequestLocationPermission: () -> Unit,
+    locationPermissionMissing: Boolean = false,
+) {
+    var clockSizeSlider by remember(homePrefs.clockSizeSp) {
+        mutableFloatStateOf(homePrefs.clockSizeSp.toFloat())
+    }
+    var dateSizeSlider by remember(homePrefs.dateTextSizeSp) {
+        mutableFloatStateOf(homePrefs.dateTextSizeSp.toFloat())
+    }
+
+    SettingsAction(
+        title = stringResource(R.string.settings_clock_title),
+        subtitle = "${stringResource(selectedClockStyle.labelRes)} · $selectedClockFontLabel · ${
+            stringResource(selectedClockFormat.labelRes)
+        }",
+        onClick = onOpenClockDialog,
+    )
+    TextSizeSpSlider(
+        title = stringResource(R.string.settings_clock_size),
+        subtitle = stringResource(R.string.settings_clock_size_desc),
+        value = clockSizeSlider,
+        onValueChange = { clockSizeSlider = it },
+        onValueChangeFinished = { onClockSizeSpChangeFinished(clockSizeSlider.roundToInt()) },
+        minSp = MIN_CLOCK_SIZE_SP,
+        maxSp = MAX_CLOCK_SIZE_SP,
+        maxPreviewSp = 28,
+    )
+    TextSizeSpSlider(
+        title = stringResource(R.string.settings_date_text_size),
+        subtitle = stringResource(R.string.settings_date_text_size_desc),
+        value = dateSizeSlider,
+        onValueChange = { dateSizeSlider = it },
+        onValueChangeFinished = { onDateTextSizeSpChangeFinished(dateSizeSlider.roundToInt()) },
+        minSp = MIN_DATE_TEXT_SIZE_SP,
+        maxSp = MAX_DATE_TEXT_SIZE_SP,
+        maxPreviewSp = MAX_DATE_TEXT_SIZE_SP,
+    )
+
+    SettingsToggle(
+        title = stringResource(R.string.settings_weather_enabled),
+        subtitle = stringResource(R.string.settings_weather_enabled_desc),
+        checked = homePrefs.weatherEnabled,
+        onCheckedChange = onWeatherEnabledChange,
+    )
+    if (homePrefs.weatherEnabled && locationPermissionMissing) {
+        SettingsAction(
+            title = stringResource(R.string.settings_weather_needs_location),
+            subtitle = stringResource(R.string.settings_weather_needs_location_desc),
+            onClick = onRequestLocationPermission,
+        )
+    }
+}
+
+@Composable
+internal fun WidgetsSettingsContent(
+    homePrefs: HomePrefs,
+    isCalendarGranted: Boolean,
+    onShowHomeWidgetsChange: (Boolean) -> Unit,
+    onOpenEditWidgets: () -> Unit,
+    onOpenEditQuickChips: () -> Unit,
+    onShowMediaWidgetChange: (Boolean) -> Unit,
+    onRequestCalendarAccess: () -> Unit,
+    onWidgetSpacingTopChangeFinished: (Int) -> Unit = {},
+    onWidgetSpacingBottomChangeFinished: (Int) -> Unit = {},
+    onWidgetOffsetXChangeFinished: (Int) -> Unit = {},
+) {
+    var widgetTopSlider by remember(homePrefs.widgetSpacingTopDp) {
+        mutableFloatStateOf(homePrefs.widgetSpacingTopDp.toFloat())
+    }
+    var widgetBottomSlider by remember(homePrefs.widgetSpacingBottomDp) {
+        mutableFloatStateOf(homePrefs.widgetSpacingBottomDp.toFloat())
+    }
+    var widgetOffsetXSlider by remember(homePrefs.widgetOffsetXDp) {
+        mutableFloatStateOf(homePrefs.widgetOffsetXDp.toFloat())
+    }
+
     SettingsToggle(
         title = stringResource(R.string.settings_show_home_widgets),
         subtitle = stringResource(R.string.settings_show_home_widgets_desc),
@@ -453,61 +363,62 @@ internal fun HomeSettingsContent(
         onClick = onOpenEditWidgets,
     )
 
-    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-    SectionHeader(stringResource(R.string.settings_subsection_widget_spacing))
-    val widgetTop = widgetTopSlider.roundToInt()
-    val widgetBottom = widgetBottomSlider.roundToInt()
-    val widgetOffsetX = widgetOffsetXSlider.roundToInt()
-    DpValueSlider(
-        title = stringResource(R.string.settings_widget_spacing_top),
-        subtitle = stringResource(R.string.settings_widget_spacing_desc),
-        value = widgetTopSlider,
-        onValueChange = { widgetTopSlider = it },
-        onValueChangeFinished = {
-            onWidgetSpacingTopChangeFinished(widgetTopSlider.roundToInt())
-        },
-        minDp = MIN_WIDGET_SPACING_DP,
-        maxDp = MAX_WIDGET_SPACING_DP,
-        stepDp = WIDGET_SPACING_STEP_DP,
-    )
-    DpValueSlider(
-        title = stringResource(R.string.settings_widget_spacing_bottom),
-        subtitle = stringResource(R.string.settings_widget_spacing_desc),
-        value = widgetBottomSlider,
-        onValueChange = { widgetBottomSlider = it },
-        onValueChangeFinished = {
-            onWidgetSpacingBottomChangeFinished(widgetBottomSlider.roundToInt())
-        },
-        minDp = MIN_WIDGET_SPACING_DP,
-        maxDp = MAX_WIDGET_SPACING_DP,
-        stepDp = WIDGET_SPACING_STEP_DP,
-    )
-    DpValueSlider(
-        title = stringResource(R.string.settings_widget_offset_x),
-        subtitle = stringResource(R.string.settings_widget_offset_x_desc),
-        value = widgetOffsetXSlider,
-        onValueChange = { widgetOffsetXSlider = it },
-        onValueChangeFinished = {
-            onWidgetOffsetXChangeFinished(widgetOffsetXSlider.roundToInt())
-        },
-        minDp = MIN_WIDGET_OFFSET_X_DP,
-        maxDp = MAX_WIDGET_OFFSET_X_DP,
-        stepDp = WIDGET_OFFSET_X_STEP_DP,
-    )
-    if (widgetTop != 0 || widgetBottom != 0 || widgetOffsetX != 0) {
-        SettingsAction(
-            title = stringResource(R.string.settings_widget_spacing_reset),
-            subtitle = stringResource(R.string.settings_widget_spacing_reset_desc),
-            onClick = {
-                widgetTopSlider = 0f
-                widgetBottomSlider = 0f
-                widgetOffsetXSlider = 0f
-                onWidgetSpacingTopChangeFinished(0)
-                onWidgetSpacingBottomChangeFinished(0)
-                onWidgetOffsetXChangeFinished(0)
+    if (homePrefs.showHomeWidgets) {
+        val widgetTop = widgetTopSlider.roundToInt()
+        val widgetBottom = widgetBottomSlider.roundToInt()
+        val widgetOffsetX = widgetOffsetXSlider.roundToInt()
+        DpValueSlider(
+            title = stringResource(R.string.settings_widget_spacing_top),
+            subtitle = stringResource(R.string.settings_widget_spacing_desc),
+            value = widgetTopSlider,
+            onValueChange = { widgetTopSlider = it },
+            onValueChangeFinished = {
+                onWidgetSpacingTopChangeFinished(widgetTopSlider.roundToInt())
             },
+            minDp = MIN_WIDGET_SPACING_DP,
+            maxDp = MAX_WIDGET_SPACING_DP,
+            stepDp = WIDGET_SPACING_STEP_DP,
         )
+        DpValueSlider(
+            title = stringResource(R.string.settings_widget_spacing_bottom),
+            subtitle = stringResource(R.string.settings_widget_spacing_desc),
+            value = widgetBottomSlider,
+            onValueChange = { widgetBottomSlider = it },
+            onValueChangeFinished = {
+                onWidgetSpacingBottomChangeFinished(widgetBottomSlider.roundToInt())
+            },
+            minDp = MIN_WIDGET_SPACING_DP,
+            maxDp = MAX_WIDGET_SPACING_DP,
+            stepDp = WIDGET_SPACING_STEP_DP,
+        )
+        DpValueSlider(
+            title = stringResource(R.string.settings_widget_offset_x),
+            subtitle = stringResource(R.string.settings_widget_offset_x_desc),
+            value = widgetOffsetXSlider,
+            onValueChange = { widgetOffsetXSlider = it },
+            onValueChangeFinished = {
+                onWidgetOffsetXChangeFinished(widgetOffsetXSlider.roundToInt())
+            },
+            minDp = MIN_WIDGET_OFFSET_X_DP,
+            maxDp = MAX_WIDGET_OFFSET_X_DP,
+            stepDp = WIDGET_OFFSET_X_STEP_DP,
+        )
+        if (widgetTop != 0 || widgetBottom != 0 || widgetOffsetX != 0) {
+            SettingsAction(
+                title = stringResource(R.string.settings_widget_spacing_reset),
+                subtitle = stringResource(R.string.settings_widget_spacing_reset_desc),
+                onClick = {
+                    widgetTopSlider = 0f
+                    widgetBottomSlider = 0f
+                    widgetOffsetXSlider = 0f
+                    onWidgetSpacingTopChangeFinished(0)
+                    onWidgetSpacingBottomChangeFinished(0)
+                    onWidgetOffsetXChangeFinished(0)
+                },
+            )
+        }
     }
+
     SettingsAction(
         title = stringResource(R.string.settings_quick_chips_title),
         subtitle = if (!homePrefs.showQuickChips) {
@@ -527,35 +438,42 @@ internal fun HomeSettingsContent(
         checked = homePrefs.showMediaWidget,
         onCheckedChange = onShowMediaWidgetChange,
     )
+}
 
-    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-    SectionHeader(stringResource(R.string.settings_section_favorites))
+@Composable
+internal fun IconsSettingsContent(
+    homePrefs: HomePrefs,
+    selectedPackLabel: String,
+    onOpenIconPackDialog: () -> Unit,
+    onOpenFolderIconStyleDialog: () -> Unit,
+) {
     SettingsAction(
-        title = stringResource(R.string.settings_manage_favorites),
-        subtitle = pluralStringResource(
-            R.plurals.settings_favorites_count,
-            homeItemsCount,
-            homeItemsCount,
-        ),
-        onClick = onOpenEditFavorites,
-    )
-    SettingsAction(
-        title = stringResource(R.string.settings_favorites_display_mode),
-        subtitle = favoritesDisplayModeLabel(homePrefs.resolvedFavoritesDisplayMode),
-        onClick = onOpenFavoritesDisplayModeDialog,
-    )
-
-    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-    SectionHeader(stringResource(R.string.settings_section_folders))
-    SettingsAction(
-        title = stringResource(R.string.settings_organize_folders),
-        subtitle = organizeSubtitle ?: stringResource(R.string.settings_organize_folders_desc),
-        onClick = onOrganizeIntoFolders,
+        title = stringResource(R.string.settings_icon_pack),
+        subtitle = selectedPackLabel,
+        onClick = onOpenIconPackDialog,
     )
     SettingsAction(
         title = stringResource(R.string.settings_folder_icon_style),
         subtitle = folderIconStyleLabel(homePrefs.resolvedFolderIconStyle),
         onClick = onOpenFolderIconStyleDialog,
+    )
+}
+
+@Composable
+internal fun FoldersSettingsContent(
+    homePrefs: HomePrefs,
+    organizeSubtitle: String? = null,
+    onOrganizeIntoFolders: () -> Unit = {},
+    onFolderCardSideInsetChangeFinished: (Int) -> Unit = {},
+) {
+    var folderCardInsetSlider by remember(homePrefs.folderCardSideInsetDp) {
+        mutableFloatStateOf(homePrefs.folderCardSideInsetDp.toFloat())
+    }
+
+    SettingsAction(
+        title = stringResource(R.string.settings_organize_folders),
+        subtitle = organizeSubtitle ?: stringResource(R.string.settings_organize_folders_desc),
+        onClick = onOrganizeIntoFolders,
     )
     DpValueSlider(
         title = stringResource(R.string.settings_folder_card_side_inset),
@@ -569,9 +487,26 @@ internal fun HomeSettingsContent(
         maxDp = MAX_FOLDER_CARD_SIDE_INSET_DP,
         stepDp = FOLDER_CARD_SIDE_INSET_STEP_DP,
     )
+}
 
-    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-    SectionHeader(stringResource(R.string.settings_section_niagara_button))
+@Composable
+internal fun NiagaraButtonSettingsContent(
+    homePrefs: HomePrefs,
+    niagaraTapAppLabel: String = "",
+    niagaraSwipeAppLabel: String = "",
+    onNiagaraButtonEnabledChange: (Boolean) -> Unit = {},
+    onOpenNiagaraTapAppPicker: () -> Unit = {},
+    onOpenNiagaraSwipeAppPicker: () -> Unit = {},
+    onNiagaraButtonOffsetXChangeFinished: (Int) -> Unit = {},
+    onNiagaraButtonOffsetYChangeFinished: (Int) -> Unit = {},
+) {
+    var niagaraOffsetXSlider by remember(homePrefs.niagaraButtonOffsetXDp) {
+        mutableFloatStateOf(homePrefs.niagaraButtonOffsetXDp.toFloat())
+    }
+    var niagaraOffsetYSlider by remember(homePrefs.niagaraButtonOffsetYDp) {
+        mutableFloatStateOf(homePrefs.niagaraButtonOffsetYDp.toFloat())
+    }
+
     SettingsToggle(
         title = stringResource(R.string.settings_niagara_button),
         subtitle = stringResource(R.string.settings_niagara_button_desc),
@@ -589,7 +524,6 @@ internal fun HomeSettingsContent(
             subtitle = niagaraSwipeAppLabel,
             onClick = onOpenNiagaraSwipeAppPicker,
         )
-        SectionHeader(stringResource(R.string.settings_subsection_niagara_button_position))
         val buttonOffsetX = niagaraOffsetXSlider.roundToInt()
         val buttonOffsetY = niagaraOffsetYSlider.roundToInt()
         DpValueSlider(
@@ -629,6 +563,95 @@ internal fun HomeSettingsContent(
             )
         }
     }
+}
+
+/** 2 dp steps: enough precision for a gap, few enough ticks to look calm. */
+private const val WIDGET_SPACING_STEP_DP = 2
+
+@Composable
+internal fun AppearanceSettingsContent(
+    homePrefs: HomePrefs,
+    themeMode: ThemeMode,
+    onOpenThemeDialog: () -> Unit,
+    onTextScaleChangeFinished: (Int) -> Unit,
+    onSeparateTextSizesChange: (Boolean) -> Unit,
+    onHomeTextSpChangeFinished: (Int) -> Unit,
+    onDrawerTextSpChangeFinished: (Int) -> Unit,
+    onWallpaperDimChangeFinished: (Int) -> Unit,
+    onHideStatusBarChange: (Boolean) -> Unit,
+    onHideNavBarChange: (Boolean) -> Unit,
+) {
+    var textScaleSlider by remember(homePrefs.textSizeScale) {
+        mutableFloatStateOf(homePrefs.textSizeScale)
+    }
+    var homeTextSpSlider by remember(homePrefs.homeTextSizeSp) {
+        mutableFloatStateOf(homePrefs.homeTextSizeSp.toFloat())
+    }
+    var drawerTextSpSlider by remember(homePrefs.drawerTextSizeSp) {
+        mutableFloatStateOf(homePrefs.drawerTextSizeSp.toFloat())
+    }
+    var wallpaperDimSlider by remember(homePrefs.wallpaperDimPercent) {
+        mutableFloatStateOf(homePrefs.wallpaperDimPercent.toFloat())
+    }
+    SettingsAction(
+        title = stringResource(R.string.settings_theme),
+        subtitle = themeModeLabel(themeMode),
+        onClick = onOpenThemeDialog,
+    )
+
+    SettingsSliderRow(
+        title = stringResource(R.string.settings_text_size),
+        valueLabel = "${(textScaleSlider * 100).roundToInt()}%",
+        value = textScaleSlider,
+        onValueChange = { textScaleSlider = it },
+        onValueChangeFinished = { onTextScaleChangeFinished((textScaleSlider * 100).roundToInt()) },
+        valueRange = MIN_TEXT_SCALE_PERCENT / 100f..MAX_TEXT_SCALE_PERCENT / 100f,
+        steps = (MAX_TEXT_SCALE_PERCENT - MIN_TEXT_SCALE_PERCENT) / 5 - 1,
+    )
+    SettingsToggle(
+        title = stringResource(R.string.settings_separate_text_sizes),
+        subtitle = stringResource(R.string.settings_separate_text_sizes_desc),
+        checked = homePrefs.separateTextSizes,
+        onCheckedChange = onSeparateTextSizesChange,
+    )
+    if (homePrefs.separateTextSizes) {
+        TextSizeSpSlider(
+            title = stringResource(R.string.settings_home_text_size),
+            value = homeTextSpSlider,
+            onValueChange = { homeTextSpSlider = it },
+            onValueChangeFinished = { onHomeTextSpChangeFinished(homeTextSpSlider.roundToInt()) },
+        )
+        TextSizeSpSlider(
+            title = stringResource(R.string.settings_drawer_text_size),
+            value = drawerTextSpSlider,
+            onValueChange = { drawerTextSpSlider = it },
+            onValueChangeFinished = { onDrawerTextSpChangeFinished(drawerTextSpSlider.roundToInt()) },
+        )
+    }
+
+    val dimRounded = wallpaperDimSlider.roundToInt()
+    SettingsSliderRow(
+        title = stringResource(R.string.settings_wallpaper_dim),
+        valueLabel = if (dimRounded == 0) stringResource(R.string.settings_off) else "$dimRounded%",
+        subtitle = stringResource(R.string.settings_wallpaper_dim_desc),
+        value = wallpaperDimSlider,
+        onValueChange = { wallpaperDimSlider = it },
+        onValueChangeFinished = { onWallpaperDimChangeFinished(wallpaperDimSlider.roundToInt()) },
+        valueRange = 0f..70f,
+        steps = 13,
+    )
+    SettingsToggle(
+        title = stringResource(R.string.settings_hide_status_bar),
+        subtitle = stringResource(R.string.settings_hide_status_bar_desc),
+        checked = homePrefs.hideStatusBar,
+        onCheckedChange = onHideStatusBarChange,
+    )
+    SettingsToggle(
+        title = stringResource(R.string.settings_hide_nav_bar),
+        subtitle = stringResource(R.string.settings_hide_nav_bar_desc),
+        checked = homePrefs.hideNavBar,
+        onCheckedChange = onHideNavBarChange,
+    )
 }
 
 @Composable
@@ -697,7 +720,6 @@ internal fun NavigationAndSearchSettingsContent(
         mutableFloatStateOf(homePrefs.alphabetRailPositionPercent.toFloat())
     }
 
-    SectionHeader(stringResource(R.string.settings_subsection_search))
     SettingsAction(
         title = stringResource(R.string.settings_bottom_bar),
         subtitle = when (selectedBottomBarMode) {
@@ -725,8 +747,6 @@ internal fun NavigationAndSearchSettingsContent(
         onCheckedChange = onSearchContactsChange,
     )
 
-    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-    SectionHeader(stringResource(R.string.settings_section_gestures))
     SettingsAction(
         title = stringResource(R.string.settings_swipe_right),
         subtitle = swipeRightSubtitle,
@@ -753,8 +773,6 @@ internal fun NavigationAndSearchSettingsContent(
         }
     }
 
-    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-    SectionHeader(stringResource(R.string.settings_section_drawer))
     SettingsAction(
         title = stringResource(R.string.settings_hidden_apps),
         subtitle = if (hiddenAppsCount == 0) {
@@ -801,27 +819,11 @@ internal fun NavigationAndSearchSettingsContent(
 
 @Composable
 internal fun SystemAndBackupSettingsContent(
-    selectedLanguageLabel: String,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
     onRefreshApps: () -> Unit,
     onOpenDefaultLauncher: () -> Unit,
-    onOpenLanguageDialog: () -> Unit,
 ) {
-    SectionHeader(stringResource(R.string.settings_section_backup))
-    SettingsAction(
-        title = stringResource(R.string.settings_backup_export),
-        subtitle = stringResource(R.string.settings_backup_export_desc),
-        onClick = onExportBackup,
-    )
-    SettingsAction(
-        title = stringResource(R.string.settings_backup_import),
-        subtitle = stringResource(R.string.settings_backup_import_desc),
-        onClick = onImportBackup,
-    )
-
-    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-    SectionHeader(stringResource(R.string.settings_section_system))
     SettingsAction(
         title = stringResource(R.string.settings_refresh_apps),
         subtitle = stringResource(R.string.settings_refresh_apps_desc),
@@ -833,9 +835,14 @@ internal fun SystemAndBackupSettingsContent(
         onClick = onOpenDefaultLauncher,
     )
     SettingsAction(
-        title = stringResource(R.string.settings_language),
-        subtitle = selectedLanguageLabel,
-        onClick = onOpenLanguageDialog,
+        title = stringResource(R.string.settings_backup_export),
+        subtitle = stringResource(R.string.settings_backup_export_desc),
+        onClick = onExportBackup,
+    )
+    SettingsAction(
+        title = stringResource(R.string.settings_backup_import),
+        subtitle = stringResource(R.string.settings_backup_import_desc),
+        onClick = onImportBackup,
     )
 }
 

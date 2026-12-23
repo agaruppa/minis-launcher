@@ -54,7 +54,7 @@
     <string name="settings_organize_folders_desc">Groups every installed app into category folders</string>
     <string name="settings_organize_folders_done">Done: %1$d folders, %2$d apps</string>
     <string name="settings_organize_folders_failed">Could not sort apps</string>
-    <string name="settings_manage_favorites">Manage and reorder favorites</string>
+    <string name="settings_manage_favorites">Favorites order</string>
     <plurals name="settings_favorites_count">
         <item quantity="one">%1$d item on Home</item>
         <item quantity="other">%1$d items on Home</item>
@@ -169,7 +169,7 @@
     <string name="settings_off">Off</string>
     <string name="settings_wallpaper_dim_desc">Adds a dark scrim over the wallpaper to improve legibility</string>
     <string name="settings_section_system">System</string>
-    <string name="settings_refresh_apps">Refresh app list</string>
+    <string name="settings_refresh_apps">Refresh apps</string>
     <string name="settings_refresh_apps_desc">Reload installed apps and clear cached icons</string>
     <string name="toast_apps_refreshed">Refreshed %1$d apps</string>
     <string name="settings_default_launcher">Set as default launcher</string>
@@ -441,10 +441,19 @@
 
     <!-- Settings categories and subsections -->
     <string name="settings_category_home">Home screen</string>
+    <string name="settings_category_language_desc">Current launcher language</string>
+    <string name="settings_category_clock_weather">Clock &amp; Weather</string>
+    <string name="settings_category_clock_weather_desc">Clock style, sizes, weather</string>
+    <string name="settings_category_widgets">Widgets</string>
+    <string name="settings_category_widgets_desc">Widgets, spacing, quick chips, media</string>
+    <string name="settings_category_icons">Icons</string>
+    <string name="settings_category_icons_desc">Icon pack, folder icon</string>
+    <string name="settings_category_folders_desc">Sort apps, card inset</string>
+    <string name="settings_category_niagara_button_desc">Floating button, tap and swipe</string>
     <string name="settings_category_navigation_search">Navigation &amp; Search</string>
     <string name="settings_category_system_backup">System &amp; Backup</string>
-    <string name="settings_category_appearance_desc">Theme, icon pack, text size, display</string>
-    <string name="settings_category_home_desc">Clock, layout, widgets, favorites, folders, floating button</string>
+    <string name="settings_category_appearance_desc">Theme, text size, display</string>
+    <string name="settings_category_home_desc">Layout, shift, padding, favorites</string>
     <string name="settings_category_navigation_search_desc">Search, gestures, hidden apps, alphabet rail</string>
     <string name="settings_category_system_backup_desc">Language, refresh apps, default launcher, export, import</string>
     <string name="settings_category_notifications_desc">Notification access, badges, inline notifications</string>
@@ -476,7 +485,6 @@
     <string name="settings_home_padding_reset">Reset padding</string>
     <string name="settings_home_padding_reset_desc">Back to the default 24 dp on both sides</string>
     <string name="settings_subsection_widget_spacing">Widget spacing &amp; shift</string>
-    <string name="settings_subsection_clock_date">Clock, date &amp; weather</string>
     <string name="settings_widget_spacing_top">Extra space above widget</string>
     <string name="settings_widget_spacing_bottom">Extra space below widget</string>
     <string name="settings_widget_spacing_desc">On top of the built-in 14 dp gap, in dp; 0 keeps the default look, negative values also shrink the widget box</string>

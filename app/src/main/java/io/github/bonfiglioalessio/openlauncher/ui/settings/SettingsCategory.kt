@@ -9,10 +9,40 @@ internal enum class SettingsCategory(
     @param:StringRes val subtitleRes: Int,
     @param:DrawableRes val iconRes: Int,
 ) {
+    LANGUAGE(
+        titleRes = R.string.settings_language,
+        subtitleRes = R.string.settings_category_language_desc,
+        iconRes = R.drawable.ic_keyboard,
+    ),
     HOME(
         titleRes = R.string.settings_category_home,
         subtitleRes = R.string.settings_category_home_desc,
         iconRes = R.drawable.ic_home,
+    ),
+    CLOCK_AND_WEATHER(
+        titleRes = R.string.settings_category_clock_weather,
+        subtitleRes = R.string.settings_category_clock_weather_desc,
+        iconRes = R.drawable.ic_history,
+    ),
+    WIDGETS(
+        titleRes = R.string.settings_category_widgets,
+        subtitleRes = R.string.settings_category_widgets_desc,
+        iconRes = R.drawable.ic_checklist,
+    ),
+    ICONS(
+        titleRes = R.string.settings_category_icons,
+        subtitleRes = R.string.settings_category_icons_desc,
+        iconRes = R.drawable.ic_apps,
+    ),
+    FOLDERS(
+        titleRes = R.string.settings_section_folders,
+        subtitleRes = R.string.settings_category_folders_desc,
+        iconRes = R.drawable.ic_folder,
+    ),
+    NIAGARA_BUTTON(
+        titleRes = R.string.settings_section_niagara_button,
+        subtitleRes = R.string.settings_category_niagara_button_desc,
+        iconRes = R.drawable.ic_add,
     ),
     APPEARANCE(
         titleRes = R.string.settings_section_appearance,
@@ -43,7 +73,13 @@ internal fun SettingsCategory.needsAttention(
 ): Boolean = when (this) {
     SettingsCategory.NOTIFICATIONS -> notifAccessMissing
     SettingsCategory.NAVIGATION_AND_SEARCH -> accessibilityMissing || contactsPermissionMissing
+    SettingsCategory.LANGUAGE,
     SettingsCategory.HOME,
+    SettingsCategory.CLOCK_AND_WEATHER,
+    SettingsCategory.WIDGETS,
+    SettingsCategory.ICONS,
+    SettingsCategory.FOLDERS,
+    SettingsCategory.NIAGARA_BUTTON,
     SettingsCategory.APPEARANCE,
     SettingsCategory.SYSTEM_AND_BACKUP,
     -> false
