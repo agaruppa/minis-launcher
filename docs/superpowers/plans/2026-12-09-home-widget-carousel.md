@@ -261,7 +261,7 @@
   - Install: `adb -s <emu-serial> install -r app/build/outputs/apk/debug/app-debug.apk`.
 
 - [ ] **Step 3: Run end-to-end widget carousel checks on emulator**
-  - Launch OpenLauncher (`adb -s <emu-serial> shell am start -n io.github.bonfiglioalessio.openlauncher/.MainActivity`).
+  - Launch OpenLauncher (`adb -s <emu-serial> shell am start -n io.github.agaruppa.minislauncher/.MainActivity`).
   - Navigate to `Settings → Widgets & Quick Bar → Widget carousel`.
   - Add 2 real Android widgets (e.g., Clock / Calendar / Search), confirm bind consent dialog works, verify both appear in the Home carousel with page dots.
   - Swipe horizontally between pages (verify smooth pager transition without triggering Home swipe actions); tap inside widget (verify no crash or unwanted lock); test height presets (`Compact` / `Medium` / `Large`); test removing a widget.

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenLauncher</string>
+    <string name="app_name">Minis Launcher</string>
     <!-- Non-UI marker: set to true only in translated values-<tag> files. -->
     <bool name="language_supported">true</bool>
     <string name="search_placeholder">Поиск приложений</string>
@@ -183,7 +183,7 @@
     <string name="settings_refresh_apps_desc">Заново прочитать установленные приложения и сбросить кэш значков</string>
     <string name="toast_apps_refreshed">Обновлено приложений: %1$d</string>
     <string name="settings_default_launcher">Сделать лаунчером по умолчанию</string>
-    <string name="settings_default_launcher_desc">Выберите OpenLauncher главным экраном системы</string>
+    <string name="settings_default_launcher_desc">Выберите Minis Launcher главным экраном системы</string>
     <string name="settings_language">Язык</string>
     <string name="settings_language_system">Как в системе</string>
     <string name="settings_language_system_desc">Следовать языку устройства</string>
@@ -227,15 +227,15 @@
     <string name="settings_double_tap_lock_desc">Двойное касание по пустому месту на главном экране гасит экран</string>
     <string name="settings_enable_accessibility">Включить службу специальных возможностей</string>
     <string name="settings_enable_accessibility_desc">Нужна, чтобы гасить экран двойным касанием и открывать недавние задачи свайпом вверх (содержимое экрана не читается)</string>
-    <string name="accessibility_lock_screen_desc">Служба используется только для блокировки экрана двойным касанием и открытия списка недавних задач свайпом вверх. OpenLauncher не читает содержимое экрана и не перехватывает ввод.</string>
+    <string name="accessibility_lock_screen_desc">Служба используется только для блокировки экрана двойным касанием и открытия списка недавних задач свайпом вверх. Minis Launcher не читает содержимое экрана и не перехватывает ввод.</string>
     <string name="accessibility_disclosure_title">Пояснение о службе специальных возможностей</string>
-    <string name="accessibility_disclosure_body">OpenLauncher обращается к API AccessibilityService в Android исключительно для блокировки экрана при двойном касании по пустому месту на главном экране (GLOBAL_ACTION_LOCK_SCREEN).\n\nOpenLauncher не читает содержимое экрана, нажатия клавиш и личные данные, ничего не собирает и не передаёт.</string>
+    <string name="accessibility_disclosure_body">Minis Launcher обращается к API AccessibilityService в Android исключительно для блокировки экрана при двойном касании по пустому месту на главном экране (GLOBAL_ACTION_LOCK_SCREEN).\n\nMinis Launcher не читает содержимое экрана, нажатия клавиш и личные данные, ничего не собирает и не передаёт.</string>
     <string name="accessibility_disclosure_accept">Продолжить</string>
     <string name="accessibility_disclosure_decline">Не сейчас</string>
 
     <string name="settings_footer_version">%1$s · v%2$s</string>
     <string name="settings_footer_license">Открытый код (GPL-3.0) · Alessio Bonfiglio</string>
-    <string name="settings_footer_repo">github.com/bonfiglioalessio/openLauncher</string>
+    <string name="settings_footer_repo">github.com/agaruppa/minis-launcher</string>
     <string name="settings_footer_privacy">Политика конфиденциальности</string>
 
     <!-- Glance Widgets, Timeline, Hub & Quick Chips -->
@@ -396,7 +396,7 @@
     <string name="edit_widgets_add">Добавить виджет</string>
     <string name="edit_widgets_tip_long_press">Нажмите и удерживайте виджет на главном экране, чтобы настроить его</string>
     <string name="edit_widgets_monochrome_theme">Монохромная тема</string>
-    <string name="edit_widgets_monochrome_theme_desc">Оформляет виджеты на главном экране в тёмном монохромном стиле OpenLauncher</string>
+    <string name="edit_widgets_monochrome_theme_desc">Оформляет виджеты на главном экране в тёмном монохромном стиле Minis Launcher</string>
     <string name="edit_widgets_corner_radius">Радиус углов</string>
     <string name="edit_widgets_corner_radius_auto">Авто</string>
     <string name="edit_widgets_corner_radius_dp_value">%1$d dp</string>
@@ -437,14 +437,14 @@
     <string name="settings_backup_export">Выгрузить настройки</string>
     <string name="settings_backup_export_desc">Сохранить настройки, главный экран и папки в файл</string>
     <string name="settings_backup_import">Загрузить настройки</string>
-    <string name="settings_backup_import_desc">Восстановить файл, выгруженный из OpenLauncher</string>
+    <string name="settings_backup_import_desc">Восстановить файл, выгруженный из Minis Launcher</string>
     <string name="backup_export_body">В файл входят настройки, скрытые приложения, названия и значки приложений, избранное и папки. Виджеты, импортированный шрифт часов и история поиска не сохраняются.</string>
     <string name="backup_export_include_todos">Включить задачи</string>
     <string name="backup_export_choose_file">Выбрать файл</string>
     <string name="backup_export_done">Настройки выгружены</string>
     <string name="backup_export_failed">Не удалось сохранить файл</string>
-    <string name="backup_import_invalid">Это не резервная копия OpenLauncher</string>
-    <string name="backup_import_newer">Копия сделана в более новой версии OpenLauncher. Сначала обновите приложение.</string>
+    <string name="backup_import_invalid">Это не резервная копия Minis Launcher</string>
+    <string name="backup_import_newer">Копия сделана в более новой версии Minis Launcher. Сначала обновите приложение.</string>
     <string name="backup_import_read_failed">Не удалось прочитать файл</string>
     <string name="backup_restore_title">Заменить текущие настройки?</string>
     <string name="backup_restore_body">Настройки, скрытые приложения, названия и значки приложений, избранное и папки будут заменены данными из файла. Неустановленные приложения пропускаются, виджеты остаются как есть.</string>

@@ -202,7 +202,7 @@ Initial public **OpenLauncher** release (forked and extensively redesigned from 
   - GitHub Actions CI (`PR Checks`) and automated tagged APK release workflow (`Build & Release APK`).
 
 ### Architecture & Performance
-- Standalone application ID `io.github.bonfiglioalessio.openlauncher` (`OpenLauncherApp`, Room DB v6 `OpenLauncherDatabase`, DataStore `openlauncher_prefs`).
+- Standalone application ID `io.github.agaruppa.minislauncher` (`OpenLauncherApp`, Room DB v6 `OpenLauncherDatabase`, DataStore `openlauncher_prefs`).
 - ~1.8 MB R8-minified release APK, zero `Drawable`/`Bitmap` retention in `AppInfo`/`AppRepository`, 3 MB byte-bounded `AppIconCache` with single-IPC pre-warming, zero full-screen offscreen FBOs, and 70 JVM unit tests across 18 suites.
 
 [1.1.0]: https://github.com/bonfiglioalessio/openLauncher/compare/v1.0.2...v1.1.0

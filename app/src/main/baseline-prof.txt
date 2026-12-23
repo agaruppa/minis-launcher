@@ -4,19 +4,19 @@
 # connected device or emulator, and the build loop here is headless. Class rules (L...;) mark
 # every method of the class as hot, which is what matters for the cold-start path:
 # Application -> MainActivity -> HomeScreen -> clock/widget carousel -> app list -> icon cache.
-Lio/github/bonfiglioalessio/openlauncher/OpenLauncherApp;
-Lio/github/bonfiglioalessio/openlauncher/MainActivity;
-Lio/github/bonfiglioalessio/openlauncher/ui/home/HomeScreenKt;
-Lio/github/bonfiglioalessio/openlauncher/ui/home/HomeViewModel;
-Lio/github/bonfiglioalessio/openlauncher/ui/home/HomeModalsKt;
-Lio/github/bonfiglioalessio/openlauncher/ui/components/ClockBatteryHeaderKt;
-Lio/github/bonfiglioalessio/openlauncher/ui/components/HomeWidgetCarouselKt;
-Lio/github/bonfiglioalessio/openlauncher/ui/components/AppRowKt;
-Lio/github/bonfiglioalessio/openlauncher/ui/components/FolderRowKt;
-Lio/github/bonfiglioalessio/openlauncher/ui/components/HomeShortcutRowKt;
-Lio/github/bonfiglioalessio/openlauncher/ui/components/QuickChipsRowKt;
-Lio/github/bonfiglioalessio/openlauncher/util/AppIconCache;
-Lio/github/bonfiglioalessio/openlauncher/util/AppLauncher;
-Lio/github/bonfiglioalessio/openlauncher/data/repository/AppRepository;
-Lio/github/bonfiglioalessio/openlauncher/data/model/AppInfo;
-Lio/github/bonfiglioalessio/openlauncher/data/model/HomeEntry;
+Lio/github/agaruppa/minislauncher/OpenLauncherApp;
+Lio/github/agaruppa/minislauncher/MainActivity;
+Lio/github/agaruppa/minislauncher/ui/home/HomeScreenKt;
+Lio/github/agaruppa/minislauncher/ui/home/HomeViewModel;
+Lio/github/agaruppa/minislauncher/ui/home/HomeModalsKt;
+Lio/github/agaruppa/minislauncher/ui/components/ClockBatteryHeaderKt;
+Lio/github/agaruppa/minislauncher/ui/components/HomeWidgetCarouselKt;
+Lio/github/agaruppa/minislauncher/ui/components/AppRowKt;
+Lio/github/agaruppa/minislauncher/ui/components/FolderRowKt;
+Lio/github/agaruppa/minislauncher/ui/components/HomeShortcutRowKt;
+Lio/github/agaruppa/minislauncher/ui/components/QuickChipsRowKt;
+Lio/github/agaruppa/minislauncher/util/AppIconCache;
+Lio/github/agaruppa/minislauncher/util/AppLauncher;
+Lio/github/agaruppa/minislauncher/data/repository/AppRepository;
+Lio/github/agaruppa/minislauncher/data/model/AppInfo;
+Lio/github/agaruppa/minislauncher/data/model/HomeEntry;

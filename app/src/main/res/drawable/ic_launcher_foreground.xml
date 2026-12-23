@@ -5,53 +5,12 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Row 1 -->
+    <!-- Minis Launcher: white geometric "M" inside the adaptive safe zone. -->
     <path
-        android:pathData="M35.5,40m-3.4,0a3.4,3.4,0,1,1,6.8,0a3.4,3.4,0,1,1,-6.8,0"
-        android:strokeWidth="2.1"
-        android:strokeColor="#E6FFFFFF"
-        android:fillColor="#00000000" />
-    <path
-        android:pathData="M43,40 L56,40"
-        android:strokeWidth="2.8"
-        android:strokeLineCap="round"
-        android:strokeColor="#E6FFFFFF"
-        android:fillColor="#00000000" />
-
-    <!-- Row 2 (active highlight) -->
-    <path
-        android:pathData="M35.5,54m-3.4,0a3.4,3.4,0,1,1,6.8,0a3.4,3.4,0,1,1,-6.8,0"
-        android:strokeWidth="2.3"
+        android:pathData="M40,68.5 L40,39.5 L54,57.5 L68,39.5 L68,68.5"
+        android:strokeWidth="7.4"
         android:strokeColor="#FFFFFFFF"
-        android:fillColor="#00000000" />
-    <path
-        android:pathData="M43,54 L58.5,54"
-        android:strokeWidth="3.0"
         android:strokeLineCap="round"
-        android:strokeColor="#FFFFFFFF"
+        android:strokeLineJoin="round"
         android:fillColor="#00000000" />
-
-    <!-- Row 3 -->
-    <path
-        android:pathData="M35.5,68m-3.4,0a3.4,3.4,0,1,1,6.8,0a3.4,3.4,0,1,1,-6.8,0"
-        android:strokeWidth="2.1"
-        android:strokeColor="#BFFFFFFF"
-        android:fillColor="#00000000" />
-    <path
-        android:pathData="M43,68 L53.5,68"
-        android:strokeWidth="2.8"
-        android:strokeLineCap="round"
-        android:strokeColor="#BFFFFFFF"
-        android:fillColor="#00000000" />
-
-    <!-- Wave Alphabet Rail -->
-    <path
-        android:pathData="M75.5,33 C75.5,42.5 68.5,45.5 68.5,54 C68.5,62.5 75.5,65.5 75.5,75"
-        android:strokeWidth="2.6"
-        android:strokeLineCap="round"
-        android:strokeColor="#E6FFFFFF"
-        android:fillColor="#00000000" />
-    <path
-        android:pathData="M68.5,54m-3.4,0a3.4,3.4,0,1,1,6.8,0a3.4,3.4,0,1,1,-6.8,0"
-        android:fillColor="#FFFFFFFF" />
 </vector>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenLauncher</string>
+    <string name="app_name">Minis Launcher</string>
     <!-- Non-UI marker: set to true only in translated values-<tag> files. -->
     <bool name="language_supported">true</bool>
     <string name="search_placeholder">Buscar apps</string>
@@ -168,7 +168,7 @@
     <string name="settings_refresh_apps_desc">Recarrega os apps instalados e limpa os ícones em cache</string>
     <string name="toast_apps_refreshed">%1$d apps atualizados</string>
     <string name="settings_default_launcher">Definir como launcher padrão</string>
-    <string name="settings_default_launcher_desc">Escolha o OpenLauncher como sua tela inicial do sistema</string>
+    <string name="settings_default_launcher_desc">Escolha o Minis Launcher como sua tela inicial do sistema</string>
     <string name="settings_language">Idioma</string>
     <string name="settings_language_system">Padrão do sistema</string>
     <string name="settings_language_system_desc">Seguir o idioma do aparelho</string>
@@ -212,9 +212,9 @@
     <string name="settings_double_tap_lock_desc">Toque duas vezes em um espaço vazio da tela inicial para desligar a tela</string>
     <string name="settings_enable_accessibility">Ativar serviço de acessibilidade</string>
     <string name="settings_enable_accessibility_desc">Usado apenas para bloquear a tela com toque duplo (não lê nenhum dado da tela)</string>
-    <string name="accessibility_lock_screen_desc">Usado somente para bloquear a tela quando você toca duas vezes em um espaço vazio da tela inicial. O OpenLauncher nunca lê o conteúdo da tela nem o que você digita.</string>
+    <string name="accessibility_lock_screen_desc">Usado somente para bloquear a tela quando você toca duas vezes em um espaço vazio da tela inicial. O Minis Launcher nunca lê o conteúdo da tela nem o que você digita.</string>
     <string name="accessibility_disclosure_title">Aviso sobre o serviço de acessibilidade</string>
-    <string name="accessibility_disclosure_body">O OpenLauncher usa a API AccessibilityService do Android exclusivamente para bloquear sua tela quando você toca duas vezes em um espaço vazio da tela inicial (GLOBAL_ACTION_LOCK_SCREEN).\n\nO OpenLauncher não lê o conteúdo da tela, o que você digita nem dados pessoais, não coleta nem compartilha nenhuma informação e não tem acesso à internet.</string>
+    <string name="accessibility_disclosure_body">O Minis Launcher usa a API AccessibilityService do Android exclusivamente para bloquear sua tela quando você toca duas vezes em um espaço vazio da tela inicial (GLOBAL_ACTION_LOCK_SCREEN).\n\nO Minis Launcher não lê o conteúdo da tela, o que você digita nem dados pessoais, não coleta nem compartilha nenhuma informação e não tem acesso à internet.</string>
     <string name="accessibility_disclosure_accept">Continuar</string>
     <string name="accessibility_disclosure_decline">Agora não</string>
 
@@ -366,7 +366,7 @@
     <string name="edit_widgets_add">Adicionar widget</string>
     <string name="edit_widgets_tip_long_press">Pressione e segure qualquer widget na tela inicial para personalizar</string>
     <string name="edit_widgets_monochrome_theme">Tema monocromático</string>
-    <string name="edit_widgets_monochrome_theme_desc">Exibe os widgets da tela inicial no estilo monocromático escuro do OpenLauncher</string>
+    <string name="edit_widgets_monochrome_theme_desc">Exibe os widgets da tela inicial no estilo monocromático escuro do Minis Launcher</string>
     <string name="edit_widgets_corner_radius">Raio dos cantos</string>
     <string name="edit_widgets_corner_radius_auto">Automático</string>
     <string name="edit_widgets_corner_radius_dp_value">%1$d dp</string>
@@ -406,14 +406,14 @@
     <string name="settings_backup_export">Exportar configuração</string>
     <string name="settings_backup_export_desc">Salvar configurações, tela inicial e pastas em um arquivo</string>
     <string name="settings_backup_import">Importar configuração</string>
-    <string name="settings_backup_import_desc">Restaurar um arquivo exportado do OpenLauncher</string>
+    <string name="settings_backup_import_desc">Restaurar um arquivo exportado do Minis Launcher</string>
     <string name="backup_export_body">O arquivo inclui configurações, apps ocultos, nomes e ícones de apps, favoritos e pastas. Widgets, a fonte importada do relógio e o histórico de buscas não são incluídos.</string>
     <string name="backup_export_include_todos">Incluir tarefas</string>
     <string name="backup_export_choose_file">Escolher arquivo</string>
     <string name="backup_export_done">Configuração exportada</string>
     <string name="backup_export_failed">Não foi possível salvar o arquivo</string>
-    <string name="backup_import_invalid">Este arquivo não é um backup do OpenLauncher</string>
-    <string name="backup_import_newer">Este backup é de uma versão mais recente do OpenLauncher. Atualize o app primeiro.</string>
+    <string name="backup_import_invalid">Este arquivo não é um backup do Minis Launcher</string>
+    <string name="backup_import_newer">Este backup é de uma versão mais recente do Minis Launcher. Atualize o app primeiro.</string>
     <string name="backup_import_read_failed">Não foi possível ler o arquivo</string>
     <string name="backup_restore_title">Substituir a configuração atual?</string>
     <string name="backup_restore_body">Configurações, apps ocultos, nomes e ícones de apps, favoritos e pastas serão substituídos pelos do arquivo. Apps não instalados são ignorados, e os widgets permanecem como estão.</string>

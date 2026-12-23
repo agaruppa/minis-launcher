@@ -71,8 +71,8 @@ jobs:
       - name: Stage F-Droid metadata
         run: |
           mkdir -p /tmp/fdroid-work/metadata
-          cp fdroid/metadata/io.github.bonfiglioalessio.openlauncher.yml /tmp/fdroid-work/metadata/
-          PKG="io.github.bonfiglioalessio.openlauncher"
+          cp fdroid/metadata/io.github.agaruppa.minislauncher.yml /tmp/fdroid-work/metadata/
+          PKG="io.github.agaruppa.minislauncher"
           for LOCALE_DIR in fastlane/metadata/android/*; do
             [ -d "$LOCALE_DIR" ] || continue
             LOCALE=$(basename "$LOCALE_DIR")
@@ -161,7 +161,7 @@ jobs:
           assert entry_path.is_file(), "entry.jar missing"
 
           data = json.loads(index_path.read_text(encoding="utf-8"))
-          pkg = data["packages"]["io.github.bonfiglioalessio.openlauncher"]
+          pkg = data["packages"]["io.github.agaruppa.minislauncher"]
           assert pkg.get("versions"), "versions empty"
 
           meta = pkg["metadata"]
@@ -185,7 +185,7 @@ jobs:
           /tmp/fdroid-venv/bin/python fdroid/generate_landing_page.py \
             --repo-url "https://bonfiglioalessio.github.io/openLauncher/fdroid/repo" \
             --fingerprint "${{ steps.signing.outputs.fingerprint }}" \
-            --obtainium-url "https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.bonfiglioalessio.openlauncher%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fbonfiglioalessio%2FopenLauncher%22%2C%22author%22%3A%22bonfiglioalessio%22%2C%22name%22%3A%22OpenLauncher%22%7D" \
+            --obtainium-url "https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.agaruppa.minislauncher%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fbonfiglioalessio%2FopenLauncher%22%2C%22author%22%3A%22bonfiglioalessio%22%2C%22name%22%3A%22OpenLauncher%22%7D" \
             --latest-version "${{ steps.releases.outputs.latest_version }}" \
             --output-dir /tmp/public
           touch /tmp/public/.nojekyll

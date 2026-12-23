@@ -19,15 +19,15 @@ val useDebugSigningForRelease = providers.gradleProperty("debugSignRelease")
     .getOrElse(false)
 
 android {
-    namespace = "io.github.bonfiglioalessio.openlauncher"
+    namespace = "io.github.agaruppa.minislauncher"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "io.github.bonfiglioalessio.openlauncher"
+        applicationId = "io.github.agaruppa.minislauncher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 29
-        versionName = "1.6.0-custom"
+        versionCode = 1
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
