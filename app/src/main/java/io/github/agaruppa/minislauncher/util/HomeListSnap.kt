@@ -1,0 +1,142 @@
+package io.github.agaruppa.minislauncher.util
+
+/**
+ * Snap-to-row of the Home list.
+ *
+ * The owner's complaint: the list could come to rest with its top row half cut under the widget
+ * and the header, and there is no way to cancel a scroll on a long list. So once the list has
+ * been quiet for a while, the first visible row is measured and the list is glided a little
+ * further:
+ *
+ *  - less than half of the row is on screen: the row is finished off upwards, the next row takes
+ *    the top of the list;
+ *  - half or more of the row is on screen: the row is brought back whole.
+ *
+ * The list is deliberately left alone for [SETTLE_DELAY_MS] after it stops: the owner may still
+ * be leafing further down the list, and an instant "return" would fight him. A new touch, a new
+ * scroll, the rubber band or the alphabet rail drops the countdown ([HomeListSnapSettler]).
+ *
+ * All of it is pure arithmetic on pixels and milliseconds, so the choice of the target and the
+ * timing are covered by plain unit tests; the screen only owns the trigger and the short glide.
+ */
+object HomeListSnap {
+
+    /** Length of the glide to the whole row. Short: the list must not feel like it is running. */
+    const val DURATION_MS = 180
+
+    /**
+     * How long the list has to stay quiet (at rest, no finger on it, no gesture) before the snap
+     * may run. The owner asked for five seconds: he keeps leafing through the list without
+     * interruption, and only a real pause means he has stopped at a row.
+     */
+    const val SETTLE_DELAY_MS = 5_000L
+
+    /** Step of the quiet re-check while the settle delay is running. */
+    const val SETTLE_STEP_MS = 100L
+
+    /**
+     * A row that is cut by a pixel or less is already whole: the snap would only fight rounding
+     * and could bounce between two offsets forever.
+     */
+    const val TOLERANCE_PX = 1
+
+    /** What the list should do about the row that is cut at the top. */
+    enum class Mode {
+        /** Leave the list alone. */
+        NONE,
+
+        /** Bring the cut row back so its top edge sits at the top of the list. */
+        SHOW_FULL_ROW,
+
+        /** Finish the row off upwards, so the next row becomes the first whole row. */
+        PUSH_ROW_UP,
+    }
+
+    /**
+     * Result of [resolve]: [deltaPx] is what to scroll forward (towards the end of the list), so
+     * `LazyListState.animateScrollBy(deltaPx)` lands the list exactly on the chosen row.
+     */
+    data class Target(val mode: Mode, val deltaPx: Int) {
+        val shouldAnimate: Boolean get() = mode != Mode.NONE && deltaPx != 0
+    }
+
+    private val NONE = Target(Mode.NONE, 0)
+
+    /**
+     * Target of the snap for the current list geometry.
+     *
+     * @param firstVisibleItemScrollOffset how much of the first visible row is hidden above the
+     *   top of the list viewport, in pixels.
+     * @param firstVisibleRowHeightPx measured height of that row, in pixels.
+     * @param rowCount total number of rows in the list.
+     * @param hasNextRow whether there is a row below the first visible one.
+     * @param canScrollForward whether the list can still scroll towards its end.
+     * @param tolerancePx cut below this size is treated as whole.
+     */
+    fun resolve(
+        firstVisibleItemScrollOffset: Int,
+        firstVisibleRowHeightPx: Int,
+        rowCount: Int,
+        hasNextRow: Boolean,
+        canScrollForward: Boolean,
+        tolerancePx: Int = TOLERANCE_PX,
+    ): Target {
+        // An empty or a one-row list has nothing to align to.
+        if (rowCount <= 1) return NONE
+        // A list that fits its viewport (or sits at its very end) cannot move: no snap.
+        if (!canScrollForward) return NONE
+        if (firstVisibleRowHeightPx <= 0) return NONE
+        val hidden = firstVisibleItemScrollOffset
+        if (hidden <= tolerancePx) return NONE
+        // The row is gone entirely: there is nothing to bring back or to finish off.
+        if (hidden >= firstVisibleRowHeightPx) return NONE
+        val visible = firstVisibleRowHeightPx - hidden
+        // Less than half of the row is on screen: send it up and let the next row take the top.
+        // Without a next row there is nothing to take its place, so the row is shown whole.
+        if (hasNextRow && visible * 2 < firstVisibleRowHeightPx) {
+            return Target(Mode.PUSH_ROW_UP, visible)
+        }
+        return Target(Mode.SHOW_FULL_ROW, hidden)
+    }
+}
+
+/**
+ * Settle timer of the snap-to-row. Time is passed in, so the whole countdown is a plain unit
+ * test: the snap may not run before the list has been quiet for [settleDelayMs], and any new
+ * touch, scroll, swipe or alphabet rail drops the countdown to nothing.
+ */
+class HomeListSnapSettler(
+    private val settleDelayMs: Long = HomeListSnap.SETTLE_DELAY_MS,
+) {
+    /** When the current quiet stretch started, or null when there is no countdown. */
+    private var quietSinceMs: Long? = null
+
+    /** Something is happening on the list: the countdown is dropped. */
+    fun onActivity() {
+        quietSinceMs = null
+    }
+
+    /** The list is quiet at [nowMs]. The first quiet call starts the countdown, later ones keep it. */
+    fun onQuiet(nowMs: Long) {
+        if (quietSinceMs == null) quietSinceMs = nowMs
+    }
+
+    /** True while a countdown is running. */
+    fun isPending(): Boolean = quietSinceMs != null
+
+    /**
+     * Milliseconds still to wait before the snap at [nowMs], or null when no countdown is
+     * running. Zero means the list has been quiet long enough and the snap may go.
+     */
+    fun remainingMs(nowMs: Long): Long? {
+        val since = quietSinceMs ?: return null
+        val elapsed = nowMs - since
+        if (elapsed < 0L) return settleDelayMs
+        return (settleDelayMs - elapsed).coerceAtLeast(0L)
+    }
+
+    /** The snap ran: the next one needs its own quiet stretch. */
+    fun onSnapped() {
+        quietSinceMs = null
+    }
+}

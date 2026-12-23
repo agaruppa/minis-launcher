@@ -6,9 +6,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.LauncherApps
+import android.os.SystemClock
 import android.provider.AlarmClock
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -20,6 +22,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -58,6 +61,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -144,6 +149,8 @@ import io.github.agaruppa.minislauncher.util.homeContentPadding
 import io.github.agaruppa.minislauncher.util.HOME_LIST_BOTTOM_GAP_DP
 import io.github.agaruppa.minislauncher.util.homeListBottomPaddingPx
 import io.github.agaruppa.minislauncher.util.homeListBottomReservePx
+import io.github.agaruppa.minislauncher.util.HomeListSnap
+import io.github.agaruppa.minislauncher.util.HomeListSnapSettler
 import io.github.agaruppa.minislauncher.util.HomeRubberBand
 import io.github.agaruppa.minislauncher.util.quickChipsOffsetXDp
 import io.github.agaruppa.minislauncher.util.homeRowVerticalPaddingDp
@@ -178,6 +185,8 @@ import io.github.agaruppa.minislauncher.util.startSystemIntentSender
 import io.github.agaruppa.minislauncher.util.toggleTorch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 import io.github.agaruppa.minislauncher.ui.theme.LocalHomeDarkText
 import io.github.agaruppa.minislauncher.ui.theme.LocalUse24hClock
@@ -271,6 +280,83 @@ fun HomeScreen(
     val rubberBandLimitPx = with(density) { HomeRubberBand.LIMIT_DP.dp.toPx() }
     val homeRubberBand = remember(rubberBandScope, rubberBandLimitPx) {
         HomeRubberBandState(scope = rubberBandScope, limitPx = rubberBandLimitPx)
+    }
+    // Snap-to-row: the list must never come to rest with its top row half cut under the widget
+    // and the header. The owner keeps leafing through the list without interruption, so nothing
+    // moves right after a scroll: the list has to stay quiet for HomeListSnap.SETTLE_DELAY_MS
+    // (no finger, no scroll, no rubber band, no swipe, no alphabet rail) and only then is the
+    // first visible row measured and the list glided the rest of the way: a row with less than
+    // half of itself on screen is finished off upwards, any other is brought back whole. The
+    // decision and the countdown are pure and live in HomeListSnap / HomeListSnapSettler; here
+    // only the trigger and the glide.
+    var lastSnapKey by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    LaunchedEffect(homeListState) {
+        val settler = HomeListSnapSettler(HomeListSnap.SETTLE_DELAY_MS)
+        // Everything that has to be quiet before the snap may run: the list is at rest, no
+        // finger is on it (the row lens and the long press own the rows then), the rubber band
+        // is at its rest and the screen is the Home list itself (the alphabet list has its own
+        // snap to the letter).
+        fun isQuiet(): Boolean = !homeListState.isScrollInProgress &&
+            !homeRowMagnifier.pressed &&
+            !homeRubberBand.isStretched &&
+            uiMode is HomeUiMode.Home
+        snapshotFlow { isQuiet() }
+            .distinctUntilChanged()
+            .collectLatest { quiet ->
+                if (!quiet) {
+                    // A touch, a scroll, a swipe, the rubber band or the alphabet rail: the
+                    // countdown is dropped and the list is left exactly where the owner put it.
+                    settler.onActivity()
+                    return@collectLatest
+                }
+                var nowMs = SystemClock.uptimeMillis()
+                settler.onQuiet(nowMs)
+                // Wait the settle delay out in short steps, looking at the list on every step:
+                // collectLatest cancels this wait on a new emission, and the check inside covers
+                // the case where the emission is still queued behind the wait.
+                while (true) {
+                    val remaining = settler.remainingMs(nowMs) ?: break
+                    if (remaining <= 0L) break
+                    delay(minOf(remaining, HomeListSnap.SETTLE_STEP_MS))
+                    nowMs = SystemClock.uptimeMillis()
+                    if (!isQuiet()) {
+                        settler.onActivity()
+                        return@collectLatest
+                    }
+                }
+                // One quiet frame first: the layout of the last scroll frame has to be in place
+                // before the top row is measured.
+                withFrameNanos { }
+                val info = homeListState.layoutInfo
+                val firstVisible = info.visibleItemsInfo.firstOrNull {
+                    it.index == homeListState.firstVisibleItemIndex
+                }
+                val key = homeListState.firstVisibleItemIndex to
+                    homeListState.firstVisibleItemScrollOffset
+                // Already tried from exactly here and landed back on it: no second attempt, the
+                // list simply has no room to move (its very end), so there is no loop.
+                if (key == lastSnapKey) return@collectLatest
+                val target = HomeListSnap.resolve(
+                    firstVisibleItemScrollOffset = homeListState.firstVisibleItemScrollOffset,
+                    firstVisibleRowHeightPx = firstVisible?.size ?: 0,
+                    rowCount = info.totalItemsCount,
+                    hasNextRow = homeListState.firstVisibleItemIndex < info.totalItemsCount - 1,
+                    canScrollForward = homeListState.canScrollForward,
+                )
+                if (!target.shouldAnimate) return@collectLatest
+                // The rows are re-placed on every frame of the glide, and the finger lens reads
+                // its geometry from placement, so the lens and the row bounds follow the snap.
+                homeListState.animateScrollBy(
+                    value = target.deltaPx.toFloat(),
+                    animationSpec = tween(
+                        durationMillis = HomeListSnap.DURATION_MS,
+                        easing = LinearOutSlowInEasing,
+                    ),
+                )
+                lastSnapKey = homeListState.firstVisibleItemIndex to
+                    homeListState.firstVisibleItemScrollOffset
+                settler.onSnapped()
+            }
     }
     var expandedFavoriteKeys by remember { mutableStateOf(emptySet<String>()) }
     var activeScrubSide by remember { mutableStateOf<RailSide?>(null) }
