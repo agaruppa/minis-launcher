@@ -61,7 +61,11 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_CLOCK_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_DATE_TEXT_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_WEATHER_TEXT_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.clampDateTextSizeSp
+import io.github.bonfiglioalessio.openlauncher.util.clampWeatherTextSizeSp
+import io.github.bonfiglioalessio.openlauncher.util.effectiveClockFontPresetId
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalAppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.clockScaleForSizeSp
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockOutlineTypeface
@@ -81,6 +85,8 @@ fun ClockBatteryHeader(
     clockFormat: String = ClockFormat.SYSTEM.id,
     clockSizeSp: Int = DEFAULT_CLOCK_SIZE_SP,
     dateTextSizeSp: Int = DEFAULT_DATE_TEXT_SIZE_SP,
+    /** Settings → Clock and weather → Weather size: the line under the date. */
+    weatherTextSizeSp: Int = DEFAULT_WEATHER_TEXT_SIZE_SP,
     /** Settings → Appearance → Weather: the line under the date. */
     showWeather: Boolean = true,
     modifier: Modifier = Modifier,
@@ -217,8 +223,13 @@ fun ClockBatteryHeader(
         weather?.let { WeatherFormat.line(it, weatherLabels, locale) }
     }
 
-    val fontSpec = remember(clockFontPreset, clockFontCustomName) {
-        resolveClockFontSpec(context, clockFontPreset)
+    // "Same as app font" resolves to the launcher-wide font; every other choice is the clock's own.
+    val appFontPreset = LocalAppFontPreset.current
+    val effectiveClockPreset = remember(clockFontPreset, appFontPreset) {
+        effectiveClockFontPresetId(clockFontPreset, appFontPreset)
+    }
+    val fontSpec = remember(effectiveClockPreset, clockFontCustomName) {
+        resolveClockFontSpec(context, effectiveClockPreset)
     }
     val resolvedStyle = remember(clockStyle) { ClockStyle.fromId(clockStyle) }
     // One size setting drives every clock style: the built-in metrics were drawn for 64 sp.
@@ -231,7 +242,7 @@ fun ClockBatteryHeader(
             fontSpec = fontSpec,
             style = resolvedStyle,
             scale = clockScale,
-            clockFontPreset = clockFontPreset,
+            clockFontPreset = effectiveClockPreset,
             clockFontCustomName = clockFontCustomName,
             modifier = Modifier.clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -264,9 +275,9 @@ fun ClockBatteryHeader(
                 ),
         )
         if (showWeather && weatherLine != null) {
-            // A touch smaller than the date, with a positive line height so a wrapped line
-            // never clips; the text wraps instead of being cut off.
-            val weatherSizeSp = (dateSizeSp * WEATHER_SIZE_RATIO).coerceAtLeast(10f)
+            // Own size setting (default 13 sp, the size the date used to give it), clamped to
+            // a positive range so a wrapped line never clips; the text wraps, not cut off.
+            val weatherSizeSp = clampWeatherTextSizeSp(weatherTextSizeSp).toFloat()
             Text(
                 text = weatherLine,
                 style = MaterialTheme.typography.titleMedium.copy(
@@ -287,9 +298,6 @@ fun ClockBatteryHeader(
     }
 }
 
-/** Weather line size relative to the date line: readable, but never competing with it. */
-private const val WEATHER_SIZE_RATIO = 0.82f
-
 /** While Home stays on screen, re-check the weather this often (the cache lasts 45 minutes). */
 private const val WEATHER_REFRESH_INTERVAL_MS = 30 * 60_000L
 
@@ -304,6 +312,11 @@ fun ClockTimeText(
     clockFontCustomName: String? = null,
     modifier: Modifier = Modifier,
 ) {
+    // Idempotent: the header already resolved "inherit", previews in Settings pass it raw.
+    val appFontPreset = LocalAppFontPreset.current
+    val effectiveClockPreset = remember(clockFontPreset, appFontPreset) {
+        effectiveClockFontPresetId(clockFontPreset, appFontPreset)
+    }
     val baseStyle = MaterialTheme.typography.displayLarge
     val overlayText = LocalOverlayText.current
     val textColor = overlayText.text
@@ -353,7 +366,7 @@ fun ClockTimeText(
             val timeText = remember(hours, minutes) { "$hours:$minutes" }
             CleanOutlineClockText(
                 timeText = timeText,
-                clockFontPreset = clockFontPreset,
+                clockFontPreset = effectiveClockPreset,
                 clockFontCustomName = clockFontCustomName,
                 scale = scale,
                 fillColor = clockColor,

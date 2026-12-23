@@ -70,6 +70,9 @@
     <string name="favorites_display_names_only_desc">Скрыть значки приложений</string>
     <string name="settings_section_appearance">Оформление</string>
     <string name="settings_theme">Тема</string>
+    <string name="settings_app_font">Шрифт</string>
+    <string name="settings_app_font_desc">Шрифт всего лончера: приложения, папки, поиск, настройки и диалоги</string>
+    <string name="app_font_system">Системный (как сейчас)</string>
     <string name="theme_system">Как в системе</string>
     <string name="theme_dark">Тёмная</string>
     <string name="theme_light">Светлая</string>
@@ -162,6 +165,7 @@
     <string name="clock_font_custom">Свой</string>
     <string name="clock_font_custom_named">Свой (%1$s)</string>
     <string name="clock_font_import">Импорт .ttf / .otf</string>
+    <string name="clock_font_inherit">Как общий шрифт</string>
     <string name="clock_font_applied">Шрифт применён: %1$s</string>
     <string name="clock_font_invalid">Неподходящий файл шрифта (.ttf / .otf)</string>
     <string name="settings_text_size">Размер текста</string>
@@ -529,6 +533,10 @@
     <string name="niagara_button_cd">Кнопка Niagara</string>
     <string name="settings_inline_notif_title">Уведомления в строке</string>
     <string name="settings_subsection_weather">Погода</string>
+    <string name="settings_weather_text_size">Размер погоды</string>
+    <string name="settings_weather_text_size_desc">Размер строки погоды под датой, в sp</string>
+    <string name="settings_weather_text_size_reset">Сбросить размер погоды</string>
+    <string name="settings_weather_text_size_reset_desc">Вернуть стандартные 13 sp</string>
     <string name="settings_weather_enabled">Показывать погоду</string>
     <string name="settings_weather_enabled_desc">Температура, вероятность осадков, ветер и ощущаемая температура под датой</string>
     <string name="settings_weather_needs_location">Нужно разрешение на геолокацию</string>

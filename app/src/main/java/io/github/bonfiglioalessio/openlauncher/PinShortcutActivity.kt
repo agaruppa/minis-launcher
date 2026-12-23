@@ -43,6 +43,8 @@ import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.displayLabel
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OpenLauncherTheme
+import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
+import io.github.bonfiglioalessio.openlauncher.util.resolveAppFontFamily
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
@@ -108,7 +110,18 @@ class PinShortcutActivity : ComponentActivity() {
                 }
             }
             var busy by remember { mutableStateOf(false) }
-            OpenLauncherTheme(darkTheme = darkTheme, fontScale = fontScale) {
+            val appFont by prefsRepository.appFont.collectAsState(
+                initial = AppFontPreset.DEFAULT.id to null,
+            )
+            val appFontFamily = remember(appFont.first, appFont.second) {
+                resolveAppFontFamily(this@PinShortcutActivity, appFont.first)
+            }
+            OpenLauncherTheme(
+                darkTheme = darkTheme,
+                fontScale = fontScale,
+                fontFamily = appFontFamily,
+                fontPresetId = appFont.first,
+            ) {
                 PinShortcutSheet(
                     shortcutLabel = shortcutLabel.ifEmpty { appLabel },
                     appLabel = appLabel,

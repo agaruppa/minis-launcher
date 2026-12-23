@@ -26,10 +26,12 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockTimeText
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalAppFontPreset
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
+import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
@@ -40,6 +42,8 @@ import io.github.bonfiglioalessio.openlauncher.util.IconPackInfo
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.customFontFile
+import io.github.bonfiglioalessio.openlauncher.util.effectiveClockFontPresetId
+import io.github.bonfiglioalessio.openlauncher.util.resolveAppFontFamily
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
 
 @Composable
@@ -156,6 +160,8 @@ internal fun ClockSettingsSheet(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val appFontPresetId = LocalAppFontPreset.current
+    val inheritLabel = stringResource(R.string.clock_font_inherit)
     val hasImportedCustom = remember(customFontName) {
         customFontFile(context).isFile
     }
@@ -222,11 +228,12 @@ internal fun ClockSettingsSheet(
             ClockFontPreset.entries
                 .filterNot { it == ClockFontPreset.CUSTOM }
                 .forEach { preset ->
-                    val previewSpec = remember(preset) {
-                        resolveClockFontSpec(context, preset.id)
+                    val effectiveId = effectiveClockFontPresetId(preset.id, appFontPresetId)
+                    val previewSpec = remember(preset, effectiveId) {
+                        resolveClockFontSpec(context, effectiveId)
                     }
                     PickerOptionRow(
-                        title = preset.label,
+                        title = if (preset == ClockFontPreset.INHERIT) inheritLabel else preset.label,
                         selected = selectedPresetId == preset.id,
                         trailingContent = {
                             ClockTimeText(
@@ -561,6 +568,104 @@ internal fun LanguagePickerSheet(
                     onClick = { onSelect(tag) },
                 )
             }
+        }
+    }
+}
+
+/**
+ * Launcher-wide font picker (Settings → Appearance → Font). Lists the same fonts as the clock
+ * picker plus "System", and reuses the clock's imported custom .ttf/.otf file.
+ */
+@Composable
+internal fun AppFontPickerSheet(
+    selectedPresetId: String,
+    customFontName: String?,
+    onSelectPreset: (AppFontPreset) -> Unit,
+    onSelectCustom: () -> Unit,
+    onImportFont: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val systemLabel = stringResource(R.string.app_font_system)
+    val hasImportedCustom = remember(customFontName) {
+        customFontFile(context).isFile
+    }
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 6.dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_app_font),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SheetInk,
+            )
+            Text(
+                text = stringResource(R.string.settings_app_font_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = SheetInk.copy(alpha = 0.62f),
+                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+            )
+            HorizontalDivider(
+                color = SheetInk.copy(alpha = 0.10f),
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+            AppFontPreset.entries
+                .filterNot { it == AppFontPreset.CUSTOM }
+                .forEach { preset ->
+                    val previewFamily = remember(preset) {
+                        resolveAppFontFamily(context, preset.id)
+                    }
+                    PickerOptionRow(
+                        title = if (preset == AppFontPreset.DEFAULT) systemLabel else preset.label,
+                        selected = selectedPresetId == preset.id,
+                        trailingContent = {
+                            Text(
+                                text = "Aa",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = previewFamily,
+                                ),
+                                color = SheetInk,
+                            )
+                        },
+                        onClick = { onSelectPreset(preset) },
+                    )
+                }
+            if (hasImportedCustom) {
+                val customFamily = remember(customFontName) {
+                    resolveAppFontFamily(context, AppFontPreset.CUSTOM.id)
+                }
+                PickerOptionRow(
+                    title = stringResource(
+                        R.string.clock_font_custom_named,
+                        customFontName ?: "font.ttf",
+                    ),
+                    selected = selectedPresetId == AppFontPreset.CUSTOM.id,
+                    trailingContent = {
+                        Text(
+                            text = "Aa",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = customFamily,
+                            ),
+                            color = SheetInk,
+                        )
+                    },
+                    onClick = onSelectCustom,
+                )
+            }
+            Text(
+                text = stringResource(R.string.clock_font_import),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = SheetInk,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onImportFont)
+                    .padding(vertical = 12.dp, horizontal = 4.dp),
+            )
         }
     }
 }

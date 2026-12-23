@@ -36,6 +36,7 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_DATE_TEXT_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.MAX_WEATHER_TEXT_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_WIDGET_SPACING_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_WIDGET_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.FOLDER_CARD_SIDE_INSET_STEP_DP
@@ -52,6 +53,8 @@ import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_HOME_CONTENT_PADDING
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_HOME_CONTENT_PADDING_END_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_DATE_TEXT_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.MIN_WEATHER_TEXT_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_WEATHER_TEXT_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_WIDGET_SPACING_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_WIDGET_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_FOLDER_CARD_SIDE_INSET_DP
@@ -250,6 +253,7 @@ internal fun ClockWeatherSettingsContent(
     onOpenClockDialog: () -> Unit,
     onClockSizeSpChangeFinished: (Int) -> Unit,
     onDateTextSizeSpChangeFinished: (Int) -> Unit,
+    onWeatherTextSizeSpChangeFinished: (Int) -> Unit = {},
     onWeatherEnabledChange: (Boolean) -> Unit,
     onRequestLocationPermission: () -> Unit,
     locationPermissionMissing: Boolean = false,
@@ -259,6 +263,9 @@ internal fun ClockWeatherSettingsContent(
     }
     var dateSizeSlider by remember(homePrefs.dateTextSizeSp) {
         mutableFloatStateOf(homePrefs.dateTextSizeSp.toFloat())
+    }
+    var weatherSizeSlider by remember(homePrefs.weatherTextSizeSp) {
+        mutableFloatStateOf(homePrefs.weatherTextSizeSp.toFloat())
     }
 
     SettingsAction(
@@ -288,6 +295,26 @@ internal fun ClockWeatherSettingsContent(
         maxSp = MAX_DATE_TEXT_SIZE_SP,
         maxPreviewSp = MAX_DATE_TEXT_SIZE_SP,
     )
+    TextSizeSpSlider(
+        title = stringResource(R.string.settings_weather_text_size),
+        subtitle = stringResource(R.string.settings_weather_text_size_desc),
+        value = weatherSizeSlider,
+        onValueChange = { weatherSizeSlider = it },
+        onValueChangeFinished = { onWeatherTextSizeSpChangeFinished(weatherSizeSlider.roundToInt()) },
+        minSp = MIN_WEATHER_TEXT_SIZE_SP,
+        maxSp = MAX_WEATHER_TEXT_SIZE_SP,
+        maxPreviewSp = MAX_WEATHER_TEXT_SIZE_SP,
+    )
+    if (weatherSizeSlider.roundToInt() != DEFAULT_WEATHER_TEXT_SIZE_SP) {
+        SettingsAction(
+            title = stringResource(R.string.settings_weather_text_size_reset),
+            subtitle = stringResource(R.string.settings_weather_text_size_reset_desc),
+            onClick = {
+                weatherSizeSlider = DEFAULT_WEATHER_TEXT_SIZE_SP.toFloat()
+                onWeatherTextSizeSpChangeFinished(DEFAULT_WEATHER_TEXT_SIZE_SP)
+            },
+        )
+    }
 
     SettingsToggle(
         title = stringResource(R.string.settings_weather_enabled),
@@ -573,6 +600,8 @@ internal fun AppearanceSettingsContent(
     homePrefs: HomePrefs,
     themeMode: ThemeMode,
     onOpenThemeDialog: () -> Unit,
+    selectedAppFontLabel: String = "",
+    onOpenAppFontDialog: () -> Unit = {},
     onTextScaleChangeFinished: (Int) -> Unit,
     onSeparateTextSizesChange: (Boolean) -> Unit,
     onHomeTextSpChangeFinished: (Int) -> Unit,
@@ -597,6 +626,11 @@ internal fun AppearanceSettingsContent(
         title = stringResource(R.string.settings_theme),
         subtitle = themeModeLabel(themeMode),
         onClick = onOpenThemeDialog,
+    )
+    SettingsAction(
+        title = stringResource(R.string.settings_app_font),
+        subtitle = selectedAppFontLabel,
+        onClick = onOpenAppFontDialog,
     )
 
     SettingsSliderRow(

@@ -35,6 +35,8 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.LocalAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.home.HomeScreen
 import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsScreen
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OpenLauncherTheme
+import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
+import io.github.bonfiglioalessio.openlauncher.util.resolveAppFontFamily
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.HomeIconTransitionHost
 import io.github.bonfiglioalessio.openlauncher.util.LocalIconTransitionHost
@@ -187,7 +189,18 @@ class MainActivity : ComponentActivity() {
                 ShortcutActionController { item -> startCreateShortcutFlow(item) }
             }
             val appLocale = remember { AppLocale.uiLocale(this) }
-            OpenLauncherTheme(darkTheme = darkTheme, fontScale = fontScale) {
+            val appFont by prefsRepository.appFont.collectAsState(
+                initial = AppFontPreset.DEFAULT.id to null,
+            )
+            val appFontFamily = remember(appFont.first, appFont.second) {
+                resolveAppFontFamily(this, appFont.first)
+            }
+            OpenLauncherTheme(
+                darkTheme = darkTheme,
+                fontScale = fontScale,
+                fontFamily = appFontFamily,
+                fontPresetId = appFont.first,
+            ) {
                 CompositionLocalProvider(
                     LocalWidgetActionController provides widgetController,
                     LocalShortcutActionController provides shortcutController,

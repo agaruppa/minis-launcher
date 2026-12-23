@@ -33,11 +33,13 @@ import io.github.bonfiglioalessio.openlauncher.data.model.parseStoredHomeWidgets
 import io.github.bonfiglioalessio.openlauncher.data.model.serializeQuickChips
 import io.github.bonfiglioalessio.openlauncher.data.model.serializeStoredHomeWidgets
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
+import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_CLOCK_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_DATE_TEXT_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_WEATHER_TEXT_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_FOLDER_CARD_SIDE_INSET_DP
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_HOME_CONTENT_PADDING_END_DP
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_HOME_CONTENT_PADDING_START_DP
@@ -51,6 +53,7 @@ import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.clampClockSizeSp
 import io.github.bonfiglioalessio.openlauncher.util.clampDateTextSizeSp
+import io.github.bonfiglioalessio.openlauncher.util.clampWeatherTextSizeSp
 import io.github.bonfiglioalessio.openlauncher.util.clampWidgetSpacingDp
 import io.github.bonfiglioalessio.openlauncher.util.clampWidgetOffsetXDp
 import io.github.bonfiglioalessio.openlauncher.util.clampFolderCardSideInsetDp
@@ -84,6 +87,9 @@ data class HomePrefs(
     val iconPackPackage: String? = null,
     val clockFontPreset: String = ClockFontPreset.JOSEFIN_BOLD.id,
     val clockFontCustomName: String? = null,
+    /** Launcher-wide font; [AppFontPreset.DEFAULT] keeps the built-in typography. */
+    val appFontPreset: String = AppFontPreset.DEFAULT.id,
+    val appFontCustomName: String? = null,
     val showNotificationPreviews: Boolean = true,
     /** Tapping an app's badge expands its notifications under the row, per surface. */
     val inlineNotificationsFavorites: Boolean = false,
@@ -96,6 +102,8 @@ data class HomePrefs(
     val clockSizeSp: Int = DEFAULT_CLOCK_SIZE_SP,
     /** Size of the date line under the clock, in sp. */
     val dateTextSizeSp: Int = DEFAULT_DATE_TEXT_SIZE_SP,
+    /** Size of the weather line under the date, in sp. */
+    val weatherTextSizeSp: Int = DEFAULT_WEATHER_TEXT_SIZE_SP,
     /** Weather line under the date (Open-Meteo); needs the location permission. */
     val weatherEnabled: Boolean = true,
     /** Extra gap above the Home widget, in dp, on top of the built-in 14 dp. */
@@ -201,6 +209,8 @@ class PrefsRepository internal constructor(
         val ICON_PACK_PACKAGE = stringPreferencesKey("icon_pack_package")
         val CLOCK_FONT_PRESET = stringPreferencesKey("clock_font_preset")
         val CLOCK_FONT_CUSTOM_NAME = stringPreferencesKey("clock_font_custom_name")
+        val APP_FONT_PRESET = stringPreferencesKey("app_font_preset")
+        val APP_FONT_CUSTOM_NAME = stringPreferencesKey("app_font_custom_name")
         val SHOW_NOTIFICATION_PREVIEWS = booleanPreferencesKey("show_notification_previews")
         val INLINE_NOTIFICATIONS_FAVORITES = booleanPreferencesKey("inline_notifications_favorites")
         val INLINE_NOTIFICATIONS_FOLDERS = booleanPreferencesKey("inline_notifications_folders")
@@ -212,6 +222,8 @@ class PrefsRepository internal constructor(
         val CLOCK_SIZE_SP = intPreferencesKey("clock_size_sp")
         /** Size of the date line under the clock, in sp. */
         val DATE_TEXT_SIZE_SP = intPreferencesKey("date_text_size_sp")
+        /** Size of the weather line under the date, in sp. */
+        val WEATHER_TEXT_SIZE_SP = intPreferencesKey("weather_text_size_sp")
         /** Weather line under the date; the reading itself is cached outside DataStore. */
         val WEATHER_ENABLED = booleanPreferencesKey("weather_enabled")
         /** Extra gap above the Home widget, in dp. */
@@ -316,6 +328,17 @@ class PrefsRepository internal constructor(
         .map { ThemeMode.fromId(it[THEME_MODE]) }
         .distinctUntilChanged()
 
+    /**
+     * Launcher-wide font as `preset id to custom file name`. The pair keeps a re-import of the
+     * custom .ttf observable even when the preset id stays "custom".
+     */
+    val appFont: Flow<Pair<String, String?>> = dataStore.data
+        .map { prefs ->
+            AppFontPreset.fromId(prefs[APP_FONT_PRESET]).id to
+                prefs[APP_FONT_CUSTOM_NAME]?.takeIf { it.isNotBlank() }
+        }
+        .distinctUntilChanged()
+
     suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { it[THEME_MODE] = mode.id }
     }
@@ -346,6 +369,8 @@ class PrefsRepository internal constructor(
             iconPackPackage = p[ICON_PACK_PACKAGE]?.takeIf { it.isNotBlank() },
             clockFontPreset = p[CLOCK_FONT_PRESET] ?: ClockFontPreset.JOSEFIN_BOLD.id,
             clockFontCustomName = p[CLOCK_FONT_CUSTOM_NAME]?.takeIf { it.isNotBlank() },
+            appFontPreset = AppFontPreset.fromId(p[APP_FONT_PRESET]).id,
+            appFontCustomName = p[APP_FONT_CUSTOM_NAME]?.takeIf { it.isNotBlank() },
             showNotificationPreviews = p[SHOW_NOTIFICATION_PREVIEWS] ?: true,
             inlineNotificationsFavorites = p[INLINE_NOTIFICATIONS_FAVORITES] ?: false,
             inlineNotificationsFolders = p[INLINE_NOTIFICATIONS_FOLDERS] ?: false,
@@ -355,6 +380,8 @@ class PrefsRepository internal constructor(
             clockFormat = ClockFormat.fromId(p[CLOCK_FORMAT]).id,
             clockSizeSp = p[CLOCK_SIZE_SP]?.let(::clampClockSizeSp) ?: DEFAULT_CLOCK_SIZE_SP,
             dateTextSizeSp = p[DATE_TEXT_SIZE_SP]?.let(::clampDateTextSizeSp) ?: DEFAULT_DATE_TEXT_SIZE_SP,
+            weatherTextSizeSp = p[WEATHER_TEXT_SIZE_SP]?.let(::clampWeatherTextSizeSp)
+                ?: DEFAULT_WEATHER_TEXT_SIZE_SP,
             weatherEnabled = p[WEATHER_ENABLED] ?: true,
             widgetSpacingTopDp = p[WIDGET_SPACING_TOP_DP]?.let(::clampWidgetSpacingDp) ?: DEFAULT_WIDGET_SPACING_DP,
             widgetSpacingBottomDp = p[WIDGET_SPACING_BOTTOM_DP]?.let(::clampWidgetSpacingDp) ?: DEFAULT_WIDGET_SPACING_DP,
@@ -473,6 +500,17 @@ class PrefsRepository internal constructor(
         }
     }
 
+    /** Launcher-wide font: same storage shape as the clock font, so the custom file is shared. */
+    suspend fun setAppFont(presetId: String, customName: String? = null) {
+        dataStore.edit { prefs ->
+            prefs[APP_FONT_PRESET] = AppFontPreset.fromId(presetId).id
+            val trimmedCustom = customName?.trim().orEmpty()
+            if (trimmedCustom.isNotEmpty()) {
+                prefs[APP_FONT_CUSTOM_NAME] = trimmedCustom
+            }
+        }
+    }
+
     suspend fun setShowNotificationPreviews(show: Boolean) {
         dataStore.edit { it[SHOW_NOTIFICATION_PREVIEWS] = show }
     }
@@ -503,6 +541,10 @@ class PrefsRepository internal constructor(
 
     suspend fun setDateTextSizeSp(sp: Int) {
         dataStore.edit { it[DATE_TEXT_SIZE_SP] = clampDateTextSizeSp(sp) }
+    }
+
+    suspend fun setWeatherTextSizeSp(sp: Int) {
+        dataStore.edit { it[WEATHER_TEXT_SIZE_SP] = clampWeatherTextSizeSp(sp) }
     }
 
     suspend fun setWeatherEnabled(enabled: Boolean) {

@@ -225,6 +225,17 @@ const val DEFAULT_DATE_TEXT_SIZE_SP = 16
 
 fun clampDateTextSizeSp(sp: Int): Int = sp.coerceIn(MIN_DATE_TEXT_SIZE_SP, MAX_DATE_TEXT_SIZE_SP)
 
+/**
+ * Size of the weather line under the date, in sp. Same range as the date line; the default
+ * keeps the size the weather used to get from the date (16 sp * 0.82 = 13.12 sp, rounded to
+ * 13 sp) so Home looks exactly as before until the slider is touched.
+ */
+const val MIN_WEATHER_TEXT_SIZE_SP = MIN_DATE_TEXT_SIZE_SP
+const val MAX_WEATHER_TEXT_SIZE_SP = MAX_DATE_TEXT_SIZE_SP
+const val DEFAULT_WEATHER_TEXT_SIZE_SP = 13
+
+fun clampWeatherTextSizeSp(sp: Int): Int = sp.coerceIn(MIN_WEATHER_TEXT_SIZE_SP, MAX_WEATHER_TEXT_SIZE_SP)
+
 /** Upper bound for a stored link, so a bad backup cannot put a huge string in prefs. */
 const val MAX_BUTTON_URL_LENGTH = 2048
 const val MAX_BUTTON_URL_LABEL_LENGTH = 60

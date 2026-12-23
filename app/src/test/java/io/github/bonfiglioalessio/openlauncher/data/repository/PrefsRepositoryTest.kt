@@ -8,9 +8,14 @@ import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
+import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
+import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_DATE_TEXT_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_WEATHER_TEXT_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.MAX_WEATHER_TEXT_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.MIN_WEATHER_TEXT_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
@@ -375,5 +380,65 @@ class PrefsRepositoryTest {
             assertEquals(FavoritesDisplayMode.ICONS_ONLY, prefs.resolvedFavoritesDisplayMode)
             assertTrue(prefs.showFavoriteIcons)
             assertFalse(prefs.showFavoriteLabels)
+        }
+
+    @Test
+    fun `weather text size defaults to 13 sp, persists and clamps to the date range`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            val defaults = repo.homePrefs.first()
+            assertEquals(DEFAULT_WEATHER_TEXT_SIZE_SP, defaults.weatherTextSizeSp)
+            assertEquals(DEFAULT_DATE_TEXT_SIZE_SP, defaults.dateTextSizeSp)
+            assertEquals(13, DEFAULT_WEATHER_TEXT_SIZE_SP)
+            assertEquals(10, MIN_WEATHER_TEXT_SIZE_SP)
+            assertEquals(32, MAX_WEATHER_TEXT_SIZE_SP)
+
+            repo.setWeatherTextSizeSp(20)
+            assertEquals(20, repo.homePrefs.first().weatherTextSizeSp)
+            // The date keeps its own size: the two sliders no longer move together.
+            assertEquals(DEFAULT_DATE_TEXT_SIZE_SP, repo.homePrefs.first().dateTextSizeSp)
+
+            repo.setWeatherTextSizeSp(3)
+            assertEquals(MIN_WEATHER_TEXT_SIZE_SP, repo.homePrefs.first().weatherTextSizeSp)
+            repo.setWeatherTextSizeSp(99)
+            assertEquals(MAX_WEATHER_TEXT_SIZE_SP, repo.homePrefs.first().weatherTextSizeSp)
+        }
+
+    @Test
+    fun `app font defaults to the built-in typography and stores preset plus custom name`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            val defaults = repo.homePrefs.first()
+            assertEquals(AppFontPreset.DEFAULT.id, defaults.appFontPreset)
+            assertNull(defaults.appFontCustomName)
+            assertEquals(AppFontPreset.DEFAULT.id to null, repo.appFont.first())
+
+            repo.setAppFont(AppFontPreset.SERIF.id)
+            assertEquals(AppFontPreset.SERIF.id, repo.homePrefs.first().appFontPreset)
+            assertEquals(AppFontPreset.SERIF.id to null, repo.appFont.first())
+
+            repo.setAppFont(AppFontPreset.CUSTOM.id, "  MyFont.ttf  ")
+            val custom = repo.homePrefs.first()
+            assertEquals(AppFontPreset.CUSTOM.id, custom.appFontPreset)
+            assertEquals("MyFont.ttf", custom.appFontCustomName)
+            assertEquals(AppFontPreset.CUSTOM.id to "MyFont.ttf", repo.appFont.first())
+
+            // Unknown ids fall back to the built-in font instead of a broken family.
+            repo.setAppFont("comic_sans")
+            assertEquals(AppFontPreset.DEFAULT.id, repo.homePrefs.first().appFontPreset)
+        }
+
+    @Test
+    fun `app font and clock font stay independent`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            repo.setAppFont(AppFontPreset.MONO.id)
+            assertEquals(ClockFontPreset.JOSEFIN_BOLD.id, repo.homePrefs.first().clockFontPreset)
+
+            repo.setClockFont(ClockFontPreset.SERIF.id)
+            assertEquals(AppFontPreset.MONO.id, repo.homePrefs.first().appFontPreset)
         }
 }

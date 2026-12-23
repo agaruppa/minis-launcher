@@ -68,6 +68,9 @@
     <string name="favorites_display_names_only_desc">Hide app icons</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_theme">Theme</string>
+    <string name="settings_app_font">Font</string>
+    <string name="settings_app_font_desc">Font for the whole launcher: apps, folders, search, settings and dialogs</string>
+    <string name="app_font_system">System (default look)</string>
     <string name="theme_system">System default</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
@@ -156,6 +159,7 @@
     <string name="clock_font_custom">Custom</string>
     <string name="clock_font_custom_named">Custom (%1$s)</string>
     <string name="clock_font_import">Import .ttf / .otf</string>
+    <string name="clock_font_inherit">Same as app font</string>
     <string name="clock_font_applied">Font applied: %1$s</string>
     <string name="clock_font_invalid">Invalid font file (.ttf / .otf)</string>
     <string name="settings_text_size">Text size</string>
@@ -513,6 +517,10 @@
     <string name="niagara_button_cd">Niagara button</string>
     <string name="settings_inline_notif_title">Inline notifications</string>
     <string name="settings_subsection_weather">Weather</string>
+    <string name="settings_weather_text_size">Weather size</string>
+    <string name="settings_weather_text_size_desc">Size of the weather line under the date, in sp</string>
+    <string name="settings_weather_text_size_reset">Reset weather size</string>
+    <string name="settings_weather_text_size_reset_desc">Back to the default 13 sp</string>
     <string name="settings_weather_enabled">Show weather</string>
     <string name="settings_weather_enabled_desc">Temperature, rain chance, wind and feels-like under the date</string>
     <string name="settings_weather_needs_location">Location permission needed</string>

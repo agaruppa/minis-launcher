@@ -11,11 +11,13 @@ import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
+import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_DATE_TEXT_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.MAX_WEATHER_TEXT_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_WIDGET_SPACING_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_WIDGET_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_OFFSET_X_DP
@@ -26,6 +28,7 @@ import io.github.bonfiglioalessio.openlauncher.util.MAX_HOME_ROW_SPACING_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_HOME_ROW_SPACING_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_DATE_TEXT_SIZE_SP
+import io.github.bonfiglioalessio.openlauncher.util.MIN_WEATHER_TEXT_SIZE_SP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_WIDGET_SPACING_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_WIDGET_OFFSET_X_DP
 import io.github.bonfiglioalessio.openlauncher.util.MIN_FOLDER_CARD_SIDE_INSET_DP
@@ -86,6 +89,10 @@ sealed class BackupSetting(val name: String) {
             Number(PrefsRepository.WALLPAPER_DIM_PERCENT, 0..70),
             Number(PrefsRepository.CLOCK_SIZE_SP, MIN_CLOCK_SIZE_SP..MAX_CLOCK_SIZE_SP),
             Number(PrefsRepository.DATE_TEXT_SIZE_SP, MIN_DATE_TEXT_SIZE_SP..MAX_DATE_TEXT_SIZE_SP),
+            Number(
+                PrefsRepository.WEATHER_TEXT_SIZE_SP,
+                MIN_WEATHER_TEXT_SIZE_SP..MAX_WEATHER_TEXT_SIZE_SP,
+            ),
             Number(PrefsRepository.WIDGET_SPACING_TOP_DP, MIN_WIDGET_SPACING_DP..MAX_WIDGET_SPACING_DP),
             Number(PrefsRepository.WIDGET_SPACING_BOTTOM_DP, MIN_WIDGET_SPACING_DP..MAX_WIDGET_SPACING_DP),
             Number(PrefsRepository.WIDGET_OFFSET_X_DP, MIN_WIDGET_OFFSET_X_DP..MAX_WIDGET_OFFSET_X_DP),
@@ -118,6 +125,7 @@ sealed class BackupSetting(val name: String) {
             Choice(PrefsRepository.CLOCK_STYLE) { id -> ClockStyle.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.CLOCK_FORMAT) { id -> ClockFormat.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.CLOCK_FONT_PRESET) { id -> ClockFontPreset.entries.idOrNull(id) { it.id } },
+            Choice(PrefsRepository.APP_FONT_PRESET) { id -> AppFontPreset.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.BOTTOM_BAR_MODE) { id -> BottomBarMode.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.WEB_SEARCH_ENGINE) { id -> WebSearchEngine.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.WIDGET_CAROUSEL_HEIGHT) { id ->

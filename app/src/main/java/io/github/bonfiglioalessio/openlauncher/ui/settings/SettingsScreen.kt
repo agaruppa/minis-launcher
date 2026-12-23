@@ -76,11 +76,13 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditFavoritesSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditQuickChipsSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditWidgetsSheet
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalAppFontPreset
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
+import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
@@ -92,6 +94,7 @@ import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.importCustomFont
 import io.github.bonfiglioalessio.openlauncher.util.openAppInfo
 import io.github.bonfiglioalessio.openlauncher.util.openDefaultLauncherSettings
+import io.github.bonfiglioalessio.openlauncher.util.effectiveClockFontPresetId
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.resolveHomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.buttonUrlLabel
@@ -142,6 +145,7 @@ fun SettingsScreen(
     var showHiddenApps by remember { mutableStateOf(false) }
     var showIconPackDialog by remember { mutableStateOf(false) }
     var showClockDialog by remember { mutableStateOf(false) }
+    var showAppFontDialog by remember { mutableStateOf(false) }
     var showInlineNotificationsDialog by remember { mutableStateOf(false) }
     var showBottomBarDialog by remember { mutableStateOf(false) }
     var showSearchEngineDialog by remember { mutableStateOf(false) }
@@ -267,20 +271,44 @@ fun SettingsScreen(
     val selectedClockFormat = remember(homePrefs.clockFormat) {
         ClockFormat.fromId(homePrefs.clockFormat)
     }
-    val currentClockFontSpec = remember(homePrefs.clockFontPreset, homePrefs.clockFontCustomName) {
-        resolveClockFontSpec(context, homePrefs.clockFontPreset)
+    val appFontPresetId = LocalAppFontPreset.current
+    val currentClockFontSpec = remember(
+        homePrefs.clockFontPreset,
+        homePrefs.clockFontCustomName,
+        appFontPresetId,
+    ) {
+        resolveClockFontSpec(
+            context,
+            effectiveClockFontPresetId(homePrefs.clockFontPreset, appFontPresetId),
+        )
     }
     val customClockFontLabel = stringResource(R.string.clock_font_custom)
+    val clockFontInheritLabel = stringResource(R.string.clock_font_inherit)
     val selectedClockFontLabel = remember(
         homePrefs.clockFontPreset,
         homePrefs.clockFontCustomName,
         customClockFontLabel,
+        clockFontInheritLabel,
     ) {
         val preset = ClockFontPreset.fromId(homePrefs.clockFontPreset)
-        if (preset == ClockFontPreset.CUSTOM) {
-            homePrefs.clockFontCustomName ?: customClockFontLabel
-        } else {
-            preset.label
+        when (preset) {
+            ClockFontPreset.CUSTOM -> homePrefs.clockFontCustomName ?: customClockFontLabel
+            ClockFontPreset.INHERIT -> clockFontInheritLabel
+            else -> preset.label
+        }
+    }
+    val appFontSystemLabel = stringResource(R.string.app_font_system)
+    val customAppFontLabel = stringResource(R.string.clock_font_custom)
+    val selectedAppFontLabel = remember(
+        homePrefs.appFontPreset,
+        homePrefs.appFontCustomName,
+        appFontSystemLabel,
+        customAppFontLabel,
+    ) {
+        when (AppFontPreset.fromId(homePrefs.appFontPreset)) {
+            AppFontPreset.DEFAULT -> appFontSystemLabel
+            AppFontPreset.CUSTOM -> homePrefs.appFontCustomName ?: customAppFontLabel
+            else -> AppFontPreset.fromId(homePrefs.appFontPreset).label
         }
     }
     val selectedBottomBarMode = remember(homePrefs.bottomBarMode) {
@@ -370,6 +398,22 @@ fun SettingsScreen(
                 val res = importCustomFont(context, uri)
                 res.onSuccess { fileName ->
                     prefsRepository.setClockFont(ClockFontPreset.CUSTOM.id, fileName)
+                    context.showToast(resources.getString(R.string.clock_font_applied, fileName))
+                }.onFailure { err ->
+                    context.showToast(err.message ?: resources.getString(R.string.clock_font_invalid))
+                }
+            }
+        }
+    }
+
+    val appFontPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val res = importCustomFont(context, uri)
+                res.onSuccess { fileName ->
+                    prefsRepository.setAppFont(AppFontPreset.CUSTOM.id, fileName)
                     context.showToast(resources.getString(R.string.clock_font_applied, fileName))
                 }.onFailure { err ->
                     context.showToast(err.message ?: resources.getString(R.string.clock_font_invalid))
@@ -574,6 +618,9 @@ fun SettingsScreen(
                             onDateTextSizeSpChangeFinished = { sp ->
                                 scope.launch { prefsRepository.setDateTextSizeSp(sp) }
                             },
+                            onWeatherTextSizeSpChangeFinished = { sp ->
+                                scope.launch { prefsRepository.setWeatherTextSizeSp(sp) }
+                            },
                             onWeatherEnabledChange = { enabled ->
                                 if (enabled && !isLocationGranted) {
                                     locationPermLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
@@ -666,6 +713,8 @@ fun SettingsScreen(
                             homePrefs = homePrefs,
                             themeMode = themeMode,
                             onOpenThemeDialog = { showThemeDialog = true },
+                            selectedAppFontLabel = selectedAppFontLabel,
+                            onOpenAppFontDialog = { showAppFontDialog = true },
                             onTextScaleChangeFinished = { percent ->
                                 scope.launch { prefsRepository.setTextSizeScale(percent) }
                             },
@@ -906,6 +955,30 @@ fun SettingsScreen(
                 )
             },
             onDismiss = { showClockDialog = false },
+        )
+    }
+
+    if (showAppFontDialog) {
+        AppFontPickerSheet(
+            selectedPresetId = homePrefs.appFontPreset,
+            customFontName = homePrefs.appFontCustomName,
+            onSelectPreset = { preset ->
+                scope.launch { prefsRepository.setAppFont(preset.id) }
+            },
+            onSelectCustom = {
+                scope.launch {
+                    prefsRepository.setAppFont(
+                        AppFontPreset.CUSTOM.id,
+                        homePrefs.appFontCustomName,
+                    )
+                }
+            },
+            onImportFont = {
+                appFontPickerLauncher.launch(
+                    arrayOf("font/*", "application/octet-stream", "*/*"),
+                )
+            },
+            onDismiss = { showAppFontDialog = false },
         )
     }
 

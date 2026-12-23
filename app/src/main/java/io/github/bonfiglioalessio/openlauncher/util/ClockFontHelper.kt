@@ -22,7 +22,13 @@ enum class ClockFontPreset(val id: String, val label: String) {
     WORK_SANS("work_sans", "Work Sans"),
     SERIF("serif", "Serif"),
     MONO("mono", "Monospace"),
-    CUSTOM("custom", "Personalizzato");
+    CUSTOM("custom", "Personalizzato"),
+
+    /**
+     * The clock follows the launcher-wide font ([AppFontPreset]). Kept last so the default
+     * lookup ([fromId] with an unknown or missing id) still lands on [JOSEFIN_BOLD].
+     */
+    INHERIT("inherit", "Same as app font");
 
     companion object {
         fun fromId(id: String?): ClockFontPreset =
@@ -193,6 +199,9 @@ fun resolveClockFontSpec(context: Context, presetId: String?): ClockFontSpec {
             }
             ClockFontSpec(JosefinSans, FontWeight.Bold)
         }
+        // Callers resolve "inherit" against the app-wide font first (effectiveClockFontPresetId);
+        // reaching here means the app font is the built-in default, i.e. Josefin Bold.
+        ClockFontPreset.INHERIT -> ClockFontSpec(JosefinSans, FontWeight.Bold)
     }
 }
 
@@ -219,5 +228,7 @@ fun resolveClockOutlineTypeface(context: Context, presetId: String?): Typeface {
                 fallbackBold
             }
         }
+        // Resolved against the app-wide font by the caller; built-in default here.
+        ClockFontPreset.INHERIT -> fallbackBold
     }
 }
