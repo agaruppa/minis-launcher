@@ -105,6 +105,8 @@ fun HomeShortcutRow(
     modifier: Modifier = Modifier,
     /** Padding above and below the row, in dp: 10 dp by default, Home widens it with its row spacing. */
     rowVerticalPadding: Dp = 10.dp,
+    /** Minimum height of the row when the icon is hidden (text-only list): 48 dp unless Home lowers it. */
+    rowMinHeight: Dp = 48.dp,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val overlayText = LocalOverlayText.current
@@ -123,7 +125,7 @@ fun HomeShortcutRow(
             .then(
                 when {
                     iconOnly -> Modifier.defaultMinSize(minWidth = 48.dp)
-                    !showIcon -> Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)
+                    !showIcon -> Modifier.fillMaxWidth().defaultMinSize(minHeight = rowMinHeight)
                     else -> Modifier.fillMaxWidth()
                 },
             )

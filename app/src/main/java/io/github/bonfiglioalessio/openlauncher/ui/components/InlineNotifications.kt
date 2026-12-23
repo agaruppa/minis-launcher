@@ -103,6 +103,8 @@ fun ExpandableAppRow(
     swipeDirection: Float = 1f,
     /** Padding above and below the app row, in dp (Home row spacing). */
     rowVerticalPadding: Dp = 10.dp,
+    /** Minimum height of the text-only row (icons hidden), forwarded to AppRow. */
+    rowMinHeight: Dp = 48.dp,
 ) {
     val expandable = inlineEnabled && notifications.isNotEmpty()
     val isOpen = expanded && expandable
@@ -131,6 +133,7 @@ fun ExpandableAppRow(
             onSwipeAction = onSwipeAction,
             swipeDirection = swipeDirection,
             rowVerticalPadding = rowVerticalPadding,
+            rowMinHeight = rowMinHeight,
             trailing = if (expandable) {
                 {
                     InlineNotificationToggle(

@@ -39,6 +39,20 @@ fun homeRowVerticalPaddingDp(extraSpacingDp: Int): Float =
         .coerceAtLeast(0f)
 
 /**
+ * A text-only Home row (icons hidden: Settings > Appearance > Favorites display) has no icon to
+ * set its height, so it carried a fixed 48 dp minimum. That floor swallowed the row spacing
+ * setting: at -8 dp the padding dropped to 6 dp but the row stayed 48 dp tall, and the list did
+ * not move. The minimum now follows the spacing (48 dp + the step) so the slider works in both
+ * directions, and never drops below 44 dp so the tap target stays usable.
+ */
+const val BASE_HOME_TEXT_ROW_MIN_HEIGHT_DP = 48f
+const val MIN_HOME_TEXT_ROW_MIN_HEIGHT_DP = 44f
+
+fun homeTextRowMinHeightDp(extraSpacingDp: Int): Float =
+    (BASE_HOME_TEXT_ROW_MIN_HEIGHT_DP + clampHomeRowSpacingDp(extraSpacingDp))
+        .coerceAtLeast(MIN_HOME_TEXT_ROW_MIN_HEIGHT_DP)
+
+/**
  * Range of the Niagara Button shift, in dp, on top of the corner placement and the safe areas.
  * X moves the button sideways (left is negative), Y moves it up the screen (negative) — the
  * button starts in the bottom-right corner, so positive Y would push it off screen.

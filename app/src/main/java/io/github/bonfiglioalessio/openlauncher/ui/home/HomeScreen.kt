@@ -132,6 +132,7 @@ import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.buttonUrlLabel
 import io.github.bonfiglioalessio.openlauncher.util.homeRowVerticalPaddingDp
+import io.github.bonfiglioalessio.openlauncher.util.homeTextRowMinHeightDp
 import io.github.bonfiglioalessio.openlauncher.util.widgetSpacingDp
 import io.github.bonfiglioalessio.openlauncher.util.widgetBoxShrinkDp
 import io.github.bonfiglioalessio.openlauncher.util.widgetBoxOffsetXDp
@@ -770,6 +771,9 @@ fun HomeScreen(
             // Settings → Appearance → Home layout: extra vertical step between the list rows.
             // 0 dp keeps the built-in 10 dp row padding, so the default look does not change.
             val homeRowPadding = homeRowVerticalPaddingDp(homePrefs.homeRowSpacingDp).dp
+            // Text-only rows (icons hidden) are floored at a minimum height instead of the padding,
+            // so the same setting has to lower that floor too, otherwise the slider does nothing.
+            val homeTextRowMinHeight = homeTextRowMinHeightDp(homePrefs.homeRowSpacingDp).dp
             val startPad = if (homePrefs.showAlphabetOnHome && homePrefs.leftHandMode) 40.dp else 24.dp
             val endPad = if (homePrefs.showAlphabetOnHome && !homePrefs.leftHandMode) 40.dp else 24.dp
             val containerHeightDp = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
@@ -1002,6 +1006,7 @@ fun HomeScreen(
                                     },
                                     swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
                                     rowVerticalPadding = homeRowPadding,
+                                    rowMinHeight = homeTextRowMinHeight,
                                 )
                             }
 
@@ -1025,6 +1030,7 @@ fun HomeScreen(
                                     onSwipeAction = { modals.editingFolderId = entry.id },
                                     swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
                                     rowVerticalPadding = homeRowPadding,
+                                    rowMinHeight = homeTextRowMinHeight,
                                 )
                             }
 
@@ -1045,6 +1051,7 @@ fun HomeScreen(
                                     onSwipeAction = { modals.modalShortcut = entry },
                                     swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
                                     rowVerticalPadding = homeRowPadding,
+                                    rowMinHeight = homeTextRowMinHeight,
                                 )
                             }
                         }

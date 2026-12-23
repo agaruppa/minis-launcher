@@ -37,6 +37,26 @@ class HomeRowSpacingTest {
     }
 
     @Test
+    fun `text-only row minimum height follows the spacing and keeps a 44 dp tap floor`() {
+        // 0 dp keeps the historical 48 dp minimum of the icon-less row.
+        assertEquals(48f, homeTextRowMinHeightDp(0), 0.001f)
+        assertEquals(48f, BASE_HOME_TEXT_ROW_MIN_HEIGHT_DP, 0.001f)
+        // Negative spacing lowers the floor, so -8 dp really tightens the text-only list.
+        assertEquals(46f, homeTextRowMinHeightDp(-2), 0.001f)
+        assertEquals(44f, homeTextRowMinHeightDp(-4), 0.001f)
+        // The tap target never drops below 44 dp, even past the range.
+        assertEquals(44f, homeTextRowMinHeightDp(-8), 0.001f)
+        assertEquals(44f, homeTextRowMinHeightDp(-9999), 0.001f)
+        assertEquals(44f, MIN_HOME_TEXT_ROW_MIN_HEIGHT_DP, 0.001f)
+        // Positive spacing raises it, matching the padding growth of the icon rows.
+        assertEquals(50f, homeTextRowMinHeightDp(2), 0.001f)
+        assertEquals(80f, homeTextRowMinHeightDp(32), 0.001f)
+        assertEquals(80f, homeTextRowMinHeightDp(9999), 0.001f)
+        // -8 dp is strictly shorter than the default, so the slider has a visible effect.
+        assertEquals(true, homeTextRowMinHeightDp(-8) < homeTextRowMinHeightDp(0))
+    }
+
+    @Test
     fun `the range spans the documented -8 to 32 dp in 2 dp steps`() {
         assertEquals(-8, MIN_HOME_ROW_SPACING_DP)
         assertEquals(32, MAX_HOME_ROW_SPACING_DP)
