@@ -139,6 +139,7 @@ import io.github.agaruppa.minislauncher.util.buttonUrlLabel
 import io.github.agaruppa.minislauncher.util.HOME_ALPHABET_RAIL_PADDING_EXTRA_DP
 import io.github.agaruppa.minislauncher.util.QuickChipsPosition
 import io.github.agaruppa.minislauncher.util.homeContentPadding
+import io.github.agaruppa.minislauncher.util.homeListBottomPaddingPx
 import io.github.agaruppa.minislauncher.util.quickChipsOffsetXDp
 import io.github.agaruppa.minislauncher.util.homeRowVerticalPaddingDp
 import io.github.agaruppa.minislauncher.util.homeTextRowVerticalPaddingDp
@@ -798,7 +799,44 @@ fun HomeScreen(
                 (if (showMedia) 84.dp else 0.dp) +
                 (if (showChipsInBottomBar) 48.dp else 0.dp) +
                 (if (showBottomBar) 68.dp else 0.dp)
-            val bottomListPadding = maxOf(baseBottomListPadding, overlayHeightDp + 12.dp)
+            // Room the overlay really needs, before the list knows whether it reaches it.
+            val requiredBottomListPadding = maxOf(baseBottomListPadding, overlayHeightDp + 12.dp)
+            val requiredBottomListPaddingPx = with(density) { requiredBottomListPadding.roundToPx() }
+            // No bottom overlay on screen (nothing shown, or the owner turned every piece off):
+            // drop the last measured height so a hidden overlay stops reserving room.
+            val hasBottomOverlay = homePrefs.showMediaWidget || showChipsBar || showBottomBar
+            LaunchedEffect(hasBottomOverlay) {
+                if (!hasBottomOverlay) bottomOverlayHeightPx = 0
+            }
+            // Dynamic bottom padding: the room is only handed out when the rows actually reach the
+            // overlay. A short list that already ends above it gets none, so there is no empty gap
+            // to drag into and nothing to scroll; a long list gets exactly the overlay height, so
+            // its last row stops on top of the overlay and the scroll never runs past the rows.
+            // The list height is only known while the first and the last row are both laid out;
+            // otherwise the padding is 0 and homeListBottomPaddingPx keeps the full reserve.
+            val bottomListPaddingPx by remember(homeListState, requiredBottomListPaddingPx) {
+                derivedStateOf {
+                    val info = homeListState.layoutInfo
+                    val visible = info.visibleItemsInfo
+                    val total = info.totalItemsCount
+                    val contentHeightPx = if (
+                        total > 0 &&
+                        visible.isNotEmpty() &&
+                        visible.first().index == 0 &&
+                        visible.last().index == total - 1
+                    ) {
+                        visible.last().offset + visible.last().size - visible.first().offset
+                    } else {
+                        0
+                    }
+                    homeListBottomPaddingPx(
+                        viewportHeightPx = info.viewportEndOffset - info.viewportStartOffset,
+                        contentHeightPx = contentHeightPx,
+                        requiredBottomPx = requiredBottomListPaddingPx,
+                    )
+                }
+            }
+            val bottomListPadding = with(density) { bottomListPaddingPx.toDp() }
 
             val upcomingItem = remember(homePrefs.showHomeWidgets, todoTasks, calendarEvents, nowMillis) {
                 if (homePrefs.showHomeWidgets) pickUpcomingGlanceItem(todoTasks, calendarEvents, nowMillis)
