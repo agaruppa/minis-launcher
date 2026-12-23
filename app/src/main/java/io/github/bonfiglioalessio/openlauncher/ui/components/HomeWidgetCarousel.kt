@@ -1,5 +1,8 @@
 package io.github.bonfiglioalessio.openlauncher.ui.components
 
+import android.appwidget.AppWidgetHostView
+import android.appwidget.AppWidgetProviderInfo
+import android.content.ComponentName
 import android.widget.FrameLayout
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -180,7 +183,10 @@ fun HomeWidgetCarousel(
             HorizontalPager(
                 state = pagerState,
                 pageSpacing = 16.dp,
-                beyondViewportPageCount = (slots.size - 1).coerceAtLeast(1),
+                // Keep only the neighbouring page composed: every page is a real AndroidView
+                // (remote widget host), so composing them all made swiping and Home recomposition
+                // heavy. One page ahead/behind is enough for a smooth swipe without flicker.
+                beyondViewportPageCount = 1,
                 key = { index ->
                     when (val slot = slots[index]) {
                         CarouselSlot.Glance -> "glance"
@@ -225,21 +231,29 @@ fun HomeWidgetCarousel(
                                         }
                                     },
                             ) {
-                                val syncHostView: (FrameLayout) -> Unit = { container ->
-                                    val hostView = hostManager.getOrCreateHostView(
-                                        appWidgetId = resolved.stored.appWidgetId,
-                                        info = resolved.info,
-                                        detachFromExistingParent = false,
-                                    )
-                                    hostManager.attachHostViewToContainer(container, hostView)
-                                    (hostView as? OpenLauncherAppWidgetHostView)?.onLongPressWidget = null
-                                    hostManager.applyHostViewTheme(hostView, monochromeTheme)
-                                    hostManager.applyHostViewCornerRadius(hostView, cornerRadiusDp)
-                                    if (widthDp > 0) {
-                                        hostManager.updateHostViewSize(
-                                            view = hostView,
-                                            widthDp = widthDp,
-                                            heightDp = boxHeightDp,
+                                // One sync helper per widget slot: it remembers what was already
+                                // applied to the host view and returns early, so a recomposition
+                                // that changed nothing no longer re-runs getOrCreate/attach/
+                                // applyTheme/applyCornerRadius/updateHostViewSize.
+                                val latestInfo = rememberUpdatedState(resolved.info)
+                                val latestTheme = rememberUpdatedState(monochromeTheme)
+                                val latestRadius = rememberUpdatedState(cornerRadiusDp)
+                                val latestWidthDp = rememberUpdatedState(widthDp)
+                                val latestHeightDp = rememberUpdatedState(boxHeightDp)
+                                val latestAppWidgetId = rememberUpdatedState(resolved.stored.appWidgetId)
+                                val hostSync = remember(hostManager) {
+                                    WidgetHostSync(hostManager)
+                                }
+                                val syncHostView: (FrameLayout) -> Unit = remember(hostSync) {
+                                    { container ->
+                                        hostSync.sync(
+                                            container = container,
+                                            appWidgetId = latestAppWidgetId.value,
+                                            info = latestInfo.value,
+                                            monochromeTheme = latestTheme.value,
+                                            cornerRadiusDp = latestRadius.value,
+                                            widthDp = latestWidthDp.value,
+                                            heightDp = latestHeightDp.value,
                                         )
                                     }
                                 }
@@ -296,11 +310,19 @@ fun HomeWidgetCarousel(
             ) {
                 repeat(slots.size) { index ->
                     val isCurrent = index == pagerState.currentPage
-                    val pillWidth by animateDpAsState(
-                        targetValue = if (isCurrent) 18.dp else 5.dp,
-                        animationSpec = tween(220),
-                        label = "widgetPillWidth",
-                    )
+                    // Only the current dot and its neighbours take part in the pill animation:
+                    // every animated dot is a separate animation + recomposition, and dots
+                    // further away always rest at the small width anyway.
+                    val animated = (index - pagerState.currentPage).absoluteValue <= 1
+                    val pillWidth = if (animated) {
+                        animateDpAsState(
+                            targetValue = if (isCurrent) 18.dp else 5.dp,
+                            animationSpec = tween(220),
+                            label = "widgetPillWidth",
+                        ).value
+                    } else {
+                        5.dp
+                    }
                     Box(
                         modifier = Modifier
                             .width(pillWidth)
@@ -313,5 +335,84 @@ fun HomeWidgetCarousel(
                 }
             }
         }
+    }
+}
+
+/**
+ * Applies the host view configuration to an [AndroidView] container only when something
+ * actually changed. [HomeWidgetHostManager] already de-duplicates theme/size internally, but
+ * `getOrCreateHostView`/`attachHostViewToContainer` and the layout work still ran on every
+ * recomposition of the carousel page. Keeping the last applied values here lets a no-op
+ * recomposition return immediately.
+ */
+private class WidgetHostSync(private val hostManager: HomeWidgetHostManager) {
+
+    private var container: FrameLayout? = null
+    private var hostView: AppWidgetHostView? = null
+    private var appWidgetId: Int = -1
+    private var provider: ComponentName? = null
+    private var theme: Boolean? = null
+    private var cornerRadiusDp: Int? = null
+    private var widthDp: Int = -1
+    private var heightDp: Int = -1
+
+    fun sync(
+        container: FrameLayout,
+        appWidgetId: Int,
+        info: AppWidgetProviderInfo,
+        monochromeTheme: Boolean,
+        cornerRadiusDp: Int,
+        widthDp: Int,
+        heightDp: Int,
+    ) {
+        val attached = this.container === container &&
+            hostView?.parent === container &&
+            this.appWidgetId == appWidgetId &&
+            this.provider == info.provider
+
+        if (attached &&
+            theme == monochromeTheme &&
+            this.cornerRadiusDp == cornerRadiusDp &&
+            this.widthDp == widthDp &&
+            this.heightDp == heightDp
+        ) {
+            return
+        }
+
+        val view = if (attached) {
+            hostView!!
+        } else {
+            hostManager.getOrCreateHostView(
+                appWidgetId = appWidgetId,
+                info = info,
+                detachFromExistingParent = false,
+            ).also { created ->
+                hostManager.attachHostViewToContainer(container, created)
+                (created as? OpenLauncherAppWidgetHostView)?.onLongPressWidget = null
+            }
+        }
+
+        if (theme != monochromeTheme) {
+            hostManager.applyHostViewTheme(view, monochromeTheme)
+        }
+        if (this.cornerRadiusDp != cornerRadiusDp) {
+            hostManager.applyHostViewCornerRadius(view, cornerRadiusDp)
+        }
+        if (widthDp > 0 && (this.widthDp != widthDp || this.heightDp != heightDp)) {
+            hostManager.updateHostViewSize(
+                view = view,
+                widthDp = widthDp,
+                heightDp = heightDp,
+            )
+        }
+
+        this.container = container
+        this.hostView = view
+        this.appWidgetId = appWidgetId
+        this.provider = info.provider
+        this.theme = monochromeTheme
+        this.cornerRadiusDp = cornerRadiusDp
+        this.widthDp = widthDp
+        this.heightDp = heightDp
     }
 }
