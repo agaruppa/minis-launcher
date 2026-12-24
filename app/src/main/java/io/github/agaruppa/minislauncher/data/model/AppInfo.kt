@@ -5,7 +5,8 @@ import androidx.compose.runtime.Immutable
 import java.text.Normalizer
 
 private val DIACRITICS_REGEX = Regex("\\p{InCombiningDiacriticalMarks}+")
-private val NON_ALNUM_REGEX = Regex("[^\\p{Alnum}]")
+// Unicode letters/digits (\p{Alnum} is US-ASCII only and erased Cyrillic labels).
+private val NON_ALNUM_REGEX = Regex("[^\\p{L}\\p{N}]")
 
 /**
  * Normalizes an app label for diacritic-insensitive search: decomposes Unicode accents,
@@ -31,7 +32,7 @@ fun computeSectionChar(label: String): Char {
     return if (ch in 'A'..'Z') ch else '#'
 }
 
-private val WORD_SPLIT_REGEX = Regex("[^\\p{Alnum}]+")
+private val WORD_SPLIT_REGEX = Regex("[^\\p{L}\\p{N}]+")
 
 /**
  * Extracts lowercase initials from word starts and uppercase transitions

@@ -78,14 +78,7 @@ fun EditQuickChipsSheet(
     }
 
     val availableApps = remember(allApps, activeKeys, appFilter) {
-        val normalized = normalizeAppLabel(appFilter.trim())
-        allApps.asSequence()
-            .filter { !it.isPrivateSpace && "app:${it.appKey}" !in activeKeys }
-            .filter { app ->
-                normalized.isEmpty() || app.normalizedLabel.contains(normalized)
-            }
-            .take(40)
-            .toList()
+        filterQuickChipApps(allApps, activeKeys, appFilter)
     }
 
     val listState = rememberLazyListState()
@@ -393,6 +386,24 @@ fun EditQuickChipsSheet(
             }
         }
     }
+}
+
+/**
+ * Apps offered for quick chips: private-space apps and already pinned apps are dropped,
+ * then the query is matched against the Unicode-normalized label.
+ *
+ * No result cap: the list is rendered in a LazyColumn (max 180.dp), so keeping every
+ * app costs nothing while a cap silently hid non-Latin labels sorted after A-Z.
+ */
+internal fun filterQuickChipApps(
+    allApps: List<AppInfo>,
+    activeKeys: Set<String>,
+    query: String,
+): List<AppInfo> {
+    val normalized = normalizeAppLabel(query.trim())
+    return allApps
+        .filter { !it.isPrivateSpace && "app:${it.appKey}" !in activeKeys }
+        .filter { app -> normalized.isEmpty() || app.normalizedLabel.contains(normalized) }
 }
 
 private fun actionIconRes(action: QuickChipAction): Int = when (action) {

@@ -87,6 +87,31 @@ class AppInfoTest {
     }
 
     @Test
+    fun `normalizeAppLabel keeps Cyrillic letters`() {
+        assertEquals("дом", normalizeAppLabel("\u0414\u043e\u043c"))
+        assertEquals("\u043b\u043e\u043d\u0447\u0435\u0440", normalizeAppLabel("\u041b\u043e\u043d\u0447\u0435\u0440"))
+        assertEquals("\u043a\u0430\u0440\u0442\u044b2", normalizeAppLabel("\u041a\u0430\u0440\u0442\u044b-2"))
+        assertEquals("\u043a\u0430\u0440\u0442\u044b", normalizeAppLabel("\u041a\u0430\u0440\u0442\u044b!"))
+    }
+
+    @Test
+    fun `Cyrillic label is found by a Cyrillic query`() {
+        val dom = appInfo(label = "\u0414\u043e\u043c", pkg = "com.dom.app")
+        val launcher = appInfo(label = "\u041b\u043e\u043d\u0447\u0435\u0440", pkg = "com.launcher.app")
+
+        assertTrue(dom.normalizedLabel.contains(normalizeAppLabel("\u0434\u043e\u043c")))
+        assertTrue(launcher.normalizedLabel.contains(normalizeAppLabel("\u043b\u043e\u043d")))
+
+        val domKino = appInfo(label = "\u0414\u043e\u043c \u041a\u0438\u043d\u043e", pkg = "com.domkino.app")
+
+        assertEquals(100, scoreAppSearchMatch(dom.appLabel, dom.normalizedLabel, "\u0434\u043e\u043c", "\u0434\u043e\u043c"))
+        assertEquals(100, scoreAppSearchMatch(launcher.appLabel, launcher.normalizedLabel, "\u043b\u043e\u043d", "\u043b\u043e\u043d"))
+        assertEquals(80, scoreAppSearchMatch(domKino.appLabel, domKino.normalizedLabel, "\u043a\u0438\u043d", "\u043a\u0438\u043d"))
+        assertEquals(40, scoreAppSearchMatch(launcher.appLabel, launcher.normalizedLabel, "\u043e\u043d\u0447", "\u043e\u043d\u0447"))
+        assertEquals(0, scoreAppSearchMatch(dom.appLabel, dom.normalizedLabel, "xyz", "xyz"))
+    }
+
+    @Test
     fun `extractAppInitials handles multi-word camelCase and acronyms`() {
         assertEquals("ft", extractAppInitials("Foody Tracker"))
         assertEquals("wa", extractAppInitials("WhatsApp"))
