@@ -41,7 +41,8 @@ import io.github.agaruppa.minislauncher.ui.theme.ColorSchemePreset
 import io.github.agaruppa.minislauncher.ui.theme.CustomColorScheme
 import io.github.agaruppa.minislauncher.ui.theme.DEFAULT_DESKTOP_COLOR_HEX
 import io.github.agaruppa.minislauncher.ui.theme.OpenLauncherTheme
-import io.github.agaruppa.minislauncher.ui.theme.isDarkPalette
+import io.github.agaruppa.minislauncher.ui.theme.PaletteOverrides
+import io.github.agaruppa.minislauncher.ui.theme.resolveColorScheme
 import io.github.agaruppa.minislauncher.ui.theme.paletteFor
 import io.github.agaruppa.minislauncher.ui.theme.rememberDynamicPalette
 import io.github.agaruppa.minislauncher.util.WallpaperBackground
@@ -84,6 +85,34 @@ fun interface ShortcutActionController {
 }
 
 val LocalShortcutActionController = staticCompositionLocalOf<ShortcutActionController?> { null }
+
+/**
+ * Everything Settings → Colors and the desktop background store, as one snapshot so the
+ * launcher recomposes only when one of these values really changed.
+ */
+private data class ColorPrefs(
+    val colorScheme: String,
+    val colorSchemeDark: String?,
+    val customColorScheme: String,
+    val paletteOverrides: String,
+    val wallpaperBackground: String,
+    val wallpaperColor: String,
+    val wallpaperImage: String?,
+    val wallpaperBlurPercent: Int,
+) {
+    companion object {
+        val DEFAULT = ColorPrefs(
+            colorScheme = ColorSchemePreset.DEFAULT.id,
+            colorSchemeDark = null,
+            customColorScheme = CustomColorScheme.DEFAULT.serialize(),
+            paletteOverrides = "",
+            wallpaperBackground = WallpaperBackground.SYSTEM.id,
+            wallpaperColor = DEFAULT_DESKTOP_COLOR_HEX,
+            wallpaperImage = null,
+            wallpaperBlurPercent = 0,
+        )
+    }
+}
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -181,41 +210,64 @@ class MainActivity : ComponentActivity() {
             val wallpaperDimPercent by wallpaperDimFlow.collectAsState(initial = 0)
             val colorFlow = remember {
                 prefsRepository.homePrefs
-                    .map { Triple(it.colorScheme, it.customColorScheme, it.wallpaperBackground to (it.wallpaperColor to (it.wallpaperImage to it.wallpaperBlurPercent))) }
+                    .map { prefs ->
+                        ColorPrefs(
+                            colorScheme = prefs.colorScheme,
+                            colorSchemeDark = prefs.colorSchemeDark,
+                            customColorScheme = prefs.customColorScheme,
+                            paletteOverrides = prefs.paletteOverrides,
+                            wallpaperBackground = prefs.wallpaperBackground,
+                            wallpaperColor = prefs.wallpaperColor,
+                            wallpaperImage = prefs.wallpaperImage,
+                            wallpaperBlurPercent = prefs.wallpaperBlurPercent,
+                        )
+                    }
                     .distinctUntilChanged()
             }
-            val colors by colorFlow.collectAsState(
-                initial = Triple(
-                    ColorSchemePreset.DEFAULT.id,
-                    CustomColorScheme.DEFAULT.serialize(),
-                    WallpaperBackground.SYSTEM.id to (DEFAULT_DESKTOP_COLOR_HEX to (null to 0)),
-                ),
-            )
-            val colorPreset = ColorSchemePreset.fromId(colors.first)
-            val paletteDark = isDarkPalette(themeMode, colorPreset, systemDark)
+            val colors by colorFlow.collectAsState(initial = ColorPrefs.DEFAULT)
+            val dayPreset = ColorSchemePreset.fromId(colors.colorScheme)
+            // No night scheme stored yet: the day scheme is used for the night too.
+            val nightPreset = ColorSchemePreset.fromId(colors.colorSchemeDark ?: colors.colorScheme)
+            val resolvedScheme = resolveColorScheme(themeMode, dayPreset, nightPreset, systemDark)
+            val colorPreset = resolvedScheme.preset
+            val paletteDark = resolvedScheme.dark
+            val overrides = remember(colors.paletteOverrides) {
+                PaletteOverrides.parse(colors.paletteOverrides)
+            }
+            val paletteOverride = overrides.forPreset(colorPreset.id, paletteDark)
             val dynamicPalette = if (colorPreset == ColorSchemePreset.DYNAMIC) {
                 rememberDynamicPalette(paletteDark)
             } else {
                 null
             }
-            val palette = remember(colorPreset, colors.second, paletteDark, dynamicPalette) {
+            val palette = remember(
+                colorPreset,
+                colors.customColorScheme,
+                paletteDark,
+                dynamicPalette,
+                paletteOverride,
+            ) {
                 paletteFor(
                     preset = colorPreset,
-                    custom = CustomColorScheme.parse(colors.second),
+                    custom = CustomColorScheme.parse(colors.customColorScheme),
                     darkTheme = paletteDark,
                     dynamic = dynamicPalette,
+                    overrides = paletteOverride,
                 )
             }
             // The palette decides the polarity of the whole launcher (Settings, dialogs, sheets).
             val darkTheme = palette.isDark
-            val desktopBackground = remember(colors.third) {
-                val (mode, rest) = colors.third
-                val (hex, imageAndBlur) = rest
+            val desktopBackground = remember(
+                colors.wallpaperBackground,
+                colors.wallpaperColor,
+                colors.wallpaperImage,
+                colors.wallpaperBlurPercent,
+            ) {
                 DesktopBackground(
-                    mode = WallpaperBackground.fromId(mode),
-                    colorHex = hex,
-                    imageName = imageAndBlur.first,
-                    blurPercent = imageAndBlur.second,
+                    mode = WallpaperBackground.fromId(colors.wallpaperBackground),
+                    colorHex = colors.wallpaperColor,
+                    imageName = colors.wallpaperImage,
+                    blurPercent = colors.wallpaperBlurPercent,
                 )
             }
             val wallpaperDarkText = shouldUseDarkHomeText(

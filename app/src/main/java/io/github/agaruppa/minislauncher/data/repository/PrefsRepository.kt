@@ -56,6 +56,8 @@ import io.github.agaruppa.minislauncher.util.HomeSwipeUpAction
 import io.github.agaruppa.minislauncher.util.ThemeMode
 import io.github.agaruppa.minislauncher.util.WallpaperBackground
 import io.github.agaruppa.minislauncher.ui.theme.ColorSchemePreset
+import io.github.agaruppa.minislauncher.ui.theme.OverrideSlot
+import io.github.agaruppa.minislauncher.ui.theme.PaletteOverrides
 import io.github.agaruppa.minislauncher.ui.theme.CustomColorScheme
 import io.github.agaruppa.minislauncher.ui.theme.DEFAULT_DESKTOP_COLOR_HEX
 import io.github.agaruppa.minislauncher.ui.theme.normalizeDesktopColorHex
@@ -108,6 +110,13 @@ data class HomePrefs(
     val wallpaperDimPercent: Int = 0,
     /** Colour scheme of the whole launcher (Settings → Colors), as [ColorSchemePreset.id]. */
     val colorScheme: String = ColorSchemePreset.DEFAULT.id,
+    /**
+     * Night colour scheme; null keeps [colorScheme] for the night too, exactly like before
+     * day and night became separate settings.
+     */
+    val colorSchemeDark: String? = null,
+    /** Colour tweaks of the schemes, see [PaletteOverrides]; empty when nothing is overridden. */
+    val paletteOverrides: String = "",
     /** The owner's own scheme, `#RRGGBB:#AABBCC`; only read when [colorScheme] is "custom". */
     val customColorScheme: String = CustomColorScheme.DEFAULT.serialize(),
     /** What fills Home behind the content: "system", "color" or "image". */
@@ -268,6 +277,10 @@ class PrefsRepository internal constructor(
         val WALLPAPER_DIM_PERCENT = intPreferencesKey("wallpaper_dim_percent")
         /** Launcher colour scheme: "minis", "graphite", "midnight", "oled", "warm", "cool", "dynamic" or "custom". */
         val COLOR_SCHEME = stringPreferencesKey("color_scheme")
+        /** Night scheme (Settings → Colors); unset keeps [COLOR_SCHEME] for the night too. */
+        val COLOR_SCHEME_DARK = stringPreferencesKey("color_scheme_dark")
+        /** Per-scheme colour overrides, `preset.polarity.slot=value` entries joined by ';'. */
+        val PALETTE_OVERRIDES = stringPreferencesKey("palette_overrides")
         /** The owner's own colours, `#RRGGBB:#AABBCC` (background first). */
         val CUSTOM_COLOR_SCHEME = stringPreferencesKey("custom_color_scheme")
         /** Desktop background: "system", "color" or "image". */
@@ -394,6 +407,8 @@ class PrefsRepository internal constructor(
             INLINE_NOTIFICATIONS_APP_LIST,
             WALLPAPER_DIM_PERCENT,
             COLOR_SCHEME,
+            COLOR_SCHEME_DARK,
+            PALETTE_OVERRIDES,
             CUSTOM_COLOR_SCHEME,
             WALLPAPER_BACKGROUND,
             WALLPAPER_COLOR,
@@ -544,6 +559,8 @@ class PrefsRepository internal constructor(
             inlineNotificationsAppList = p[INLINE_NOTIFICATIONS_APP_LIST] ?: false,
             wallpaperDimPercent = (p[WALLPAPER_DIM_PERCENT] ?: 0).coerceIn(0, 70),
             colorScheme = ColorSchemePreset.fromId(p[COLOR_SCHEME]).id,
+            colorSchemeDark = p[COLOR_SCHEME_DARK]?.let { ColorSchemePreset.fromId(it).id },
+            paletteOverrides = PaletteOverrides.parse(p[PALETTE_OVERRIDES]).serialize(),
             customColorScheme = CustomColorScheme.parse(p[CUSTOM_COLOR_SCHEME]).serialize(),
             wallpaperBackground = WallpaperBackground.fromId(p[WALLPAPER_BACKGROUND]).id,
             wallpaperColor = normalizeDesktopColorHex(p[WALLPAPER_COLOR]) ?: DEFAULT_DESKTOP_COLOR_HEX,
@@ -714,6 +731,35 @@ class PrefsRepository internal constructor(
     }
 
     /** Launcher colour scheme (Settings → Colors). Unknown ids fall back to Minis. */
+    /** Night colour scheme, picked separately from the day one (Settings → Colors). */
+    suspend fun setColorSchemeDark(presetId: String) {
+        val id = ColorSchemePreset.fromId(presetId).id
+        dataStore.edit { it[COLOR_SCHEME_DARK] = id }
+    }
+
+    /**
+     * Changes one colour slot of one scheme and polarity; a null or unreadable [value] puts
+     * the slot back to the scheme's own colour.
+     */
+    suspend fun setPaletteOverride(presetId: String, dark: Boolean, slot: OverrideSlot, value: String?) {
+        val id = ColorSchemePreset.fromId(presetId).id
+        dataStore.edit { prefs ->
+            val updated = PaletteOverrides.parse(prefs[PALETTE_OVERRIDES]).with(id, dark, slot, value)
+            val text = updated.serialize()
+            if (text.isEmpty()) prefs.remove(PALETTE_OVERRIDES) else prefs[PALETTE_OVERRIDES] = text
+        }
+    }
+
+    /** Drops every colour override of [presetId], both polarities. */
+    suspend fun clearPaletteOverrides(presetId: String) {
+        val id = ColorSchemePreset.fromId(presetId).id
+        dataStore.edit { prefs ->
+            val updated = PaletteOverrides.parse(prefs[PALETTE_OVERRIDES]).cleared(id)
+            val text = updated.serialize()
+            if (text.isEmpty()) prefs.remove(PALETTE_OVERRIDES) else prefs[PALETTE_OVERRIDES] = text
+        }
+    }
+
     suspend fun setColorScheme(presetId: String) {
         val id = ColorSchemePreset.fromId(presetId).id
         dataStore.edit { it[COLOR_SCHEME] = id }

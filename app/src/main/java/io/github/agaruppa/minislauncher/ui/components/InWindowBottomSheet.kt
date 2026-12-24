@@ -169,7 +169,7 @@ fun <T : Any> BoxScope.InWindowBottomSheet(
         modifier = Modifier
             .matchParentSize()
             .graphicsLayer { alpha = progress.value }
-            .background(Color.Black.copy(alpha = 0.50f))
+            .background(colors.scrim)
             .pointerInput(Unit) { detectTapGestures { currentOnDismiss() } }
             .semantics {
                 contentDescription = closeLabel

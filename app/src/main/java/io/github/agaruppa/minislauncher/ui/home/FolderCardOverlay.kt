@@ -45,6 +45,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -280,7 +281,7 @@ fun BoxScope.FolderCardOverlay(
             modifier = Modifier
                 .matchParentSize()
                 .graphicsLayer { alpha = progress.value }
-                .background(Color.Black.copy(alpha = 0.50f))
+                .background(colors.scrim)
                 .pointerInput(Unit) { detectTapGestures { currentOnDismiss() } }
                 .semantics {
                     contentDescription = closeLabel
@@ -352,20 +353,27 @@ fun BoxScope.FolderCardOverlay(
                     onDragStopped = { velocity -> settle(velocity) },
                 ),
         ) {
-            val overlayText = if (colors.isLight) {
+            // The card can be lighter or darker than the scheme around it (Settings → Colors),
+            // so its ink and outline icons follow the card itself.
+            val cardInk = colors.cardInk
+            val darkCardInk = cardInk.luminance() < 0.5f
+            val overlayText = if (darkCardInk) {
                 OverlayTextColors(
-                    text = colors.ink,
-                    textDim = colors.ink.copy(alpha = 0.74f),
+                    text = cardInk,
+                    textDim = cardInk.copy(alpha = 0.74f),
                     shadow = null,
                     isDarkText = true,
                 )
             } else {
-                WallpaperOverlayText
+                WallpaperOverlayText.copy(
+                    text = cardInk,
+                    textDim = cardInk.copy(alpha = 0.74f),
+                )
             }
             CompositionLocalProvider(
-                LocalInvertOutlineIcons provides colors.isLight,
+                LocalInvertOutlineIcons provides darkCardInk,
                 LocalOverlayText provides overlayText,
-                LocalContentColor provides colors.ink,
+                LocalContentColor provides cardInk,
             ) {
                 Column(
                     modifier = Modifier

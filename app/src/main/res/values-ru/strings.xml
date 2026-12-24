@@ -633,4 +633,31 @@
     <string name="color_scheme_dynamic_desc">Цвета берутся из обоев (Android 12+)</string>
     <string name="color_scheme_custom">Своя</string>
     <string name="color_scheme_custom_desc">Ваш акцент и ваш фон</string>
+
+    <!-- Settings → Colors: theme mode, day/night schemes and their overrides -->
+    <string name="settings_colors_section_theme">Тема</string>
+    <string name="settings_colors_follow_system">Как в системе</string>
+    <string name="settings_colors_day">День</string>
+    <string name="settings_colors_night">Ночь</string>
+    <string name="settings_colors_scheme_day">Схема для дня</string>
+    <string name="settings_colors_scheme_night">Схема для ночи</string>
+    <string name="settings_colors_group_dark">Тёмные</string>
+    <string name="settings_colors_group_light">Светлые</string>
+    <string name="settings_colors_group_system">Из системы</string>
+    <string name="settings_colors_scheme_modified">изменена</string>
+    <string name="settings_colors_overrides_title">Настройка схемы</string>
+    <string name="settings_colors_overrides_desc">Меняйте выбранную схему, не уходя с неё. Изменения действуют только для этой схемы и полярности.</string>
+    <string name="settings_colors_override_card">Подложка карточки папки</string>
+    <string name="settings_colors_override_background">Фон</string>
+    <string name="settings_colors_override_surface">Поверхность</string>
+    <string name="settings_colors_override_accent">Акцент</string>
+    <string name="settings_colors_override_scrim">Затемнение фона</string>
+    <string name="settings_colors_override_default">Как в схеме</string>
+    <string name="settings_colors_override_reset">Сбросить</string>
+    <string name="settings_colors_override_reset_all">Сбросить к схеме</string>
+    <string name="settings_colors_override_reset_all_desc">Убирает все изменения этой схемы</string>
+    <string name="settings_colors_override_polarity_hint">Дневная схема использует светлые палитры, ночная — тёмные; изменение относится только к этой схеме и полярности.</string>
+    <string name="settings_colors_override_custom_hint">Фон и акцент «Своих цветов» задаются ниже, в разделе «Свои цвета».</string>
+    <string name="settings_colors_dynamic_unavailable">Недоступно на этой версии Android, используется Minis</string>
+    <string name="settings_colors_preview">Предпросмотр</string>
 </resources>

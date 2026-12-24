@@ -45,7 +45,7 @@ fun NiagaraBottomSheet(
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = colors.container,
         contentColor = colors.ink,
-        scrimColor = Color.Black.copy(alpha = 0.50f),
+        scrimColor = colors.scrim,
         contentWindowInsets = { WindowInsets(0) },
         dragHandle = {
             Box(

@@ -625,4 +625,31 @@
     <string name="color_scheme_dynamic_desc">Cores retiradas do fundo (Android 12+)</string>
     <string name="color_scheme_custom">Personalizado</string>
     <string name="color_scheme_custom_desc">Seu destaque e seu fundo</string>
+
+    <!-- Settings → Colors: theme mode, day/night schemes and their overrides -->
+    <string name="settings_colors_section_theme">Tema</string>
+    <string name="settings_colors_follow_system">Seguir o sistema</string>
+    <string name="settings_colors_day">Dia</string>
+    <string name="settings_colors_night">Noite</string>
+    <string name="settings_colors_scheme_day">Esquema do dia</string>
+    <string name="settings_colors_scheme_night">Esquema da noite</string>
+    <string name="settings_colors_group_dark">Escuros</string>
+    <string name="settings_colors_group_light">Claros</string>
+    <string name="settings_colors_group_system">Do sistema</string>
+    <string name="settings_colors_scheme_modified">modificado</string>
+    <string name="settings_colors_overrides_title">Ajuste do esquema</string>
+    <string name="settings_colors_overrides_desc">Ajuste o esquema escolhido sem sair dele. As mudanças valem só para este esquema e polaridade.</string>
+    <string name="settings_colors_override_card">Fundo do cartão de pasta</string>
+    <string name="settings_colors_override_background">Fundo</string>
+    <string name="settings_colors_override_surface">Superfície</string>
+    <string name="settings_colors_override_accent">Destaque</string>
+    <string name="settings_colors_override_scrim">Escurecimento do fundo</string>
+    <string name="settings_colors_override_default">Como no esquema</string>
+    <string name="settings_colors_override_reset">Redefinir</string>
+    <string name="settings_colors_override_reset_all">Redefinir para o esquema</string>
+    <string name="settings_colors_override_reset_all_desc">Remove todas as mudanças deste esquema</string>
+    <string name="settings_colors_override_polarity_hint">O esquema do dia usa paletas claras e o da noite escuras; a mudança pertence só a este esquema e polaridade.</string>
+    <string name="settings_colors_override_custom_hint">O fundo e o destaque das suas cores ficam abaixo, em «Suas cores».</string>
+    <string name="settings_colors_dynamic_unavailable">Indisponível nesta versão do Android, o Minis é usado</string>
+    <string name="settings_colors_preview">Pré-visualização</string>
 </resources>

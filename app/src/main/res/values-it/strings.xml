@@ -624,4 +624,31 @@
     <string name="color_scheme_dynamic_desc">Colori presi dallo sfondo (Android 12+)</string>
     <string name="color_scheme_custom">Personale</string>
     <string name="color_scheme_custom_desc">Il tuo accento e il tuo sfondo</string>
+
+    <!-- Settings → Colors: theme mode, day/night schemes and their overrides -->
+    <string name="settings_colors_section_theme">Tema</string>
+    <string name="settings_colors_follow_system">Segui il sistema</string>
+    <string name="settings_colors_day">Giorno</string>
+    <string name="settings_colors_night">Notte</string>
+    <string name="settings_colors_scheme_day">Schema per il giorno</string>
+    <string name="settings_colors_scheme_night">Schema per la notte</string>
+    <string name="settings_colors_group_dark">Scuri</string>
+    <string name="settings_colors_group_light">Chiari</string>
+    <string name="settings_colors_group_system">Dal sistema</string>
+    <string name="settings_colors_scheme_modified">modificato</string>
+    <string name="settings_colors_overrides_title">Regolazione dello schema</string>
+    <string name="settings_colors_overrides_desc">Modifica lo schema scelto senza uscirne. Le modifiche valgono solo per questo schema e polarità.</string>
+    <string name="settings_colors_override_card">Sfondo della scheda cartella</string>
+    <string name="settings_colors_override_background">Sfondo</string>
+    <string name="settings_colors_override_surface">Superficie</string>
+    <string name="settings_colors_override_accent">Accento</string>
+    <string name="settings_colors_override_scrim">Oscuramento dello sfondo</string>
+    <string name="settings_colors_override_default">Come nello schema</string>
+    <string name="settings_colors_override_reset">Ripristina</string>
+    <string name="settings_colors_override_reset_all">Ripristina allo schema</string>
+    <string name="settings_colors_override_reset_all_desc">Rimuove tutte le modifiche di questo schema</string>
+    <string name="settings_colors_override_polarity_hint">Lo schema giorno usa palette chiare, quello notte scure; la modifica vale solo per questo schema e polarità.</string>
+    <string name="settings_colors_override_custom_hint">Sfondo e accento dei tuoi colori si impostano sotto, in «I tuoi colori».</string>
+    <string name="settings_colors_dynamic_unavailable">Non disponibile su questa versione di Android, si usa Minis</string>
+    <string name="settings_colors_preview">Anteprima</string>
 </resources>

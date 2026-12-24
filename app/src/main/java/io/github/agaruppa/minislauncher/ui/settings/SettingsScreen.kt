@@ -738,9 +738,22 @@ fun SettingsScreen(
                         SettingsCategory.COLORS -> ColorsSettingsContent(
                             homePrefs = homePrefs,
                             themeMode = themeMode,
-                            onOpenThemeDialog = { showThemeDialog = true },
-                            onSelectScheme = { id ->
+                            onThemeModeChange = { mode ->
+                                scope.launch { prefsRepository.setThemeMode(mode) }
+                            },
+                            onSelectDayScheme = { id ->
                                 scope.launch { prefsRepository.setColorScheme(id) }
+                            },
+                            onSelectNightScheme = { id ->
+                                scope.launch { prefsRepository.setColorSchemeDark(id) }
+                            },
+                            onPaletteOverride = { presetId, dark, slot, value ->
+                                scope.launch {
+                                    prefsRepository.setPaletteOverride(presetId, dark, slot, value)
+                                }
+                            },
+                            onClearPaletteOverrides = { presetId ->
+                                scope.launch { prefsRepository.clearPaletteOverrides(presetId) }
                             },
                             onCustomColorsChange = { background, accent ->
                                 scope.launch {

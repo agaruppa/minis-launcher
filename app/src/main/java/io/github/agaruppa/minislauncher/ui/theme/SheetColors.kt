@@ -8,8 +8,8 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * Colors for surfaces the launcher draws itself (bottom sheets, pickers, dialogs).
- * They follow the system light/dark theme; content drawn straight over the wallpaper
- * (Home, drawer, clock) does not use these and stays wallpaper-driven.
+ * They come from the palette picked in Settings → Colors; content drawn straight over the
+ * wallpaper (Home, drawer, clock) does not use these and stays wallpaper-driven.
  */
 @Immutable
 data class SheetColors(
@@ -26,38 +26,17 @@ data class SheetColors(
     val well: Color,
     /** Destructive action accent. */
     val danger: Color,
-    /** Warm container of the anchored folder card that opens in place of a Home folder row. */
+    /** Container of the anchored folder card that opens in place of a Home folder row. */
     val cardContainer: Color,
-    /** Folder card title accent. */
+    /** Text and icons on the folder card, kept readable on [cardContainer]. */
+    val cardInk: Color,
+    /** Folder card title accent, falls back to [cardInk] when it would not read. */
     val cardAccent: Color,
+    /** Dimming behind sheets and the folder card, opacity from Settings → Colors. */
+    val scrim: Color,
 )
 
-val DarkSheetColors = SheetColors(
-    isLight = false,
-    container = Color(0xF717191D),
-    surface = Color(0xFF1F2227),
-    ink = Color(0xFFF1F3F6),
-    onInk = Color(0xFF0F1114),
-    well = Color.Black.copy(alpha = 0.25f),
-    danger = Color(0xFFFF7A7A),
-    cardContainer = Color(0xF7241D18),
-    cardAccent = NiagaraOrange,
-)
-
-val LightSheetColors = SheetColors(
-    isLight = true,
-    // Opaque: on light surfaces a translucent sheet lets the text underneath show through.
-    container = Color(0xFFF2F3F6),
-    surface = Color(0xFFFFFFFF),
-    ink = Color(0xFF15171A),
-    onInk = Color.White,
-    well = Color.Black.copy(alpha = 0.06f),
-    danger = Color(0xFFC62828),
-    cardContainer = Color(0xFFF5EFE9),
-    cardAccent = NiagaraOrange,
-)
-
-val LocalSheetColors = staticCompositionLocalOf { DarkSheetColors }
+val LocalSheetColors = staticCompositionLocalOf { AppPalettes.MinisDark.toSheetColors() }
 
 /** Shorthand for [SheetColors.ink] of the current theme. */
 val SheetInk: Color

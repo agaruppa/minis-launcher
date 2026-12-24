@@ -75,6 +75,10 @@ data class AppPalette(
     val onSurfaceVariant: Color,
     val outlineVariant: Color,
     val danger: Color,
+    /** Card container picked in Settings → Colors, or null to derive it from the palette. */
+    val cardContainerOverride: Color? = null,
+    /** Opacity of the scrim behind sheets and the folder card, percent 0..80. */
+    val scrimPercent: Int = DEFAULT_SCRIM_PERCENT,
 ) {
     /** Translucent bottom-sheet container; opaque on light palettes so text behind cannot show. */
     val sheetContainer: Color
@@ -98,7 +102,8 @@ data class AppPalette(
 
     /** Card behind the folder preview row (was a warm container in the graphite palette). */
     val cardContainer: Color
-        get() = if (isDark) lerp(surface, primary, 0.10f) else lerp(surface, primary, 0.08f)
+        get() = cardContainerOverride
+            ?: if (isDark) lerp(surface, primary, 0.10f) else lerp(surface, primary, 0.08f)
 
     fun toMaterialColorScheme(): ColorScheme {
         val base = if (isDark) {
@@ -161,17 +166,25 @@ data class AppPalette(
         return base
     }
 
-    fun toSheetColors(): SheetColors = SheetColors(
-        isLight = !isDark,
-        container = sheetContainer,
-        surface = sheetSurface,
-        ink = onSurface,
-        onInk = onPrimary,
-        well = if (isDark) Color.Black.copy(alpha = 0.25f) else Color.Black.copy(alpha = 0.06f),
-        danger = danger,
-        cardContainer = cardContainer,
-        cardAccent = primary,
-    )
+    fun toSheetColors(): SheetColors {
+        val card = cardContainer
+        // A light card inside a dark scheme (or the other way round) gets ink that reads on it.
+        val cardInk = if (card.luminance() > 0.5f) Color(0xFF161618) else onSurface
+        val cardAccent = if (contrastRatio(primary, card) >= MIN_CARD_ACCENT_CONTRAST) primary else cardInk
+        return SheetColors(
+            isLight = !isDark,
+            container = sheetContainer,
+            surface = sheetSurface,
+            ink = onSurface,
+            onInk = onPrimary,
+            well = if (isDark) Color.Black.copy(alpha = 0.25f) else Color.Black.copy(alpha = 0.06f),
+            danger = danger,
+            cardContainer = card,
+            cardInk = cardInk,
+            cardAccent = cardAccent,
+            scrim = Color.Black.copy(alpha = scrimPercent.coerceIn(0, MAX_SCRIM_PERCENT) / 100f),
+        )
+    }
 
     /**
      * Text, shadow and cards for content drawn straight over the desktop background.
@@ -532,13 +545,15 @@ fun isDarkPalette(themeMode: ThemeMode, preset: ColorSchemePreset, systemDark: B
 
 /**
  * Palette for the stored settings, without any Android dependency: [dynamic] is the Material
- * You palette of the wallpaper, or null when the platform has none (before Android 12).
+ * You palette of the wallpaper, or null when the platform has none (before Android 12);
+ * [overrides] are the owner's colour tweaks for this scheme and polarity.
  */
 fun paletteFor(
     preset: ColorSchemePreset,
     custom: CustomColorScheme,
     darkTheme: Boolean,
     dynamic: AppPalette? = null,
+    overrides: PaletteOverride? = null,
 ): AppPalette = when (preset) {
     ColorSchemePreset.CUSTOM -> custom.toPalette()
     ColorSchemePreset.DYNAMIC -> dynamic ?: if (darkTheme) {
@@ -547,6 +562,39 @@ fun paletteFor(
         AppPalettes.MinisLight
     }
     else -> if (darkTheme) AppPalettes.dark(preset) else AppPalettes.light(preset)
+}.applyOverrides(overrides)
+
+/** The scheme and polarity the launcher paints for the stored theme mode. */
+@Immutable
+data class ResolvedColorScheme(val preset: ColorSchemePreset, val dark: Boolean)
+
+/**
+ * Day/night selection: with "System" the phone decides — dark picks the night scheme, light the
+ * day scheme; a manual mode picks the matching scheme and polarity directly. [nightPreset] is
+ * already the effective night scheme (the day one when the owner never picked a night scheme).
+ */
+fun resolveColorScheme(
+    themeMode: ThemeMode,
+    dayPreset: ColorSchemePreset,
+    nightPreset: ColorSchemePreset,
+    systemDark: Boolean,
+): ResolvedColorScheme {
+    val dark = when (themeMode) {
+        ThemeMode.DARK -> true
+        ThemeMode.LIGHT -> false
+        ThemeMode.SYSTEM -> systemDark
+    }
+    return ResolvedColorScheme(preset = if (dark) nightPreset else dayPreset, dark = dark)
+}
+
+/** Smallest contrast ratio at which the accent still reads as a folder-card title. */
+const val MIN_CARD_ACCENT_CONTRAST: Float = 2.0f
+
+/** WCAG contrast ratio of two opaque colours. */
+fun contrastRatio(a: Color, b: Color): Float {
+    val la = a.luminance() + 0.05f
+    val lb = b.luminance() + 0.05f
+    return if (la > lb) la / lb else lb / la
 }
 
 /** Material You palette of the wallpaper as an [AppPalette], or null before Android 12. */

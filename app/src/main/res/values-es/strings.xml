@@ -624,4 +624,31 @@
     <string name="color_scheme_dynamic_desc">Colores tomados del fondo (Android 12+)</string>
     <string name="color_scheme_custom">Personalizado</string>
     <string name="color_scheme_custom_desc">Tu propio acento y fondo</string>
+
+    <!-- Settings → Colors: theme mode, day/night schemes and their overrides -->
+    <string name="settings_colors_section_theme">Tema</string>
+    <string name="settings_colors_follow_system">Seguir el sistema</string>
+    <string name="settings_colors_day">Día</string>
+    <string name="settings_colors_night">Noche</string>
+    <string name="settings_colors_scheme_day">Esquema de día</string>
+    <string name="settings_colors_scheme_night">Esquema de noche</string>
+    <string name="settings_colors_group_dark">Oscuros</string>
+    <string name="settings_colors_group_light">Claros</string>
+    <string name="settings_colors_group_system">Del sistema</string>
+    <string name="settings_colors_scheme_modified">modificado</string>
+    <string name="settings_colors_overrides_title">Ajuste del esquema</string>
+    <string name="settings_colors_overrides_desc">Ajusta el esquema elegido sin salir de él. Los cambios solo afectan a este esquema y polaridad.</string>
+    <string name="settings_colors_override_card">Fondo de la tarjeta de carpeta</string>
+    <string name="settings_colors_override_background">Fondo</string>
+    <string name="settings_colors_override_surface">Superficie</string>
+    <string name="settings_colors_override_accent">Acento</string>
+    <string name="settings_colors_override_scrim">Oscurecimiento del fondo</string>
+    <string name="settings_colors_override_default">Como en el esquema</string>
+    <string name="settings_colors_override_reset">Restablecer</string>
+    <string name="settings_colors_override_reset_all">Restablecer al esquema</string>
+    <string name="settings_colors_override_reset_all_desc">Quita todos los cambios de este esquema</string>
+    <string name="settings_colors_override_polarity_hint">El esquema de día usa paletas claras y el de noche oscuras; el cambio pertenece solo a este esquema y polaridad.</string>
+    <string name="settings_colors_override_custom_hint">El fondo y el acento de tus colores se definen abajo, en «Tus colores».</string>
+    <string name="settings_colors_dynamic_unavailable">No disponible en esta versión de Android, se usa Minis</string>
+    <string name="settings_colors_preview">Vista previa</string>
 </resources>

@@ -617,4 +617,31 @@
     <string name="color_scheme_dynamic_desc">Colors taken from the wallpaper (Android 12+)</string>
     <string name="color_scheme_custom">Custom</string>
     <string name="color_scheme_custom_desc">Your own accent and background</string>
+
+    <!-- Settings → Colors: theme mode, day/night schemes and their overrides -->
+    <string name="settings_colors_section_theme">Theme</string>
+    <string name="settings_colors_follow_system">Follow system</string>
+    <string name="settings_colors_day">Day</string>
+    <string name="settings_colors_night">Night</string>
+    <string name="settings_colors_scheme_day">Day scheme</string>
+    <string name="settings_colors_scheme_night">Night scheme</string>
+    <string name="settings_colors_group_dark">Dark</string>
+    <string name="settings_colors_group_light">Light</string>
+    <string name="settings_colors_group_system">From the system</string>
+    <string name="settings_colors_scheme_modified">modified</string>
+    <string name="settings_colors_overrides_title">Scheme tuning</string>
+    <string name="settings_colors_overrides_desc">Adjust the picked scheme without leaving it. Changes apply to this scheme and polarity only.</string>
+    <string name="settings_colors_override_card">Folder card container</string>
+    <string name="settings_colors_override_background">Background</string>
+    <string name="settings_colors_override_surface">Surface</string>
+    <string name="settings_colors_override_accent">Accent</string>
+    <string name="settings_colors_override_scrim">Background dim</string>
+    <string name="settings_colors_override_default">As in the scheme</string>
+    <string name="settings_colors_override_reset">Reset</string>
+    <string name="settings_colors_override_reset_all">Reset to the scheme</string>
+    <string name="settings_colors_override_reset_all_desc">Drops every change made to this scheme</string>
+    <string name="settings_colors_override_polarity_hint">The day scheme uses light palettes and the night scheme dark ones; a change belongs to this scheme and polarity only.</string>
+    <string name="settings_colors_override_custom_hint">Background and accent of your own colours are set below, in Your colours.</string>
+    <string name="settings_colors_dynamic_unavailable">Not available on this Android version, Minis is used</string>
+    <string name="settings_colors_preview">Preview</string>
 </resources>

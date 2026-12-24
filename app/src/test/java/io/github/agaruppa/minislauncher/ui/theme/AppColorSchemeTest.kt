@@ -261,4 +261,138 @@ class AppColorSchemeTest {
         assertFalse("x".repeat(65).isSafeFileName())
         assertNotNull(CustomColorScheme.normalize("#141318:#D0BCFF"))
     }
+
+    @Test
+    fun `palette overrides serialize compactly and parse back to the same model`() {
+        val overrides = PaletteOverrides.NONE
+            .with("graphite", dark = true, slot = OverrideSlot.CARD, value = "#2a2e35")
+            .with("minis", dark = false, slot = OverrideSlot.SCRIM, value = "40")
+        assertEquals("graphite.d.card=#2A2E35;minis.l.scrim=40", overrides.serialize())
+        assertEquals(overrides, PaletteOverrides.parse(overrides.serialize()))
+        assertEquals("#2A2E35", overrides.forPreset("graphite", dark = true).cardContainer?.toHex())
+        assertNull(overrides.forPreset("graphite", dark = false).cardContainer)
+        assertEquals(40, overrides.forPreset("minis", dark = false).scrimPercent)
+        assertTrue(overrides.isModified("graphite"))
+        assertFalse(overrides.isModified("warm"))
+    }
+
+    @Test
+    fun `palette overrides parsing is lenient and normalize returns the canonical string`() {
+        val parsed = PaletteOverrides.parse(
+            " graphite.d.bg=#101010 ; junk ; minis.x.card=#FFFFFF; warm.l.accent=oops; cool.l.surface=#F3F7FA;",
+        )
+        assertEquals("cool.l.surface=#F3F7FA;graphite.d.bg=#101010", parsed.serialize())
+        assertEquals("minis.l.scrim=80", PaletteOverrides.normalize("minis.l.scrim=999"))
+        assertEquals("minis.d.card=#2A2E35", PaletteOverrides.normalize("MINIS.DARK.CARD= #2a2e35 "))
+        assertNull(PaletteOverrides.normalize("nonsense"))
+        assertNull(PaletteOverrides.normalize(""))
+        assertNull(PaletteOverrides.normalize(null))
+        assertEquals(PaletteOverrides.NONE, PaletteOverrides.parse(null))
+    }
+
+    @Test
+    fun `clearing a scheme drops both polarities and an empty override returns to the scheme`() {
+        val overrides = PaletteOverrides.NONE
+            .with("minis", dark = true, slot = OverrideSlot.ACCENT, value = "#8AB4F8")
+            .with("minis", dark = false, slot = OverrideSlot.SURFACE, value = "#FFFFFF")
+        assertTrue(overrides.isModified("minis"))
+        val cleared = overrides.cleared("minis")
+        assertFalse(cleared.isModified("minis"))
+        assertEquals("", cleared.serialize())
+        val reset = overrides.with("minis", dark = true, slot = OverrideSlot.ACCENT, value = null)
+        assertNull(reset.forPreset("minis", dark = true).accent)
+        assertTrue(reset.isModified("minis"))
+    }
+
+    @Test
+    fun `apply overrides paints the slots and keeps ink readable`() {
+        val base = AppPalettes.GraphiteDark
+        val override = PaletteOverride(
+            cardContainer = Color(0xFFF0F0F0),
+            surface = Color(0xFF20242A),
+            background = Color(0xFFEFEFEF),
+            accent = Color(0xFF1A56A8),
+            scrimPercent = 20,
+        )
+        val palette = base.applyOverrides(override)
+        assertEquals(Color(0xFFEFEFEF), palette.background)
+        assertEquals(Color(0xFF20242A), palette.surface)
+        assertEquals(Color(0xFF1A56A8), palette.primary)
+        assertEquals(Color(0xFFF0F0F0), palette.cardContainer)
+        assertEquals(20, palette.scrimPercent)
+        assertTrue(palette.onBackground.luminance() < 0.5f)
+        assertTrue(palette.onSurface.luminance() > 0.5f)
+        assertEquals(base, base.applyOverrides(null))
+        assertEquals(base, base.applyOverrides(PaletteOverride()))
+    }
+
+    @Test
+    fun `sheet colours carry scrim, card ink and a contrast guard for the accent`() {
+        val dark = AppPalettes.GraphiteDark
+        val darkSheets = dark.toSheetColors()
+        assertEquals(0.5f, darkSheets.scrim.alpha, 0.01f)
+        assertEquals(dark.onSurface, darkSheets.cardInk)
+        val lightCard = dark.applyOverrides(PaletteOverride(cardContainer = Color(0xFFF5F5F5), scrimPercent = 80))
+        val lightCardSheets = lightCard.toSheetColors()
+        assertTrue(lightCardSheets.cardInk.luminance() < 0.5f)
+        assertEquals(0.8f, lightCardSheets.scrim.alpha, 0.01f)
+        val invisibleAccent = dark.applyOverrides(
+            PaletteOverride(cardContainer = Color(0xFF20242A), accent = Color(0xFF23272D)),
+        ).toSheetColors()
+        assertEquals(invisibleAccent.cardInk, invisibleAccent.cardAccent)
+        assertTrue(contrast(invisibleAccent.cardAccent, invisibleAccent.cardContainer) >= 2.0)
+    }
+
+    @Test
+    fun `day and night schemes follow the theme mode and the system`() {
+        val day = ColorSchemePreset.WARM
+        val night = ColorSchemePreset.MIDNIGHT
+        assertEquals(
+            ResolvedColorScheme(night, dark = true),
+            resolveColorScheme(ThemeMode.SYSTEM, day, night, systemDark = true),
+        )
+        assertEquals(
+            ResolvedColorScheme(day, dark = false),
+            resolveColorScheme(ThemeMode.SYSTEM, day, night, systemDark = false),
+        )
+        assertEquals(
+            ResolvedColorScheme(night, dark = true),
+            resolveColorScheme(ThemeMode.DARK, day, night, systemDark = false),
+        )
+        assertEquals(
+            ResolvedColorScheme(day, dark = false),
+            resolveColorScheme(ThemeMode.LIGHT, day, night, systemDark = true),
+        )
+    }
+
+    @Test
+    fun `day and night palettes apply their own overrides only`() {
+        val overrides = PaletteOverrides.NONE
+            .with("minis", dark = true, slot = OverrideSlot.BACKGROUND, value = "#101014")
+            .with("minis", dark = false, slot = OverrideSlot.BACKGROUND, value = "#FAFAFC")
+        val custom = CustomColorScheme.DEFAULT
+        val night = paletteFor(
+            ColorSchemePreset.MINIS,
+            custom,
+            darkTheme = true,
+            overrides = overrides.forPreset("minis", dark = true),
+        )
+        val day = paletteFor(
+            ColorSchemePreset.MINIS,
+            custom,
+            darkTheme = false,
+            overrides = overrides.forPreset("minis", dark = false),
+        )
+        assertEquals(Color(0xFF101014), night.background)
+        assertEquals(Color(0xFFFAFAFC), day.background)
+        assertTrue(night.isDark)
+        assertFalse(day.isDark)
+        val untouched = paletteFor(
+            ColorSchemePreset.WARM,
+            custom,
+            darkTheme = false,
+            overrides = overrides.forPreset("warm", dark = false),
+        )
+        assertEquals(AppPalettes.WarmLight.background, untouched.background)
+    }
 }
