@@ -1,6 +1,7 @@
 package io.github.agaruppa.minislauncher.util
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -18,12 +19,105 @@ class HomeListBottomPaddingTest {
     fun `a long list gets exactly the room the overlay needs`() {
         // Rows overflow the list area: the last row must be able to stop right above the overlay.
         assertEquals(300, homeListBottomPaddingPx(viewportHeightPx = 1400, contentHeightPx = 3000, requiredBottomPx = 300))
-        // One pixel past the viewport is already an overflow: the room is handed out in full.
-        assertEquals(300, homeListBottomPaddingPx(viewportHeightPx = 1400, contentHeightPx = 1401, requiredBottomPx = 300))
+        // One pixel past the viewport is NOT an overflow any more: the overhang is taken out of the
+        // header top step, so the list has nothing to scroll and gets no room.
+        assertEquals(0, homeListBottomPaddingPx(viewportHeightPx = 1400, contentHeightPx = 1401, requiredBottomPx = 300))
+        // Past the tolerance the room is handed out in full, exactly as before.
+        assertEquals(300, homeListBottomPaddingPx(viewportHeightPx = 1400, contentHeightPx = 1400 + 13, requiredBottomPx = 300))
+        assertEquals(300, homeListBottomPaddingPx(viewportHeightPx = 1400, contentHeightPx = 1400 + 40, requiredBottomPx = 300))
         // Rows that still fit - even if they end under the overlay - get nothing: a list that fits
         // must not become scrollable (1.0.12: 1316 px of rows in a 1371 px viewport stayed put).
         assertEquals(0, homeListBottomPaddingPx(viewportHeightPx = 1400, contentHeightPx = 1400, requiredBottomPx = 300))
         assertEquals(0, homeListBottomPaddingPx(viewportHeightPx = 1400, contentHeightPx = 1101, requiredBottomPx = 300))
+    }
+
+    // --- "chut chut ne vlezayut": a few pixels of overhang are not a long list -------------------
+
+    @Test
+    fun `the owner's seven pixel overhang is a fit and gets no padding`() {
+        // Measured on the phone: 12 rows = 1316 px, list viewport = 1309 px, overlay reserve 245 px.
+        val viewport = 1309
+        val content = 1316
+        val reserve = 245
+        val pad = homeListBottomPaddingPx(viewport, content, reserve)
+        assertEquals(0, pad)
+        // No reserve, so no scroll extent: 1316 + 0 - 1309 <= 0 after the trim below.
+        assertTrue(content + pad - viewport <= HOME_LIST_FIT_TOLERANCE_PX)
+        // The snap agrees: a list that fits comes back to its first row.
+        assertTrue(HomeListSnap.listFitsOnScreen(contentHeightPx = content, viewportHeightPx = viewport))
+        // And the trim that pays for the overhang: 7 px plus one pixel of slack.
+        assertEquals(8, homeListFitTrimPx(viewportHeightPx = viewport, contentHeightPx = content))
+    }
+
+    @Test
+    fun `a forty pixel overhang is still a long list with the full reserve`() {
+        val viewport = 1309
+        val content = 1349
+        val reserve = 245
+        assertEquals(reserve, homeListBottomPaddingPx(viewport, content, reserve))
+        assertFalse(HomeListSnap.listFitsOnScreen(contentHeightPx = content, viewportHeightPx = viewport))
+        // Nothing is trimmed: the header keeps its whole top step and the list scrolls as before.
+        assertEquals(0, homeListFitTrimPx(viewportHeightPx = viewport, contentHeightPx = content))
+    }
+
+    @Test
+    fun `the last row is never cut when the list fits within the tolerance`() {
+        // Every overhang the tolerance allows: the trim covers it, the last row ends inside the
+        // viewport, the reserve stays 0 and the snap treats the list as fitting.
+        val viewport = 1309
+        val reserve = 245
+        for (overhang in 1..HOME_LIST_FIT_TOLERANCE_PX) {
+            val content = viewport + overhang
+            val trim = homeListFitTrimPx(viewportHeightPx = viewport, contentHeightPx = content)
+            assertEquals("overhang=$overhang", overhang + 1, trim)
+            val trimmedViewport = viewport + trim
+            assertTrue("overhang=$overhang last row must end inside", content <= trimmedViewport)
+            assertEquals("overhang=$overhang", 0, homeListBottomPaddingPx(trimmedViewport, content, reserve))
+            // Scroll extent of a list that fits: content + padding - viewport must be <= 0.
+            assertTrue("overhang=$overhang", content + 0 - trimmedViewport <= 0)
+            assertTrue(
+                "overhang=$overhang",
+                HomeListSnap.listFitsOnScreen(contentHeightPx = content, viewportHeightPx = trimmedViewport),
+            )
+        }
+        // The first overhang past the tolerance is left alone: no trim, full reserve, scroll.
+        val longContent = viewport + HOME_LIST_FIT_TOLERANCE_PX + 1
+        assertEquals(0, homeListFitTrimPx(viewportHeightPx = viewport, contentHeightPx = longContent))
+        assertEquals(reserve, homeListBottomPaddingPx(viewport, longContent, reserve))
+        assertFalse(HomeListSnap.listFitsOnScreen(contentHeightPx = longContent, viewportHeightPx = viewport))
+    }
+
+    @Test
+    fun `the trim is measured against the untrimmed viewport and never flickers`() {
+        // The screen feeds back the viewport it measured minus the trim it applied, so both inputs
+        // are independent of the trim: the same answer on every pass, no flip between 0 and 8.
+        val baseViewport = 1309
+        val content = 1316
+        var applied = 0
+        val seen = mutableListOf<Int>()
+        repeat(5) {
+            applied = homeListFitTrimPx(
+                viewportHeightPx = baseViewport,   // measured 1317 - applied 8 = 1309
+                contentHeightPx = content,
+            )
+            seen += applied
+        }
+        assertEquals(listOf(8, 8, 8, 8, 8), seen)
+        // A list that fits gets no trim at all, so the header never moves in the normal case.
+        assertEquals(0, homeListFitTrimPx(viewportHeightPx = 1309, contentHeightPx = 1100))
+        assertEquals(0, homeListFitTrimPx(viewportHeightPx = 1309, contentHeightPx = 1309))
+        // An unmeasured list is left alone as well.
+        assertEquals(0, homeListFitTrimPx(viewportHeightPx = 0, contentHeightPx = 1316))
+        assertEquals(0, homeListFitTrimPx(viewportHeightPx = 1309, contentHeightPx = 0))
+    }
+
+    @Test
+    fun `a tolerance of zero brings back the strict rule`() {
+        // The screen passes 0 while the trim has not been applied (or cannot be), so a list that
+        // would be cut by the overhang keeps its reserve and its scroll instead.
+        assertEquals(300, homeListBottomPaddingPx(1400, 1401, 300, tolerancePx = 0))
+        assertEquals(0, homeListBottomPaddingPx(1400, 1400, 300, tolerancePx = 0))
+        assertEquals(0, homeListFitTrimPx(1400, 1401, tolerancePx = 0))
     }
 
     @Test
@@ -95,7 +189,9 @@ class HomeListBottomPaddingTest {
             (viewport - required) to 0,           // rows end exactly at the top of the overlay
             (viewport - 1) to 0,                  // still fits, so no room and no scroll
             (viewport) to 0,                      // fits exactly
-            (viewport + 1) to required,           // overflows the viewport
+            (viewport + 1) to 0,                  // a pixel of overhang: trimmed, not padded
+            (viewport + HOME_LIST_FIT_TOLERANCE_PX) to 0,        // the edge of the tolerance
+            (viewport + HOME_LIST_FIT_TOLERANCE_PX + 1) to required, // past it: a long list
             (viewport + 500) to required,
             (viewport + 5000) to required,
         )) {

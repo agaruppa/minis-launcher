@@ -188,11 +188,26 @@ class HomeListSnapTest {
     fun `the list fits only when the rows are no taller than the viewport`() {
         assertTrue(HomeListSnap.listFitsOnScreen(contentHeightPx = 1296, viewportHeightPx = 1749))
         assertTrue(HomeListSnap.listFitsOnScreen(contentHeightPx = 1296, viewportHeightPx = 1296))
-        assertFalse(HomeListSnap.listFitsOnScreen(contentHeightPx = 1300, viewportHeightPx = 1296))
         assertFalse(HomeListSnap.listFitsOnScreen(contentHeightPx = 4000, viewportHeightPx = 1749))
         // An unknown geometry never claims a short list.
         assertFalse(HomeListSnap.listFitsOnScreen(contentHeightPx = 0, viewportHeightPx = 1749))
         assertFalse(HomeListSnap.listFitsOnScreen(contentHeightPx = 1296, viewportHeightPx = 0))
+    }
+
+    @Test
+    fun `an overhang inside the fit tolerance still counts as fitting`() {
+        // The owner's twelve rows: 1316 px of rows in a 1309 px viewport, 7 px too tall. The
+        // overhang is taken out of the header top step, so the list has nothing to scroll and the
+        // snap brings it back to its first row instead of leaving it parked scrolled.
+        assertTrue(HomeListSnap.listFitsOnScreen(contentHeightPx = 1316, viewportHeightPx = 1309))
+        assertTrue(HomeListSnap.listFitsOnScreen(contentHeightPx = 1296 + 12, viewportHeightPx = 1296))
+        // Past the tolerance it is a long list again and keeps the old behaviour.
+        assertFalse(HomeListSnap.listFitsOnScreen(contentHeightPx = 1296 + 13, viewportHeightPx = 1296))
+        assertFalse(HomeListSnap.listFitsOnScreen(contentHeightPx = 1349, viewportHeightPx = 1309))
+        // The caller can tighten the band to nothing: then the strict rule is back.
+        assertFalse(
+            HomeListSnap.listFitsOnScreen(contentHeightPx = 1300, viewportHeightPx = 1296, tolerancePx = 0)
+        )
     }
 
     @Test

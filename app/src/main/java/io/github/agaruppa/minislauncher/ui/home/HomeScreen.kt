@@ -149,7 +149,9 @@ import io.github.agaruppa.minislauncher.util.HOME_ALPHABET_RAIL_PADDING_EXTRA_DP
 import io.github.agaruppa.minislauncher.util.QuickChipsPosition
 import io.github.agaruppa.minislauncher.util.homeContentPadding
 import io.github.agaruppa.minislauncher.util.HOME_LIST_BOTTOM_GAP_DP
+import io.github.agaruppa.minislauncher.util.HOME_LIST_FIT_TOLERANCE_PX
 import io.github.agaruppa.minislauncher.util.homeListBottomPaddingPx
+import io.github.agaruppa.minislauncher.util.homeListFitTrimPx
 import io.github.agaruppa.minislauncher.util.homeListBottomReservePx
 import io.github.agaruppa.minislauncher.util.HomeListSnap
 import io.github.agaruppa.minislauncher.util.HomeListSnapSettler
@@ -338,6 +340,11 @@ fun HomeScreen(
     // the padding between 0 and the full reserve on every pass and making a short list scrollable
     // for no reason.
     var listViewportHeightPx by remember { mutableStateOf(0) }
+    // Pixels taken out of the header's top step so a list whose rows overhang the list viewport
+    // by a hair really fits (see homeListFitTrimPx and contentTopPaddingDp). Read here because the
+    // bottom padding is decided on the trimmed viewport, and written from the Home content once
+    // the list has reported its geometry.
+    var listFitTrimAppliedPx by remember { mutableIntStateOf(0) }
     // The bottom padding the list was last laid out with, for the MinisSnap trace only: the
     // padding is decided inside the Home content, the snap logs from the outer scope.
     var bottomListPadForLogPx by remember { mutableStateOf(0) }
@@ -1102,22 +1109,15 @@ fun HomeScreen(
             LaunchedEffect(hasBottomOverlay) {
                 if (!hasBottomOverlay) bottomOverlayHeightPx = 0
             }
-            // Dynamic bottom padding: the room is only handed out when the rows actually reach the
-            // overlay. A short list that already ends above it gets none, so there is no empty gap
-            // to drag into and nothing to scroll; a long list gets exactly the overlay height, so
-            // its last row stops on top of the overlay and the scroll never runs past the rows.
-            // The height of the rows is only known while the first and the last row are both laid
-            // out; otherwise it reads 0 and homeListBottomPaddingPx keeps the full reserve.
-            val bottomListPaddingPx by remember(
-                homeListState,
-                requiredBottomListPaddingPx,
-                listViewportHeightPx,
-            ) {
+            // Height of all the rows, in the list's own pixels. Only known while the first and the
+            // last row are both laid out; otherwise it reads 0 and homeListBottomPaddingPx keeps
+            // the full reserve.
+            val homeListContentHeightPx by remember(homeListState) {
                 derivedStateOf {
                     val info = homeListState.layoutInfo
                     val visible = info.visibleItemsInfo
                     val total = info.totalItemsCount
-                    val contentHeightPx = if (
+                    if (
                         total > 0 &&
                         visible.isNotEmpty() &&
                         visible.first().index == 0 &&
@@ -1127,10 +1127,33 @@ fun HomeScreen(
                     } else {
                         0
                     }
+                }
+            }
+            // The overhang the header top step really covers: the tolerance is measured, never
+            // assumed, so a header already at its floor leaves the list a normal long one with its
+            // reserve and its scroll instead of a last row cut by the overhang.
+            val listFitTolerancePx = minOf(HOME_LIST_FIT_TOLERANCE_PX, listFitTrimAppliedPx)
+            // Dynamic bottom padding: the room is only handed out when the rows actually reach the
+            // overlay. A short list that already ends above it gets none, so there is no empty gap
+            // to drag into and nothing to scroll; a long list gets exactly the overlay height, so
+            // its last row stops on top of the overlay and the scroll never runs past the rows.
+            // Rows that overhang by a few pixels only - the owner's twelve rows are 7 px too tall -
+            // count as a fit as well: the overhang goes out of the header top step instead of
+            // being paid for with a 245 px reserve that made the list scrollable by 252 px and
+            // parked it scrolled under the widget.
+            val bottomListPaddingPx by remember(
+                homeListState,
+                requiredBottomListPaddingPx,
+                listViewportHeightPx,
+                homeListContentHeightPx,
+                listFitTolerancePx,
+            ) {
+                derivedStateOf {
                     homeListBottomPaddingPx(
                         viewportHeightPx = listViewportHeightPx,
-                        contentHeightPx = contentHeightPx,
+                        contentHeightPx = homeListContentHeightPx,
                         requiredBottomPx = requiredBottomListPaddingPx,
+                        tolerancePx = listFitTolerancePx,
                     )
                 }
             }
@@ -1215,7 +1238,31 @@ fun HomeScreen(
                 WindowInsets.statusBars.union(WindowInsets.displayCutout)
             }
             val safeTopDp = safeTopInsets.asPaddingValues().calculateTopPadding()
-            val contentTopPaddingDp = (containerHeightDp * topSpacerFraction - safeTopDp).coerceAtLeast(16.dp)
+            // Top step of the header. A list whose rows overhang the list viewport by a few pixels
+            // gets that overhang taken out of the step: the header and the list move up by those
+            // pixels, the list viewport grows by the same amount, and the last row ends inside the
+            // viewport instead of being cut. Nothing moves when the rows already fit (trim is 0),
+            // and a real long list (overhang past the tolerance) keeps the whole step and its
+            // scrolling. The step is measured against the untrimmed viewport, so both inputs are
+            // independent of the trim and the answer is the same on every measuring pass.
+            val contentTopPaddingBaseDp = containerHeightDp * topSpacerFraction - safeTopDp
+            val listFitTrimTargetPx = homeListFitTrimPx(
+                viewportHeightPx = listViewportHeightPx - listFitTrimAppliedPx,
+                contentHeightPx = homeListContentHeightPx,
+            )
+            // The step never shrinks past 16 dp below the status bar: the header can never be
+            // pulled up under it.
+            val listFitTrimDp = minOf(
+                with(density) { listFitTrimTargetPx.toDp() },
+                (contentTopPaddingBaseDp - 16.dp).coerceAtLeast(0.dp),
+            )
+            val contentTopPaddingDp = contentTopPaddingBaseDp - listFitTrimDp
+            val listFitTrimNowPx = with(density) { listFitTrimDp.roundToPx() }
+            SideEffect {
+                if (listFitTrimNowPx != listFitTrimAppliedPx) {
+                    listFitTrimAppliedPx = listFitTrimNowPx
+                }
+            }
             // Horizontal shift of the chips row, clamped to the room the screen leaves.
             val chipsOffsetX = quickChipsOffsetXDp(
                 homePrefs.quickChipsOffsetXDp,
@@ -1415,6 +1462,13 @@ fun HomeScreen(
                             .weight(1f)
                             .clipToBounds(),
                     ) {
+                    // `userScrollEnabled` is deliberately left at its default. Switching it off for
+                    // a list that fits would also switch off the drag detection of the list's own
+                    // ScrollableNode, and with it the nested scroll dispatch the rubber band and the
+                    // swipe-up/down controller live on (see homeNestedScroll below) - vertical
+                    // navigation would stop working on exactly the list the owner looks at. A list
+                    // that fits has no scroll extent at all (rows inside the viewport, no bottom
+                    // reserve), so it cannot move under the finger anyway.
                     LazyColumn(
                         state = homeListState,
                         overscrollEffect = null,

@@ -40,6 +40,14 @@ object HomeListSnap {
      */
     const val TOLERANCE_PX = 1
 
+    /**
+     * How far the rows may overhang the list viewport and the list still counts as fitting: the
+     * same small tolerance the bottom padding is decided on ([HOME_LIST_FIT_TOLERANCE_PX]). The
+     * overhang itself is taken out of the header's top step, so a list inside this band has no
+     * scroll extent at all and is brought back to its first row instead of resting scrolled.
+     */
+    const val FIT_TOLERANCE_PX = HOME_LIST_FIT_TOLERANCE_PX
+
     /** What the list should do about the row that is cut at the top. */
     enum class Mode {
         /** Leave the list alone. */
@@ -163,14 +171,19 @@ object HomeListSnap {
      * pixels, the content padding excluded: [contentHeightPx] is the height of all rows and
      * [viewportHeightPx] the height the list was measured at. An unknown geometry (0 or less)
      * answers false, so the snap never assumes a short list it has not measured.
+     *
+     * [tolerancePx] is the small overhang that still counts as a fit - the 7 px of the owner's
+     * twelve rows are covered by the header top step, so that list has nothing to scroll and must
+     * come back to its first row. Past the tolerance the list is a long one and keeps the old
+     * behaviour.
      */
     fun listFitsOnScreen(
         contentHeightPx: Int,
         viewportHeightPx: Int,
-        tolerancePx: Int = TOLERANCE_PX,
+        tolerancePx: Int = FIT_TOLERANCE_PX,
     ): Boolean = viewportHeightPx > 0 &&
         contentHeightPx > 0 &&
-        contentHeightPx <= viewportHeightPx + tolerancePx
+        contentHeightPx <= viewportHeightPx + tolerancePx.coerceAtLeast(0)
 }
 
 /**
