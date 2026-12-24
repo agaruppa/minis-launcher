@@ -80,6 +80,9 @@ import io.github.agaruppa.minislauncher.ui.home.EditWidgetsSheet
 import io.github.agaruppa.minislauncher.ui.theme.LocalAppFontPreset
 import io.github.agaruppa.minislauncher.ui.theme.LocalHomeDarkText
 import io.github.agaruppa.minislauncher.ui.theme.LocalSheetColors
+import io.github.agaruppa.minislauncher.ui.theme.ColorSchemePreset
+import io.github.agaruppa.minislauncher.util.WallpaperBackground
+import io.github.agaruppa.minislauncher.util.WallpaperImageStore
 import io.github.agaruppa.minislauncher.util.AppLocale
 import io.github.agaruppa.minislauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.agaruppa.minislauncher.util.BottomBarMode
@@ -729,6 +732,53 @@ fun SettingsScreen(
                             },
                             onNiagaraButtonOffsetYChangeFinished = { dp ->
                                 scope.launch { prefsRepository.setNiagaraButtonOffsetYDp(dp) }
+                            },
+                        )
+
+                        SettingsCategory.COLORS -> ColorsSettingsContent(
+                            homePrefs = homePrefs,
+                            themeMode = themeMode,
+                            onOpenThemeDialog = { showThemeDialog = true },
+                            onSelectScheme = { id ->
+                                scope.launch { prefsRepository.setColorScheme(id) }
+                            },
+                            onCustomColorsChange = { background, accent ->
+                                scope.launch {
+                                    prefsRepository.setCustomColorScheme(background, accent)
+                                    prefsRepository.setColorScheme(ColorSchemePreset.CUSTOM.id)
+                                }
+                            },
+                            onWallpaperBackgroundChange = { id ->
+                                scope.launch { prefsRepository.setWallpaperBackground(id) }
+                            },
+                            onWallpaperColorChange = { hex ->
+                                scope.launch { prefsRepository.setWallpaperColor(hex) }
+                            },
+                            onWallpaperImagePicked = { uri ->
+                                scope.launch {
+                                    val name = withContext(Dispatchers.IO) {
+                                        WallpaperImageStore.import(context, uri)
+                                    }
+                                    if (name != null) {
+                                        prefsRepository.setWallpaperImage(name)
+                                    } else {
+                                        context.showToast(context.getString(R.string.settings_wallpaper_image_failed))
+                                    }
+                                }
+                            },
+                            onWallpaperImageClear = {
+                                scope.launch {
+                                    val name = homePrefs.wallpaperImage
+                                    prefsRepository.setWallpaperImage(null)
+                                    prefsRepository.setWallpaperBackground(WallpaperBackground.COLOR.id)
+                                    withContext(Dispatchers.IO) { WallpaperImageStore.clear(context, name) }
+                                }
+                            },
+                            onWallpaperBlurChangeFinished = { percent ->
+                                scope.launch { prefsRepository.setWallpaperBlurPercent(percent) }
+                            },
+                            onWallpaperDimChangeFinished = { percent ->
+                                scope.launch { prefsRepository.setWallpaperDimPercent(percent) }
                             },
                         )
 

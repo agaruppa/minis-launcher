@@ -73,6 +73,7 @@ import io.github.agaruppa.minislauncher.ui.components.AppRow
 import io.github.agaruppa.minislauncher.ui.components.ExpandableAppRow
 import io.github.agaruppa.minislauncher.ui.components.InlineNotificationActions
 import io.github.agaruppa.minislauncher.ui.theme.LocalOverlayText
+import io.github.agaruppa.minislauncher.ui.theme.OverlayCard
 import io.github.agaruppa.minislauncher.ui.theme.HomeTextColor
 import io.github.agaruppa.minislauncher.ui.theme.HomeTextColorDim
 import io.github.agaruppa.minislauncher.ui.theme.WallpaperTextShadow
@@ -534,7 +535,7 @@ fun AlphabetOverlay(
                 .size(52.dp)
                 .graphicsLayer { alpha = otherSectionsAlphaState.value }
                 .clip(CircleShape)
-                .background(Color(0xBB1C1C1E))
+                .background(OverlayCard)
                 .border(1.dp, HomeTextColor.copy(alpha = 0.22f), CircleShape)
                 .clickable(
                     interactionSource = searchBtnInteraction,

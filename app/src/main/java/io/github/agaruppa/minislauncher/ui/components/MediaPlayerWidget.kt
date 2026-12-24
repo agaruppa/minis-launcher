@@ -40,6 +40,8 @@ import io.github.agaruppa.minislauncher.data.media.MediaPlaybackState
 import io.github.agaruppa.minislauncher.ui.theme.HomeTextColor
 import io.github.agaruppa.minislauncher.ui.theme.HomeTextColorDim
 import io.github.agaruppa.minislauncher.ui.theme.WallpaperTextShadow
+import io.github.agaruppa.minislauncher.ui.theme.OverlayCard
+import io.github.agaruppa.minislauncher.ui.theme.OverlayCardStrong
 
 @Composable
 fun MediaPlayerWidget(
@@ -56,7 +58,7 @@ fun MediaPlayerWidget(
         modifier = modifier
             .fillMaxWidth()
             .clip(cardShape)
-            .background(Color(0xCC16161A))
+            .background(OverlayCard)
             .border(1.dp, Color.White.copy(alpha = 0.14f), cardShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -72,7 +74,7 @@ fun MediaPlayerWidget(
             modifier = Modifier
                 .size(52.dp)
                 .clip(artShape)
-                .background(Color(0xCC1C1C20))
+                .background(OverlayCardStrong)
                 .border(0.75.dp, Color.White.copy(alpha = 0.14f), artShape),
             contentAlignment = Alignment.Center,
         ) {

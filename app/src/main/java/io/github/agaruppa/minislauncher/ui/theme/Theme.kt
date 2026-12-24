@@ -4,13 +4,10 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.isSpecified
@@ -26,37 +23,16 @@ val LocalAppFontFamily = staticCompositionLocalOf<FontFamily?> { null }
 /** Stored id behind [LocalAppFontFamily], so the clock can resolve "inherit" to a preset id. */
 val LocalAppFontPreset = staticCompositionLocalOf { AppFontPreset.DEFAULT.id }
 
-private val LightColorScheme = lightColorScheme(
-    primary = AccentBlueDark,
-    onPrimary = Color.White,
-    secondary = AccentBlueDark,
-    onSecondary = Color.White,
-    background = LightBackground,
-    onBackground = LightOnBackground,
-    surface = LightSurface,
-    onSurface = LightOnSurface,
-    surfaceVariant = LightSurfaceVariant,
-    onSurfaceVariant = LightOnSurfaceVariant,
-    outlineVariant = DividerLight,
-)
-
-private val DarkColorScheme = darkColorScheme(
-    primary = AccentBlue,
-    onPrimary = Color(0xFF0F1114),
-    secondary = AccentBlue,
-    onSecondary = Color(0xFF0F1114),
-    background = DarkBackground,
-    onBackground = DarkOnBackground,
-    surface = DarkSurface,
-    onSurface = DarkOnSurface,
-    surfaceVariant = DarkSurfaceVariant,
-    onSurfaceVariant = DarkOnSurfaceVariant,
-    outlineVariant = DividerDark,
-)
-
+/**
+ * Launcher theme. [palette] is the colour scheme picked in Settings → Colors; null keeps the
+ * built-in Minis palette of the matching polarity, so previews and tests can call the theme
+ * without a store.
+ */
 @Composable
 fun OpenLauncherTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    /** Colour scheme from Settings → Colors; null falls back to the default Minis palette. */
+    palette: AppPalette? = null,
     fontScale: Float = 1f,
     /** Launcher-wide font; null keeps the built-in Josefin Sans / Work Sans typography. */
     fontFamily: FontFamily? = null,
@@ -64,12 +40,15 @@ fun OpenLauncherTheme(
     fontPresetId: String = AppFontPreset.DEFAULT.id,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val resolvedPalette = palette ?: if (darkTheme) AppPalettes.MinisDark else AppPalettes.MinisLight
+    val colorScheme = remember(resolvedPalette) { resolvedPalette.toMaterialColorScheme() }
+    val sheetColors = remember(resolvedPalette) { resolvedPalette.toSheetColors() }
 
     val typography = remember(fontScale, fontFamily) { scaledTypography(fontScale, fontFamily) }
 
     CompositionLocalProvider(
-        LocalSheetColors provides if (darkTheme) DarkSheetColors else LightSheetColors,
+        LocalSheetColors provides sheetColors,
+        LocalAppPalette provides resolvedPalette,
         LocalAppFontFamily provides fontFamily,
         LocalAppFontPreset provides fontPresetId,
     ) {

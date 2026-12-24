@@ -54,6 +54,11 @@ import io.github.agaruppa.minislauncher.util.FolderIconStyle
 import io.github.agaruppa.minislauncher.util.HomeSwipeAction
 import io.github.agaruppa.minislauncher.util.HomeSwipeUpAction
 import io.github.agaruppa.minislauncher.util.ThemeMode
+import io.github.agaruppa.minislauncher.util.WallpaperBackground
+import io.github.agaruppa.minislauncher.ui.theme.ColorSchemePreset
+import io.github.agaruppa.minislauncher.ui.theme.CustomColorScheme
+import io.github.agaruppa.minislauncher.ui.theme.DEFAULT_DESKTOP_COLOR_HEX
+import io.github.agaruppa.minislauncher.ui.theme.normalizeDesktopColorHex
 import io.github.agaruppa.minislauncher.util.VibrationStrength
 import io.github.agaruppa.minislauncher.util.WebSearchEngine
 import io.github.agaruppa.minislauncher.util.clampClockSizeSp
@@ -101,6 +106,18 @@ data class HomePrefs(
     val inlineNotificationsFolders: Boolean = false,
     val inlineNotificationsAppList: Boolean = false,
     val wallpaperDimPercent: Int = 0,
+    /** Colour scheme of the whole launcher (Settings → Colors), as [ColorSchemePreset.id]. */
+    val colorScheme: String = ColorSchemePreset.DEFAULT.id,
+    /** The owner's own scheme, `#RRGGBB:#AABBCC`; only read when [colorScheme] is "custom". */
+    val customColorScheme: String = CustomColorScheme.DEFAULT.serialize(),
+    /** What fills Home behind the content: "system", "color" or "image". */
+    val wallpaperBackground: String = WallpaperBackground.DEFAULT.id,
+    /** Solid desktop colour, `#RRGGBB`; the default is the Minis dark background. */
+    val wallpaperColor: String = DEFAULT_DESKTOP_COLOR_HEX,
+    /** File name of the picked desktop picture inside the launcher's private storage. */
+    val wallpaperImage: String? = null,
+    /** Softness of the desktop picture, in percent; 0 keeps it sharp. */
+    val wallpaperBlurPercent: Int = 0,
     val clockStyle: String = ClockStyle.OUTLINE.id,
     val clockFormat: String = ClockFormat.SYSTEM.id,
     /** Size of the Home clock digits, in sp; every clock style scales with it. */
@@ -249,6 +266,18 @@ class PrefsRepository internal constructor(
         val INLINE_NOTIFICATIONS_FOLDERS = booleanPreferencesKey("inline_notifications_folders")
         val INLINE_NOTIFICATIONS_APP_LIST = booleanPreferencesKey("inline_notifications_app_list")
         val WALLPAPER_DIM_PERCENT = intPreferencesKey("wallpaper_dim_percent")
+        /** Launcher colour scheme: "minis", "graphite", "midnight", "oled", "warm", "cool", "dynamic" or "custom". */
+        val COLOR_SCHEME = stringPreferencesKey("color_scheme")
+        /** The owner's own colours, `#RRGGBB:#AABBCC` (background first). */
+        val CUSTOM_COLOR_SCHEME = stringPreferencesKey("custom_color_scheme")
+        /** Desktop background: "system", "color" or "image". */
+        val WALLPAPER_BACKGROUND = stringPreferencesKey("wallpaper_background")
+        /** Solid desktop colour, `#RRGGBB`. */
+        val WALLPAPER_COLOR = stringPreferencesKey("wallpaper_color")
+        /** File name of the picked desktop picture in `filesDir/wallpaper`. */
+        val WALLPAPER_IMAGE = stringPreferencesKey("wallpaper_image")
+        /** Blur of the desktop picture, percent 0..100. */
+        val WALLPAPER_BLUR_PERCENT = intPreferencesKey("wallpaper_blur_percent")
         val CLOCK_STYLE = stringPreferencesKey("clock_style")
         val CLOCK_FORMAT = stringPreferencesKey("clock_format")
         /** Home clock digit size, in sp. */
@@ -364,6 +393,12 @@ class PrefsRepository internal constructor(
             INLINE_NOTIFICATIONS_FOLDERS,
             INLINE_NOTIFICATIONS_APP_LIST,
             WALLPAPER_DIM_PERCENT,
+            COLOR_SCHEME,
+            CUSTOM_COLOR_SCHEME,
+            WALLPAPER_BACKGROUND,
+            WALLPAPER_COLOR,
+            WALLPAPER_IMAGE,
+            WALLPAPER_BLUR_PERCENT,
             CLOCK_STYLE,
             CLOCK_FORMAT,
             CLOCK_SIZE_SP,
@@ -508,6 +543,12 @@ class PrefsRepository internal constructor(
             inlineNotificationsFolders = p[INLINE_NOTIFICATIONS_FOLDERS] ?: false,
             inlineNotificationsAppList = p[INLINE_NOTIFICATIONS_APP_LIST] ?: false,
             wallpaperDimPercent = (p[WALLPAPER_DIM_PERCENT] ?: 0).coerceIn(0, 70),
+            colorScheme = ColorSchemePreset.fromId(p[COLOR_SCHEME]).id,
+            customColorScheme = CustomColorScheme.parse(p[CUSTOM_COLOR_SCHEME]).serialize(),
+            wallpaperBackground = WallpaperBackground.fromId(p[WALLPAPER_BACKGROUND]).id,
+            wallpaperColor = normalizeDesktopColorHex(p[WALLPAPER_COLOR]) ?: DEFAULT_DESKTOP_COLOR_HEX,
+            wallpaperImage = p[WALLPAPER_IMAGE]?.takeIf { it.isNotBlank() },
+            wallpaperBlurPercent = (p[WALLPAPER_BLUR_PERCENT] ?: 0).coerceIn(0, 100),
             clockStyle = p[CLOCK_STYLE] ?: ClockStyle.OUTLINE.id,
             clockFormat = ClockFormat.fromId(p[CLOCK_FORMAT]).id,
             clockSizeSp = p[CLOCK_SIZE_SP]?.let(::clampClockSizeSp) ?: DEFAULT_CLOCK_SIZE_SP,
@@ -670,6 +711,50 @@ class PrefsRepository internal constructor(
 
     suspend fun setWallpaperDimPercent(percent: Int) {
         dataStore.edit { it[WALLPAPER_DIM_PERCENT] = percent.coerceIn(0, 70) }
+    }
+
+    /** Launcher colour scheme (Settings → Colors). Unknown ids fall back to Minis. */
+    suspend fun setColorScheme(presetId: String) {
+        val id = ColorSchemePreset.fromId(presetId).id
+        dataStore.edit { it[COLOR_SCHEME] = id }
+    }
+
+    /** The owner's own colours, stored as `#RRGGBB:#AABBCC`. */
+    suspend fun setCustomColorScheme(background: String, accent: String) {
+        val normalized = CustomColorScheme.normalize("$background:$accent") ?: return
+        dataStore.edit { it[CUSTOM_COLOR_SCHEME] = normalized }
+    }
+
+    /** Desktop background: system wallpaper, solid colour or a picture. */
+    suspend fun setWallpaperBackground(modeId: String) {
+        val id = WallpaperBackground.fromId(modeId).id
+        dataStore.edit { it[WALLPAPER_BACKGROUND] = id }
+    }
+
+    /** Solid desktop colour; a value the launcher cannot read is ignored. */
+    suspend fun setWallpaperColor(hex: String) {
+        val normalized = normalizeDesktopColorHex(hex) ?: return
+        dataStore.edit {
+            it[WALLPAPER_COLOR] = normalized
+            it[WALLPAPER_BACKGROUND] = WallpaperBackground.COLOR.id
+        }
+    }
+
+    /** File name of the picked desktop picture inside `filesDir/wallpaper`, or null to drop it. */
+    suspend fun setWallpaperImage(name: String?) {
+        dataStore.edit {
+            if (name.isNullOrBlank()) {
+                it.remove(WALLPAPER_IMAGE)
+            } else {
+                it[WALLPAPER_IMAGE] = name
+                it[WALLPAPER_BACKGROUND] = WallpaperBackground.IMAGE.id
+            }
+        }
+    }
+
+    /** Blur of the desktop picture, percent. */
+    suspend fun setWallpaperBlurPercent(percent: Int) {
+        dataStore.edit { it[WALLPAPER_BLUR_PERCENT] = percent.coerceIn(0, 100) }
     }
 
     suspend fun setClockStyle(styleId: String) {

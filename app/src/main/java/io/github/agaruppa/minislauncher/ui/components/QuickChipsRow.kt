@@ -39,11 +39,11 @@ import io.github.agaruppa.minislauncher.data.model.QuickChipAction
 import io.github.agaruppa.minislauncher.ui.home.ResolvedQuickChip
 import io.github.agaruppa.minislauncher.ui.theme.HomeTextColor
 import io.github.agaruppa.minislauncher.ui.theme.HomeTextColorDim
+import io.github.agaruppa.minislauncher.ui.theme.OverlayCard
+import io.github.agaruppa.minislauncher.ui.theme.OverlayCardBorder
+import io.github.agaruppa.minislauncher.ui.theme.OverlayCardBorderStrong
+import io.github.agaruppa.minislauncher.ui.theme.OverlayCardStrong
 
-private val ChipFill = Color(0xCC16161A)
-private val ChipFillUnread = Color(0xE0222228)
-private val ChipBorder = Color.White.copy(alpha = 0.14f)
-private val ChipBorderHighlight = Color.White.copy(alpha = 0.55f)
 private val ChipOnWhiteInk = Color(0xFF141416)
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -117,16 +117,16 @@ fun QuickChipsRow(
                             .background(
                                 when {
                                     torchActive -> Color.White
-                                    hubUnread -> ChipFillUnread
-                                    else -> ChipFill
+                                    hubUnread -> OverlayCardStrong
+                                    else -> OverlayCard
                                 }
                             )
                             .border(
                                 width = 1.dp,
                                 color = when {
                                     torchActive -> Color.White
-                                    hubUnread -> ChipBorderHighlight
-                                    else -> ChipBorder
+                                    hubUnread -> OverlayCardBorderStrong
+                                    else -> OverlayCardBorder
                                 },
                                 shape = chipShape,
                             )
@@ -172,8 +172,8 @@ fun QuickChipsRow(
                     Row(
                         modifier = Modifier
                             .clip(chipShape)
-                            .background(ChipFill)
-                            .border(1.dp, ChipBorder, chipShape)
+                            .background(OverlayCard)
+                            .border(1.dp, OverlayCardBorder, chipShape)
                             .combinedClickable(
                                 onClick = { onAppClick(item.app) },
                                 onLongClick = {

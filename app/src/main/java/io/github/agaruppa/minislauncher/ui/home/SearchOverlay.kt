@@ -91,6 +91,7 @@ import io.github.agaruppa.minislauncher.ui.theme.HomeTextColor
 import io.github.agaruppa.minislauncher.ui.theme.HomeTextColorDim
 import io.github.agaruppa.minislauncher.ui.theme.LocalUse24hClock
 import io.github.agaruppa.minislauncher.ui.theme.WallpaperTextShadow
+import io.github.agaruppa.minislauncher.ui.theme.OverlayCard
 import io.github.agaruppa.minislauncher.util.Calculator
 import io.github.agaruppa.minislauncher.util.ScheduleTime
 import io.github.agaruppa.minislauncher.util.showToast
@@ -268,7 +269,7 @@ fun SearchOverlay(
 
             Surface(
                 shape = RoundedCornerShape(28.dp),
-                color = Color(0x991C1C1E),
+                color = OverlayCard,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
@@ -689,7 +690,7 @@ fun SearchOverlay(
                 modifier = Modifier
                     .size(52.dp)
                     .clip(CircleShape)
-                    .background(Color(0xCC242426))
+                    .background(OverlayCard)
                     .border(1.dp, HomeTextColor.copy(alpha = 0.24f), CircleShape)
                     .clickable {
                         focusRequester.requestFocus()

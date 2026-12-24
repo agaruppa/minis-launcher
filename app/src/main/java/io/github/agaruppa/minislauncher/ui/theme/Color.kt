@@ -31,6 +31,14 @@ data class OverlayTextColors(
     val listScrim: Color = Color.Black.copy(alpha = 0.16f),
     /** True when the text is dark (light wallpaper or light sheet). */
     val isDarkText: Boolean = false,
+    /** Translucent card drawn straight over the desktop background (glance cards, chips). */
+    val card: Color = Color(0xCC16161A),
+    /** Heavier card: an unread hub chip, a search result panel. */
+    val cardStrong: Color = Color(0xE0222228),
+    /** Hairline border of [card]. */
+    val cardBorder: Color = Color.White.copy(alpha = 0.14f),
+    /** Highlighted border (due task, unread chip, highlighted card). */
+    val cardBorderStrong: Color = Color.White.copy(alpha = 0.55f),
 )
 
 val WallpaperOverlayText = OverlayTextColors(

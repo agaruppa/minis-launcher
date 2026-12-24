@@ -47,6 +47,11 @@ import io.github.agaruppa.minislauncher.util.normalizeButtonUrl
 import io.github.agaruppa.minislauncher.util.FavoritesDisplayMode
 import io.github.agaruppa.minislauncher.util.FolderIconStyle
 import io.github.agaruppa.minislauncher.util.ThemeMode
+import io.github.agaruppa.minislauncher.util.WallpaperBackground
+import io.github.agaruppa.minislauncher.util.isSafeFileName
+import io.github.agaruppa.minislauncher.ui.theme.ColorSchemePreset
+import io.github.agaruppa.minislauncher.ui.theme.CustomColorScheme
+import io.github.agaruppa.minislauncher.ui.theme.normalizeDesktopColorHex
 import io.github.agaruppa.minislauncher.util.VibrationStrength
 import io.github.agaruppa.minislauncher.util.WebSearchEngine
 
@@ -98,6 +103,7 @@ sealed class BackupSetting(val name: String) {
             Number(PrefsRepository.HOME_TEXT_SIZE_SP, MIN_AREA_TEXT_SP..MAX_AREA_TEXT_SP),
             Number(PrefsRepository.DRAWER_TEXT_SIZE_SP, MIN_AREA_TEXT_SP..MAX_AREA_TEXT_SP),
             Number(PrefsRepository.WALLPAPER_DIM_PERCENT, 0..70),
+            Number(PrefsRepository.WALLPAPER_BLUR_PERCENT, 0..100),
             Number(PrefsRepository.CLOCK_SIZE_SP, MIN_CLOCK_SIZE_SP..MAX_CLOCK_SIZE_SP),
             Number(PrefsRepository.DATE_TEXT_SIZE_SP, MIN_DATE_TEXT_SIZE_SP..MAX_DATE_TEXT_SIZE_SP),
             Number(
@@ -140,6 +146,22 @@ sealed class BackupSetting(val name: String) {
                 VibrationStrength.entries.idOrNull(id) { it.id }
             },
             Choice(PrefsRepository.THEME_MODE) { id -> ThemeMode.entries.idOrNull(id) { it.id } },
+            // Colors: the scheme id, the owner's own `#RRGGBB:#AABBCC` and the desktop background.
+            Choice(PrefsRepository.COLOR_SCHEME) { id ->
+                ColorSchemePreset.entries.idOrNull(id) { it.id }
+            },
+            Choice(PrefsRepository.CUSTOM_COLOR_SCHEME) { value ->
+                CustomColorScheme.normalize(value)
+            },
+            Choice(PrefsRepository.WALLPAPER_BACKGROUND) { id ->
+                WallpaperBackground.entries.idOrNull(id) { it.id }
+            },
+            Choice(PrefsRepository.WALLPAPER_COLOR) { value -> normalizeDesktopColorHex(value) },
+            // Only the plain file name travels; the picture itself stays on the phone and a
+            // missing file falls back to the solid colour after a restore.
+            Choice(PrefsRepository.WALLPAPER_IMAGE) { name ->
+                name.trim().takeIf { it.isSafeFileName() }
+            },
             Choice(PrefsRepository.CLOCK_STYLE) { id -> ClockStyle.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.CLOCK_FORMAT) { id -> ClockFormat.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.CLOCK_FONT_PRESET) { id -> ClockFontPreset.entries.idOrNull(id) { it.id } },

@@ -1,5 +1,8 @@
 package io.github.agaruppa.minislauncher.ui.components
 
+import io.github.agaruppa.minislauncher.ui.theme.OverlayCard
+import io.github.agaruppa.minislauncher.ui.theme.OverlayCardBorder
+import io.github.agaruppa.minislauncher.ui.theme.OverlayInk
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -92,8 +95,8 @@ private fun HomeBottomPill(
             .fillMaxWidth()
             .height(56.dp)
             .clip(pillShape)
-            .background(Color(0xCC16161A))
-            .border(1.dp, Color.White.copy(alpha = 0.14f), pillShape)
+            .background(OverlayCard)
+            .border(1.dp, OverlayCardBorder, pillShape)
             .padding(start = 18.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -103,7 +106,7 @@ private fun HomeBottomPill(
                 .fillMaxHeight()
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
-                    indication = ripple(bounded = true, color = Color.White.copy(alpha = 0.16f)),
+                    indication = ripple(bounded = true, color = OverlayInk.copy(alpha = 0.16f)),
                     onClick = onMainClick,
                 ),
             verticalAlignment = Alignment.CenterVertically,
@@ -111,14 +114,14 @@ private fun HomeBottomPill(
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = null,
-                tint = Color.White,
+                tint = OverlayInk,
                 modifier = Modifier.size(20.dp),
             )
             Spacer(modifier = Modifier.width(14.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyLarge,
-                color = Color.White.copy(alpha = 0.88f),
+                color = OverlayInk.copy(alpha = 0.88f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -140,7 +143,7 @@ private fun PillActionButton(
             .clip(CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(bounded = true, color = Color.White.copy(alpha = 0.22f)),
+                indication = ripple(bounded = true, color = OverlayInk.copy(alpha = 0.22f)),
                 onClick = onClick,
             ),
         contentAlignment = Alignment.Center,
@@ -148,7 +151,7 @@ private fun PillActionButton(
         Icon(
             painter = painterResource(iconRes),
             contentDescription = contentDescription,
-            tint = Color.White,
+            tint = OverlayInk,
             modifier = Modifier.size(20.dp),
         )
     }

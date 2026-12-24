@@ -32,9 +32,19 @@ import io.github.agaruppa.minislauncher.data.widget.REQUEST_CONFIGURE_WIDGET
 import io.github.agaruppa.minislauncher.data.widget.WidgetProviderItem
 import io.github.agaruppa.minislauncher.data.widget.canStartAddWidget
 import io.github.agaruppa.minislauncher.ui.components.LocalAppLocale
+import io.github.agaruppa.minislauncher.ui.home.DesktopBackground
 import io.github.agaruppa.minislauncher.ui.home.HomeScreen
+import io.github.agaruppa.minislauncher.ui.home.LauncherBackground
+import io.github.agaruppa.minislauncher.ui.home.desktopPrefersDarkText
 import io.github.agaruppa.minislauncher.ui.settings.SettingsScreen
+import io.github.agaruppa.minislauncher.ui.theme.ColorSchemePreset
+import io.github.agaruppa.minislauncher.ui.theme.CustomColorScheme
+import io.github.agaruppa.minislauncher.ui.theme.DEFAULT_DESKTOP_COLOR_HEX
 import io.github.agaruppa.minislauncher.ui.theme.OpenLauncherTheme
+import io.github.agaruppa.minislauncher.ui.theme.isDarkPalette
+import io.github.agaruppa.minislauncher.ui.theme.paletteFor
+import io.github.agaruppa.minislauncher.ui.theme.rememberDynamicPalette
+import io.github.agaruppa.minislauncher.util.WallpaperBackground
 import io.github.agaruppa.minislauncher.util.AppFontPreset
 import io.github.agaruppa.minislauncher.util.resolveAppFontFamily
 import io.github.agaruppa.minislauncher.util.AppLocale
@@ -51,6 +61,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import io.github.agaruppa.minislauncher.util.ThemeMode
 import io.github.agaruppa.minislauncher.ui.theme.LocalHomeDarkText
 import io.github.agaruppa.minislauncher.util.rememberWallpaperSupportsDarkText
@@ -161,19 +174,61 @@ class MainActivity : ComponentActivity() {
         setContent {
             val fontScale by prefsRepository.textSizeScale.collectAsState(initial = 1f)
             val themeMode by prefsRepository.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
-            val darkTheme = when (themeMode) {
-                ThemeMode.SYSTEM -> isSystemInDarkTheme()
-                ThemeMode.DARK -> true
-                ThemeMode.LIGHT -> false
-            }
+            val systemDark = isSystemInDarkTheme()
             val wallpaperDimFlow = remember {
                 prefsRepository.homePrefs.map { it.wallpaperDimPercent }.distinctUntilChanged()
             }
             val wallpaperDimPercent by wallpaperDimFlow.collectAsState(initial = 0)
-            val homeDarkText = shouldUseDarkHomeText(
+            val colorFlow = remember {
+                prefsRepository.homePrefs
+                    .map { Triple(it.colorScheme, it.customColorScheme, it.wallpaperBackground to (it.wallpaperColor to (it.wallpaperImage to it.wallpaperBlurPercent))) }
+                    .distinctUntilChanged()
+            }
+            val colors by colorFlow.collectAsState(
+                initial = Triple(
+                    ColorSchemePreset.DEFAULT.id,
+                    CustomColorScheme.DEFAULT.serialize(),
+                    WallpaperBackground.SYSTEM.id to (DEFAULT_DESKTOP_COLOR_HEX to (null to 0)),
+                ),
+            )
+            val colorPreset = ColorSchemePreset.fromId(colors.first)
+            val paletteDark = isDarkPalette(themeMode, colorPreset, systemDark)
+            val dynamicPalette = if (colorPreset == ColorSchemePreset.DYNAMIC) {
+                rememberDynamicPalette(paletteDark)
+            } else {
+                null
+            }
+            val palette = remember(colorPreset, colors.second, paletteDark, dynamicPalette) {
+                paletteFor(
+                    preset = colorPreset,
+                    custom = CustomColorScheme.parse(colors.second),
+                    darkTheme = paletteDark,
+                    dynamic = dynamicPalette,
+                )
+            }
+            // The palette decides the polarity of the whole launcher (Settings, dialogs, sheets).
+            val darkTheme = palette.isDark
+            val desktopBackground = remember(colors.third) {
+                val (mode, rest) = colors.third
+                val (hex, imageAndBlur) = rest
+                DesktopBackground(
+                    mode = WallpaperBackground.fromId(mode),
+                    colorHex = hex,
+                    imageName = imageAndBlur.first,
+                    blurPercent = imageAndBlur.second,
+                )
+            }
+            val wallpaperDarkText = shouldUseDarkHomeText(
                 wallpaperSupportsDarkText = rememberWallpaperSupportsDarkText(),
                 wallpaperDimPercent = wallpaperDimPercent,
             )
+            // A launcher-drawn background decides text polarity itself; the system wallpaper
+            // keeps the contrast hint of the platform.
+            val homeDarkText = if (desktopBackground.drawnByLauncher) {
+                desktopPrefersDarkText(desktopBackground, palette)
+            } else {
+                wallpaperDarkText
+            }
             val widgetController = remember(this) {
                 object : WidgetActionController {
                     override fun addWidget(item: WidgetProviderItem) {
@@ -197,6 +252,7 @@ class MainActivity : ComponentActivity() {
             }
             OpenLauncherTheme(
                 darkTheme = darkTheme,
+                palette = palette,
                 fontScale = fontScale,
                 fontFamily = appFontFamily,
                 fontPresetId = appFont.first,
@@ -222,20 +278,26 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    NavHost(
-                        navController = navController,
-                        startDestination = "home",
-                    ) {
-                        composable("home") {
-                            BackHandler { }
-                            HomeScreen(
-                                onNavigateToSettings = { navController.navigate("settings") },
-                            )
-                        }
-                        composable("settings") {
-                            SettingsScreen(
-                                onBack = { navController.popBackStack() },
-                            )
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        LauncherBackground(
+                            background = desktopBackground,
+                            palette = palette,
+                        )
+                        NavHost(
+                            navController = navController,
+                            startDestination = "home",
+                        ) {
+                            composable("home") {
+                                BackHandler { }
+                                HomeScreen(
+                                    onNavigateToSettings = { navController.navigate("settings") },
+                                )
+                            }
+                            composable("settings") {
+                                SettingsScreen(
+                                    onBack = { navController.popBackStack() },
+                                )
+                            }
                         }
                     }
                 }

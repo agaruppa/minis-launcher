@@ -46,11 +46,11 @@ import io.github.agaruppa.minislauncher.data.calendar.UpcomingGlanceItem
 import io.github.agaruppa.minislauncher.data.model.TodoTask
 import io.github.agaruppa.minislauncher.ui.theme.HomeTextColor
 import io.github.agaruppa.minislauncher.ui.theme.HomeTextColorDim
+import io.github.agaruppa.minislauncher.ui.theme.OverlayCard
+import io.github.agaruppa.minislauncher.ui.theme.OverlayCardBorder
+import io.github.agaruppa.minislauncher.ui.theme.OverlayCardBorderStrong
 import io.github.agaruppa.minislauncher.util.ScheduleTime
 
-private val GlanceCardBackground = Color(0xCC16161A)
-private val GlanceCardBorder = Color.White.copy(alpha = 0.14f)
-private val GlanceBorderHighlight = Color.White.copy(alpha = 0.55f)
 
 @Composable
 fun HomeGlanceSection(
@@ -138,7 +138,7 @@ private fun UpcomingGlanceCard(
     val locale = rememberAppLocale()
     val labels = rememberScheduleLabels()
     val shape = RoundedCornerShape(18.dp)
-    val borderColor = if (item.isDueNow) GlanceBorderHighlight else GlanceCardBorder
+    val borderColor = if (item.isDueNow) OverlayCardBorderStrong else OverlayCardBorder
     val borderWidth = if (item.isDueNow) 1.25.dp else 1.dp
 
     val prefix = if (item.isDueNow) {
@@ -165,7 +165,7 @@ private fun UpcomingGlanceCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(GlanceCardBackground)
+            .background(OverlayCard)
             .border(borderWidth, borderColor, shape)
             .combinedClickable(
                 onClick = onCardClick,
@@ -286,8 +286,8 @@ private fun TodoGlanceCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(GlanceCardBackground)
-            .border(1.dp, GlanceCardBorder, shape)
+            .background(OverlayCard)
+            .border(1.dp, OverlayCardBorder, shape)
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Row(

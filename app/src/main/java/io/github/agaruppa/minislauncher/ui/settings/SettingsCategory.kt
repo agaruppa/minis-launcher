@@ -44,6 +44,11 @@ internal enum class SettingsCategory(
         subtitleRes = R.string.settings_category_niagara_button_desc,
         iconRes = R.drawable.ic_add,
     ),
+    COLORS(
+        titleRes = R.string.settings_section_colors,
+        subtitleRes = R.string.settings_category_colors_desc,
+        iconRes = R.drawable.ic_colors,
+    ),
     APPEARANCE(
         titleRes = R.string.settings_section_appearance,
         subtitleRes = R.string.settings_category_appearance_desc,
@@ -85,6 +90,7 @@ internal fun SettingsCategory.needsAttention(
     SettingsCategory.ICONS,
     SettingsCategory.FOLDERS,
     SettingsCategory.NIAGARA_BUTTON,
+    SettingsCategory.COLORS,
     SettingsCategory.APPEARANCE,
     SettingsCategory.VIBRATION,
     SettingsCategory.SYSTEM_AND_BACKUP,

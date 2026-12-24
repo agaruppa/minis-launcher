@@ -63,6 +63,7 @@ import io.github.agaruppa.minislauncher.data.model.RailEntry
 import io.github.agaruppa.minislauncher.ui.theme.LocalOverlayText
 import io.github.agaruppa.minislauncher.ui.theme.HomeTextColor
 import io.github.agaruppa.minislauncher.ui.theme.WallpaperTextShadow
+import io.github.agaruppa.minislauncher.ui.theme.OverlayCard
 import io.github.agaruppa.minislauncher.util.HapticTicker
 import kotlin.math.PI
 import kotlin.math.abs
@@ -941,7 +942,7 @@ fun NiagaraWaveRail(
                 Box(
                     modifier = Modifier
                         .size(metrics.bubbleInnerSizeDp.dp)
-                        .background(Color(0xCC1C1C1E), CircleShape)
+                        .background(OverlayCard, CircleShape)
                         .border(1.dp, HomeTextColor.copy(alpha = 0.28f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {

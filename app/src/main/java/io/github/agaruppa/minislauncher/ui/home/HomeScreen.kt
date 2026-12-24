@@ -138,6 +138,7 @@ import io.github.agaruppa.minislauncher.ui.components.RailSide
 import io.github.agaruppa.minislauncher.ui.components.resolveDualRailVisibility
 import io.github.agaruppa.minislauncher.ui.theme.AreaTextScale
 import io.github.agaruppa.minislauncher.ui.theme.HomeTextColorDim
+import io.github.agaruppa.minislauncher.ui.theme.LocalAppPalette
 import io.github.agaruppa.minislauncher.ui.theme.LocalOverlayText
 import io.github.agaruppa.minislauncher.ui.theme.WallpaperTextShadow
 import io.github.agaruppa.minislauncher.util.AppIconCache
@@ -932,13 +933,17 @@ fun HomeScreen(
     val bottomBarMode = BottomBarMode.fromId(homePrefs.bottomBarMode)
     val webSearchEngine = WebSearchEngine.fromId(homePrefs.webSearchEngine)
     val homeDarkText = LocalHomeDarkText.current
+    val palette = LocalAppPalette.current
+    val overlayTextColors = remember(palette, homeDarkText) {
+        palette.toOverlayTextColors(homeDarkText)
+    }
     val use24hClock = remember(homePrefs.clockFormat, nowMillis, context) {
         ClockFormat.fromId(homePrefs.clockFormat).is24Hour(context)
     }
     CompositionLocalProvider(
         LocalUse24hClock provides use24hClock,
         LocalIconPackKey provides activeIconPackKey,
-        LocalOverlayText provides if (homeDarkText) LightWallpaperOverlayText else WallpaperOverlayText,
+        LocalOverlayText provides overlayTextColors,
         LocalInvertOutlineIcons provides homeDarkText,
     ) {
         Box(
