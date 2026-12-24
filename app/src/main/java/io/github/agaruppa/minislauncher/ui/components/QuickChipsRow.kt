@@ -37,8 +37,8 @@ import io.github.agaruppa.minislauncher.R
 import io.github.agaruppa.minislauncher.data.model.AppInfo
 import io.github.agaruppa.minislauncher.data.model.QuickChipAction
 import io.github.agaruppa.minislauncher.ui.home.ResolvedQuickChip
-import io.github.agaruppa.minislauncher.ui.theme.HomeTextColor
-import io.github.agaruppa.minislauncher.ui.theme.HomeTextColorDim
+import io.github.agaruppa.minislauncher.ui.theme.OverlayInk
+import io.github.agaruppa.minislauncher.ui.theme.OverlayInkDim
 import io.github.agaruppa.minislauncher.ui.theme.OverlayCard
 import io.github.agaruppa.minislauncher.ui.theme.OverlayCardBorder
 import io.github.agaruppa.minislauncher.ui.theme.OverlayCardBorderStrong
@@ -146,8 +146,8 @@ fun QuickChipsRow(
                                 contentDescription = null,
                                 tint = when {
                                     torchActive -> ChipOnWhiteInk
-                                    hubUnread -> HomeTextColor
-                                    else -> HomeTextColorDim
+                                    hubUnread -> OverlayInk
+                                    else -> OverlayInkDim
                                 },
                                 modifier = Modifier.size(14.dp),
                             )
@@ -159,8 +159,8 @@ fun QuickChipsRow(
                             fontWeight = if (isHighlighted) FontWeight.SemiBold else FontWeight.Medium,
                             color = when {
                                 torchActive -> ChipOnWhiteInk
-                                hubUnread -> HomeTextColor
-                                else -> HomeTextColorDim
+                                hubUnread -> OverlayInk
+                                else -> OverlayInkDim
                             },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -189,7 +189,7 @@ fun QuickChipsRow(
                         Text(
                             text = item.app.appLabel,
                             style = MaterialTheme.typography.labelLarge,
-                            color = HomeTextColor.copy(alpha = 0.90f),
+                            color = OverlayInk.copy(alpha = 0.90f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

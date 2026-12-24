@@ -69,8 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.agaruppa.minislauncher.data.model.AppInfo
 import io.github.agaruppa.minislauncher.data.notification.formatNotificationBadge
-import io.github.agaruppa.minislauncher.ui.theme.HomeTextColor
-import io.github.agaruppa.minislauncher.ui.theme.HomeTextColorDim
+import io.github.agaruppa.minislauncher.ui.theme.LocalAppPalette
 import io.github.agaruppa.minislauncher.ui.theme.LocalOverlayText
 import io.github.agaruppa.minislauncher.ui.theme.WallpaperTextShadow
 import io.github.agaruppa.minislauncher.util.AppIconCache
@@ -485,16 +484,20 @@ internal fun NotificationCountBadge(
     badgeStyle: TextStyle,
     modifier: Modifier = Modifier,
 ) {
+    // The pill is the palette's overlay ink, the count is painted in the palette background:
+    // a light pill with dark digits on dark schemes and the other way round on light ones.
+    val pill = LocalOverlayText.current.text
+    val digits = LocalAppPalette.current.background
     Box(
         modifier = modifier
             .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
             .background(
-                color = HomeTextColor,
+                color = pill,
                 shape = CircleShape,
             )
             .border(
                 width = 1.5.dp,
-                color = Color(0xE60D0D10),
+                color = digits.copy(alpha = 0.90f),
                 shape = CircleShape,
             )
             .padding(horizontal = 4.dp, vertical = 1.dp),
@@ -503,7 +506,7 @@ internal fun NotificationCountBadge(
         Text(
             text = badgeLabel,
             style = badgeStyle,
-            color = Color(0xFF0D0D10),
+            color = digits,
             maxLines = 1,
         )
     }

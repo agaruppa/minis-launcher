@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import io.github.agaruppa.minislauncher.R
 import io.github.agaruppa.minislauncher.util.ThemeMode
+import kotlin.math.abs
 import kotlin.math.max
 
 /**
@@ -594,6 +595,36 @@ fun AppPalette.preview(): PalettePreview = PalettePreview(
     accent = primary,
     ink = onBackground,
 )
+
+/**
+ * Colours of the clock digits, taken from the palette picked in Settings → Colors: the accent
+ * paints the time, a softened accent the minutes, so every scheme (and the owner's own accent)
+ * recolours the clock instead of a fixed Niagara orange.
+ */
+@Immutable
+data class ClockPaletteColors(val primary: Color, val secondary: Color)
+
+/**
+ * Smallest luminance gap between the accent and the palette background at which the accent is
+ * still readable as clock ink; below it the palette's own ink is used instead.
+ */
+const val MIN_CLOCK_ACCENT_CONTRAST: Float = 0.08f
+
+/** The accent that paints the clock: the palette accent, or its ink when the accent is invisible. */
+fun clockAccentFor(palette: AppPalette): Color {
+    val accent = palette.primary
+    val gap = abs(accent.luminance() - palette.background.luminance())
+    return if (gap < MIN_CLOCK_ACCENT_CONTRAST) palette.onBackground else accent
+}
+
+/** Hours (and the whole outline clock) in [clockAccentFor], minutes in a softened accent. */
+fun clockColorsFor(palette: AppPalette): ClockPaletteColors {
+    val accent = clockAccentFor(palette)
+    return ClockPaletteColors(
+        primary = accent,
+        secondary = lerp(accent, palette.onBackground, 0.35f),
+    )
+}
 
 /** Relative luminance helper for tests and the contrast guard on custom colours. */
 fun Color.relativeLuminance(): Float = max(luminance(), 0f)

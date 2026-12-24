@@ -61,7 +61,7 @@ import androidx.compose.ui.unit.dp
 import io.github.agaruppa.minislauncher.R
 import io.github.agaruppa.minislauncher.data.model.RailEntry
 import io.github.agaruppa.minislauncher.ui.theme.LocalOverlayText
-import io.github.agaruppa.minislauncher.ui.theme.HomeTextColor
+import io.github.agaruppa.minislauncher.ui.theme.OverlayInk
 import io.github.agaruppa.minislauncher.ui.theme.WallpaperTextShadow
 import io.github.agaruppa.minislauncher.ui.theme.OverlayCard
 import io.github.agaruppa.minislauncher.util.HapticTicker
@@ -943,7 +943,7 @@ fun NiagaraWaveRail(
                     modifier = Modifier
                         .size(metrics.bubbleInnerSizeDp.dp)
                         .background(OverlayCard, CircleShape)
-                        .border(1.dp, HomeTextColor.copy(alpha = 0.28f), CircleShape),
+                        .border(1.dp, OverlayInk.copy(alpha = 0.28f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     when (currentActiveEntry) {
@@ -953,14 +953,14 @@ fun NiagaraWaveRail(
                                 fontSize = bubbleFontSizeSp,
                                 maxLines = 1,
                                 softWrap = false,
-                                color = HomeTextColor,
+                                color = OverlayInk,
                             )
                         }
                         RailEntry.Work -> {
                             Icon(
                                 painter = painterResource(R.drawable.ic_work),
                                 contentDescription = null,
-                                tint = HomeTextColor,
+                                tint = OverlayInk,
                                 modifier = Modifier.size(metrics.bubbleIconSizeDp.dp),
                             )
                         }
@@ -968,7 +968,7 @@ fun NiagaraWaveRail(
                             Icon(
                                 painter = painterResource(R.drawable.ic_lock),
                                 contentDescription = null,
-                                tint = HomeTextColor,
+                                tint = OverlayInk,
                                 modifier = Modifier.size(metrics.bubbleIconSizeDp.dp),
                             )
                         }
@@ -976,7 +976,7 @@ fun NiagaraWaveRail(
                             Icon(
                                 painter = painterResource(R.drawable.ic_settings),
                                 contentDescription = null,
-                                tint = HomeTextColor,
+                                tint = OverlayInk,
                                 modifier = Modifier.size(metrics.bubbleIconSizeDp.dp),
                             )
                         }
@@ -987,7 +987,7 @@ fun NiagaraWaveRail(
                                 maxLines = 1,
                                 softWrap = false,
                                 fontWeight = FontWeight.SemiBold,
-                                color = HomeTextColor,
+                                color = OverlayInk,
                             )
                         }
                     }

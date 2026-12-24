@@ -44,8 +44,8 @@ import androidx.compose.ui.unit.sp
 import io.github.agaruppa.minislauncher.R
 import io.github.agaruppa.minislauncher.data.calendar.UpcomingGlanceItem
 import io.github.agaruppa.minislauncher.data.model.TodoTask
-import io.github.agaruppa.minislauncher.ui.theme.HomeTextColor
-import io.github.agaruppa.minislauncher.ui.theme.HomeTextColorDim
+import io.github.agaruppa.minislauncher.ui.theme.OverlayInk
+import io.github.agaruppa.minislauncher.ui.theme.OverlayInkDim
 import io.github.agaruppa.minislauncher.ui.theme.OverlayCard
 import io.github.agaruppa.minislauncher.ui.theme.OverlayCardBorder
 import io.github.agaruppa.minislauncher.ui.theme.OverlayCardBorderStrong
@@ -192,13 +192,13 @@ private fun UpcomingGlanceCard(
                 Icon(
                     painter = painterResource(R.drawable.ic_calendar),
                     contentDescription = null,
-                    tint = HomeTextColor,
+                    tint = OverlayInk,
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
                     text = "$prefix  ·  $timeBadge",
                     style = MaterialTheme.typography.labelMedium,
-                    color = HomeTextColorDim,
+                    color = OverlayInkDim,
                     letterSpacing = 0.6.sp,
                 )
             }
@@ -206,7 +206,7 @@ private fun UpcomingGlanceCard(
                 text = countdown,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = if (item.isDueNow) FontWeight.SemiBold else FontWeight.Medium,
-                color = if (item.isDueNow) HomeTextColor else HomeTextColorDim,
+                color = if (item.isDueNow) OverlayInk else OverlayInkDim,
             )
         }
 
@@ -220,7 +220,7 @@ private fun UpcomingGlanceCard(
                 text = item.title,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = HomeTextColor,
+                color = OverlayInk,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -232,10 +232,10 @@ private fun UpcomingGlanceCard(
                 modifier = Modifier
                     .size(34.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = if (isDueTask) 0.14f else 0.08f))
+                    .background(OverlayInk.copy(alpha = if (isDueTask) 0.14f else 0.08f))
                     .border(
                         width = 1.2.dp,
-                        color = Color.White.copy(alpha = if (isDueTask) 0.78f else 0.22f),
+                        color = OverlayInk.copy(alpha = if (isDueTask) 0.78f else 0.22f),
                         shape = CircleShape,
                     )
                     .clickable {
@@ -248,13 +248,13 @@ private fun UpcomingGlanceCard(
                     is UpcomingGlanceItem.Task -> Icon(
                         painter = painterResource(R.drawable.ic_check),
                         contentDescription = stringResource(R.string.glance_mark_done_cd),
-                        tint = HomeTextColor,
+                        tint = OverlayInk,
                         modifier = Modifier.size(18.dp),
                     )
                     is UpcomingGlanceItem.Event -> Icon(
                         painter = painterResource(R.drawable.ic_open_in_new),
                         contentDescription = null,
-                        tint = HomeTextColorDim,
+                        tint = OverlayInkDim,
                         modifier = Modifier.size(16.dp),
                     )
                 }
@@ -302,7 +302,7 @@ private fun TodoGlanceCard(
                 Icon(
                     painter = painterResource(R.drawable.ic_checklist),
                     contentDescription = null,
-                    tint = HomeTextColor,
+                    tint = OverlayInk,
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
@@ -312,7 +312,7 @@ private fun TodoGlanceCard(
                         stringResource(R.string.glance_todo_title)
                     },
                     style = MaterialTheme.typography.labelMedium,
-                    color = HomeTextColorDim,
+                    color = OverlayInkDim,
                     letterSpacing = 0.8.sp,
                 )
             }
@@ -325,7 +325,7 @@ private fun TodoGlanceCard(
                     Text(
                         text = stringResource(R.string.glance_clear_done, doneCount),
                         style = MaterialTheme.typography.labelMedium,
-                        color = HomeTextColor,
+                        color = OverlayInk,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .clickable(onClick = onClearDoneTasks)
@@ -336,14 +336,14 @@ private fun TodoGlanceCard(
                     modifier = Modifier
                         .size(24.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color.White.copy(alpha = 0.08f))
+                        .background(OverlayInk.copy(alpha = 0.08f))
                         .clickable(onClick = onAddTask),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_add),
                         contentDescription = stringResource(R.string.glance_add_todo_cd),
-                        tint = HomeTextColorDim,
+                        tint = OverlayInkDim,
                         modifier = Modifier.size(15.dp),
                     )
                 }
@@ -386,7 +386,7 @@ private fun TodoGlanceCard(
                             if (task.isDone) R.drawable.ic_checkbox_checked else R.drawable.ic_checkbox_unchecked
                         ),
                         contentDescription = null,
-                        tint = if (task.isDone) HomeTextColorDim.copy(alpha = 0.6f) else HomeTextColorDim,
+                        tint = if (task.isDone) OverlayInkDim.copy(alpha = 0.6f) else OverlayInkDim,
                         modifier = Modifier.size(17.dp),
                     )
                     Spacer(modifier = Modifier.width(10.dp))
@@ -395,7 +395,7 @@ private fun TodoGlanceCard(
                         style = MaterialTheme.typography.bodyMedium.copy(
                             textDecoration = if (task.isDone) TextDecoration.LineThrough else TextDecoration.None,
                         ),
-                        color = if (task.isDone) HomeTextColorDim.copy(alpha = 0.6f) else HomeTextColor,
+                        color = if (task.isDone) OverlayInkDim.copy(alpha = 0.6f) else OverlayInk,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -413,9 +413,9 @@ private fun TodoGlanceCard(
                             ),
                             style = MaterialTheme.typography.labelMedium,
                             color = if (task.isDone) {
-                                HomeTextColorDim.copy(alpha = 0.45f)
+                                OverlayInkDim.copy(alpha = 0.45f)
                             } else {
-                                HomeTextColor.copy(alpha = 0.85f)
+                                OverlayInk.copy(alpha = 0.85f)
                             },
                         )
                     }

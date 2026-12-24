@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- **Clock and Corner Button Follow the Colour Scheme**: The clock in all four styles (inline, stacked, outline, custom font) and the round corner button were painted with a fixed Niagara orange (`#E8A25F` / `#F08A24` / `#FFDCC0`) that ignored `Settings → Colors`. Both now take their colour from the picked palette: the clock digits use the accent (minutes a softened accent, with the palette ink as a fallback when the accent is too close to the background) and the corner button is filled with the accent and drawn in `onPrimary`. Glance cards, the media widget, the quick chips, the A–Z rail bubble and unread badges now use the palette's overlay ink instead of a hard-coded white, so they stay readable on light schemes too.
+
 ### Added
 
 - **Colors Screen (`Settings → Colors`)**: New top-level settings entry with preset colour schemes (Minis dark, Graphite, Midnight, Black OLED, Warm light, Cool light, M3 Dynamic), a custom scheme built from a background and accent colour (swatches or HEX), and a desktop background that is the system wallpaper, a solid colour (default `#141318`, the Minis dark background) or a gallery picture with dim and blur sliders. The palette drives Home text, cards, chips, folders, the A–Z rail, Settings, sheets and dialogs; `color_scheme`, `custom_color_scheme`, `wallpaper_background`, `wallpaper_color`, `wallpaper_image` and `wallpaper_blur_percent` are part of backups.

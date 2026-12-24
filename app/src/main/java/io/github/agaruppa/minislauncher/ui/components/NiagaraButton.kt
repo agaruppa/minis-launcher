@@ -15,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -29,10 +28,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.agaruppa.minislauncher.R
 import io.github.agaruppa.minislauncher.data.model.AppInfo
-import io.github.agaruppa.minislauncher.ui.theme.NiagaraOrange
+import io.github.agaruppa.minislauncher.ui.theme.LocalAppPalette
 
 /**
- * Floating "Niagara Button": a round orange button in the bottom-right corner of Home.
+ * Floating "Niagara Button": a round button in the bottom-right corner of Home, painted with
+ * the accent of the colour scheme picked in Settings → Colors (ink on it from the palette).
  * A tap opens [primaryApp] (or [primaryUrl]); a swipe up opens [swipeApp] (or [swipeUrl]).
  * The gesture is handled here (and consumed), so the Home swipe/double-tap detectors do not
  * fire under the button.
@@ -51,6 +51,7 @@ fun NiagaraButton(
     size: Dp = 56.dp,
 ) {
     val haptic = LocalHapticFeedback.current
+    val palette = LocalAppPalette.current
     val density = LocalDensity.current
     val swipeUpThresholdPx = with(density) { 24.dp.toPx() }
     val currentOnTap by rememberUpdatedState(onTap)
@@ -62,7 +63,7 @@ fun NiagaraButton(
             .size(size)
             .shadow(elevation = 6.dp, shape = CircleShape, clip = false)
             .clip(CircleShape)
-            .background(NiagaraOrange)
+            .background(palette.primary)
             .then(
                 if (contentDescription != null) {
                     Modifier.semantics { this.contentDescription = contentDescription }
@@ -115,7 +116,7 @@ fun NiagaraButton(
                     // A link has no launcher icon: show the first letter of its name.
                     Text(
                         text = label.take(1).uppercase(),
-                        color = Color.White,
+                        color = palette.onPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = (size.value * 0.42f).sp,
                     )
@@ -123,7 +124,7 @@ fun NiagaraButton(
                     Icon(
                         painter = painterResource(R.drawable.ic_open_in_new),
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = palette.onPrimary,
                         modifier = Modifier.size(size * 0.5f),
                     )
                 }
@@ -134,7 +135,7 @@ fun NiagaraButton(
                     modifier = Modifier
                         .size(12.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.9f)),
+                        .background(palette.onPrimary.copy(alpha = 0.9f)),
                 )
             }
         }

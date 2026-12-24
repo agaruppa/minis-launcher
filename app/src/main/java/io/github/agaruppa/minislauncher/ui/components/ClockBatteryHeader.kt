@@ -49,8 +49,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import io.github.agaruppa.minislauncher.ui.theme.ClockOrangeDark
-import io.github.agaruppa.minislauncher.ui.theme.ClockOrangeLight
 import io.github.agaruppa.minislauncher.R
 import io.github.agaruppa.minislauncher.data.weather.WeatherFormat
 import io.github.agaruppa.minislauncher.data.weather.WeatherIcons
@@ -58,7 +56,8 @@ import io.github.agaruppa.minislauncher.data.weather.WeatherLabels
 import io.github.agaruppa.minislauncher.data.weather.WeatherRepository
 import io.github.agaruppa.minislauncher.data.weather.WeatherSnapshot
 import io.github.agaruppa.minislauncher.ui.theme.HomeTextColor
-import io.github.agaruppa.minislauncher.ui.theme.NiagaraOrangePeach
+import io.github.agaruppa.minislauncher.ui.theme.LocalAppPalette
+import io.github.agaruppa.minislauncher.ui.theme.clockColorsFor
 import io.github.agaruppa.minislauncher.ui.theme.LocalOverlayText
 import io.github.agaruppa.minislauncher.ui.theme.WallpaperTextShadow
 import io.github.agaruppa.minislauncher.util.ClockFontPreset
@@ -358,10 +357,12 @@ fun ClockTimeText(
     val overlayText = LocalOverlayText.current
     val textColor = overlayText.text
     val textShadow = overlayText.shadow
-    // Niagara-style orange clock: bright orange on a dark wallpaper, the deeper sample orange
-    // on a light one, so the time stays readable either way.
-    val clockColor = if (overlayText.isDarkText) ClockOrangeLight else ClockOrangeDark
-    val clockColorSecondary = if (overlayText.isDarkText) ClockOrangeLight else NiagaraOrangePeach
+    // Clock digits follow the scheme picked in Settings → Colors: the palette accent paints
+    // the time, a softened accent the minutes, so every scheme recolours all four clock styles.
+    val palette = LocalAppPalette.current
+    val clockColors = remember(palette) { clockColorsFor(palette) }
+    val clockColor = clockColors.primary
+    val clockColorSecondary = clockColors.secondary
     when (style) {
         ClockStyle.CLASSIC,
         ClockStyle.MINIMAL,

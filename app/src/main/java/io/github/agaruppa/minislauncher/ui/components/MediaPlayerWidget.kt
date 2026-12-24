@@ -37,8 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.agaruppa.minislauncher.R
 import io.github.agaruppa.minislauncher.data.media.MediaPlaybackState
-import io.github.agaruppa.minislauncher.ui.theme.HomeTextColor
-import io.github.agaruppa.minislauncher.ui.theme.HomeTextColorDim
+import io.github.agaruppa.minislauncher.ui.theme.OverlayInk
+import io.github.agaruppa.minislauncher.ui.theme.OverlayInkDim
 import io.github.agaruppa.minislauncher.ui.theme.WallpaperTextShadow
 import io.github.agaruppa.minislauncher.ui.theme.OverlayCard
 import io.github.agaruppa.minislauncher.ui.theme.OverlayCardStrong
@@ -59,10 +59,10 @@ fun MediaPlayerWidget(
             .fillMaxWidth()
             .clip(cardShape)
             .background(OverlayCard)
-            .border(1.dp, Color.White.copy(alpha = 0.14f), cardShape)
+            .border(1.dp, OverlayInk.copy(alpha = 0.14f), cardShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(bounded = true, color = HomeTextColor.copy(alpha = 0.18f)),
+                indication = ripple(bounded = true, color = OverlayInk.copy(alpha = 0.18f)),
                 onClickLabel = stringResource(R.string.media_open_app),
                 onClick = onOpenApp,
             )
@@ -75,7 +75,7 @@ fun MediaPlayerWidget(
                 .size(52.dp)
                 .clip(artShape)
                 .background(OverlayCardStrong)
-                .border(0.75.dp, Color.White.copy(alpha = 0.14f), artShape),
+                .border(0.75.dp, OverlayInk.copy(alpha = 0.14f), artShape),
             contentAlignment = Alignment.Center,
         ) {
             if (state.artwork != null) {
@@ -89,7 +89,7 @@ fun MediaPlayerWidget(
                 Icon(
                     painter = painterResource(R.drawable.ic_play),
                     contentDescription = null,
-                    tint = HomeTextColorDim,
+                    tint = OverlayInkDim,
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -106,7 +106,7 @@ fun MediaPlayerWidget(
                     shadow = WallpaperTextShadow,
                 ),
                 fontWeight = FontWeight.SemiBold,
-                color = HomeTextColor,
+                color = OverlayInk,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -119,7 +119,7 @@ fun MediaPlayerWidget(
                         lineHeight = 17.sp,
                         shadow = WallpaperTextShadow,
                     ),
-                    color = HomeTextColorDim,
+                    color = OverlayInkDim,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -142,11 +142,11 @@ fun MediaPlayerWidget(
                 modifier = Modifier
                     .size(42.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.12f))
-                    .border(1.35.dp, HomeTextColor.copy(alpha = 0.88f), CircleShape)
+                    .background(OverlayInk.copy(alpha = 0.12f))
+                    .border(1.35.dp, OverlayInk.copy(alpha = 0.88f), CircleShape)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
-                        indication = ripple(bounded = true, color = HomeTextColor.copy(alpha = 0.25f)),
+                        indication = ripple(bounded = true, color = OverlayInk.copy(alpha = 0.25f)),
                         onClick = onTogglePlayPause,
                     ),
                 contentAlignment = Alignment.Center,
@@ -158,7 +158,7 @@ fun MediaPlayerWidget(
                     contentDescription = stringResource(
                         if (state.isPlaying) R.string.media_pause else R.string.media_play
                     ),
-                    tint = HomeTextColor,
+                    tint = OverlayInk,
                     modifier = Modifier
                         .size(21.dp)
                         .offset(x = if (state.isPlaying) 0.dp else 1.dp),
@@ -186,7 +186,7 @@ private fun MediaControlIcon(
             .clip(CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(bounded = true, color = HomeTextColor.copy(alpha = 0.25f)),
+                indication = ripple(bounded = true, color = OverlayInk.copy(alpha = 0.25f)),
                 onClick = onClick,
             ),
         contentAlignment = Alignment.Center,
@@ -194,7 +194,7 @@ private fun MediaControlIcon(
         Icon(
             painter = painterResource(iconRes),
             contentDescription = contentDescription,
-            tint = HomeTextColor,
+            tint = OverlayInk,
             modifier = Modifier.size(21.dp),
         )
     }
