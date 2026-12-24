@@ -8,8 +8,20 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-/** Marks a file as an OpenLauncher backup, so another app's JSON is refused on import. */
-const val BACKUP_FORMAT = "openlauncher-backup"
+/** Marks a file as a Minis Launcher backup, so another app's JSON is refused on import. */
+const val BACKUP_FORMAT = "minis-launcher-backup"
+
+/**
+ * Format marker written by builds before the rename to Minis Launcher. Still accepted on
+ * import, so a backup made by an older build keeps restoring after the app update.
+ */
+const val LEGACY_BACKUP_FORMAT = "openlauncher-backup"
+
+/** Every `format` value this build reads: the current one and the pre-rename one. */
+internal val ACCEPTED_BACKUP_FORMATS = setOf(BACKUP_FORMAT, LEGACY_BACKUP_FORMAT)
+
+/** Name the exported file is suggested with in the system file picker. */
+const val BACKUP_FILE_NAME_PREFIX = "minis-launcher-backup"
 
 /** Bump when the file layout changes in a way older builds cannot read. */
 const val BACKUP_VERSION = 1
@@ -268,7 +280,7 @@ fun decodeLauncherBackup(text: String): BackupDecodeResult {
     } catch (_: JSONException) {
         return BackupDecodeResult.NotABackup
     }
-    if (root.optString(FIELD_FORMAT) != BACKUP_FORMAT) return BackupDecodeResult.NotABackup
+    if (root.optString(FIELD_FORMAT) !in ACCEPTED_BACKUP_FORMATS) return BackupDecodeResult.NotABackup
     val version = root.optInt(FIELD_VERSION, -1)
     if (version < 1) return BackupDecodeResult.NotABackup
     if (version > BACKUP_VERSION) return BackupDecodeResult.NewerVersion

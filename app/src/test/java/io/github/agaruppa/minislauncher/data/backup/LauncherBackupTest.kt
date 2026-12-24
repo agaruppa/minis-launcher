@@ -16,6 +16,7 @@ import io.github.agaruppa.minislauncher.util.AppLocale
 import io.github.agaruppa.minislauncher.util.BottomBarMode
 import io.github.agaruppa.minislauncher.util.ClockFontPreset
 import io.github.agaruppa.minislauncher.util.FavoritesDisplayMode
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -307,6 +308,69 @@ class LauncherBackupTest {
         assertEquals(
             FavoritesDisplayMode.NAMES_ONLY.id,
             plan.prefValues[PrefsRepository.FAVORITES_DISPLAY_MODE],
+        )
+    }
+
+    @Test
+    fun `an exported backup names Minis Launcher and never the old name`() {
+        val json = encodeLauncherBackup(
+            LauncherBackup(
+                appVersion = "1.0.22",
+                language = "en",
+                settings = BackupSettingValues(flags = mapOf(PrefsRepository.LEFT_HAND_MODE.name to true)),
+                home = listOf(
+                    BackupHomeEntry.App(
+                        BackupApp(
+                            key = PortableAppKey("com.mail.app", BackupProfile.PERSONAL),
+                            activityClassName = "com.mail.app.Main",
+                            name = "Mail",
+                        ),
+                    ),
+                ),
+                todos = null,
+            ),
+        )
+        // The header a user sees when opening the file.
+        assertEquals("minis-launcher-backup", JSONObject(json).getString("format"))
+        assertFalse("the exported file still mentions the old name", json.lowercase().contains("openlauncher"))
+        // The name the system file picker offers for the exported file.
+        assertEquals("minis-launcher-backup", BACKUP_FILE_NAME_PREFIX)
+        assertFalse(BACKUP_FILE_NAME_PREFIX.lowercase().contains("openlauncher"))
+        assertTrue(BACKUP_FORMAT.contains("minis-launcher"))
+    }
+
+    @Test
+    fun `a backup with the pre-rename openlauncher header still imports`() {
+        assertEquals("openlauncher-backup", LEGACY_BACKUP_FORMAT)
+        val old = """
+            {
+              "format": "$LEGACY_BACKUP_FORMAT",
+              "version": 1,
+              "appVersion": "1.0.21",
+              "language": "en",
+              "settings": {
+                "left_hand_mode": true,
+                "hidden_apps": ["com.secret.app|personal"]
+              },
+              "home": [
+                {"type": "app", "package": "com.mail.app", "profile": "personal", "name": "Mail"}
+              ]
+            }
+        """.trimIndent()
+        val backup = (decodeLauncherBackup(old) as BackupDecodeResult.Success).backup
+        assertEquals("1.0.21", backup.appVersion)
+        assertEquals(true, backup.settings.flags[PrefsRepository.LEFT_HAND_MODE.name])
+        assertEquals(listOf(PortableAppKey("com.secret.app", BackupProfile.PERSONAL)), backup.settings.hiddenApps)
+        assertEquals(1, backup.home.size)
+
+        // Only the two known markers are accepted; anything else is still refused.
+        assertEquals(
+            BackupDecodeResult.NotABackup,
+            decodeLauncherBackup(old.replace(LEGACY_BACKUP_FORMAT, "someone-elses-backup")),
+        )
+        assertEquals(
+            BackupDecodeResult.Success(backup),
+            decodeLauncherBackup(old.replace(LEGACY_BACKUP_FORMAT, BACKUP_FORMAT)),
         )
     }
 }

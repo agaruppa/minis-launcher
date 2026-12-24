@@ -61,6 +61,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.agaruppa.minislauncher.LocalWidgetActionController
 import io.github.agaruppa.minislauncher.MainActivity
 import io.github.agaruppa.minislauncher.R
+import io.github.agaruppa.minislauncher.data.backup.BACKUP_FILE_NAME_PREFIX
 import io.github.agaruppa.minislauncher.data.backup.BackupReadResult
 import io.github.agaruppa.minislauncher.data.backup.LauncherBackup
 import io.github.agaruppa.minislauncher.data.model.AppInfo
@@ -1282,7 +1283,7 @@ fun SettingsScreen(
             onIncludeTodosChange = { exportIncludeTodos = it },
             onConfirm = {
                 showExportBackup = false
-                exportLauncher.launch("openlauncher-backup-${LocalDate.now()}.json")
+                exportLauncher.launch("$BACKUP_FILE_NAME_PREFIX-${LocalDate.now()}.json")
             },
             onDismiss = { showExportBackup = false },
         )
