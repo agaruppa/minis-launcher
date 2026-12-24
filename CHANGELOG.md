@@ -8,8 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+---
+
+## [1.0.23] - 2026-12-24
+
 ### Fixed
 
+- **Settings footer points at Minis Launcher in every language**: the Spanish, Italian and Brazilian Portuguese footers still showed the upstream `github.com/bonfiglioalessio/openLauncher` address. All five locales now show `github.com/agaruppa/minis-launcher`.
 - **Clock and Corner Button Follow the Colour Scheme**: The clock in all four styles (inline, stacked, outline, custom font) and the round corner button were painted with a fixed Niagara orange (`#E8A25F` / `#F08A24` / `#FFDCC0`) that ignored `Settings → Colors`. Both now take their colour from the picked palette: the clock digits use the accent (minutes a softened accent, with the palette ink as a fallback when the accent is too close to the background) and the corner button is filled with the accent and drawn in `onPrimary`. Glance cards, the media widget, the quick chips, the A–Z rail bubble and unread badges now use the palette's overlay ink instead of a hard-coded white, so they stay readable on light schemes too.
 
 ### Added

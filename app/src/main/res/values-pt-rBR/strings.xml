@@ -226,7 +226,7 @@
 
     <string name="settings_footer_version">%1$s · v%2$s</string>
     <string name="settings_footer_license">Código aberto (GPL-3.0) · Alessio Bonfiglio</string>
-    <string name="settings_footer_repo">github.com/bonfiglioalessio/openLauncher</string>
+    <string name="settings_footer_repo">github.com/agaruppa/minis-launcher</string>
     <string name="settings_footer_privacy">Política de privacidade</string>
 
     <!-- Glance Widgets, Timeline, Hub & Quick Chips -->
