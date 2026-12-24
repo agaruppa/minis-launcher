@@ -17,6 +17,12 @@ English | [Русский](README.ru.md)
   <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84" alt="Android 8.0+" />
 </p>
 
+> **Not in the official F-Droid store**
+>
+> These apps are free and non-commercial — I only wanted to share them. They are not in the official F-Droid catalog: it requires at least six months of public development, and I'm not playing that game. I will not submit them again. They are distributed only from my repository: install from there if you want them, or just move on.
+>
+> Add the repository: https://agaruppa.github.io/fdroid/
+
 ## Download
 
 Grab the signed APK from [GitHub Releases](https://github.com/agaruppa/minis-launcher/releases/latest):
