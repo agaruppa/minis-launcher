@@ -67,14 +67,9 @@
     <string name="favorites_display_names_only">Names only</string>
     <string name="favorites_display_names_only_desc">Hide app icons</string>
     <string name="settings_section_appearance">Appearance</string>
-    <string name="settings_theme">Theme</string>
     <string name="settings_app_font">Font</string>
     <string name="settings_app_font_desc">Font for the whole launcher: apps, folders, search, settings and dialogs</string>
     <string name="app_font_system">System (Android default)</string>
-    <string name="theme_system">System default</string>
-    <string name="theme_dark">Dark</string>
-    <string name="theme_light">Light</string>
-    <string name="settings_theme_desc">Applies to Settings, menus and sheets. Home text and icons follow the wallpaper.</string>
     <string name="settings_hide_status_bar">Hide status bar on Home</string>
     <string name="settings_hide_status_bar_desc">Full screen without clock and system icons</string>
     <string name="settings_hide_nav_bar">Hide navigation bar on Home</string>
@@ -576,13 +571,10 @@
     <string name="settings_subsection_search">Search</string>
     <string name="settings_section_colors">Colors</string>
     <string name="settings_category_colors_desc">Color scheme and desktop background</string>
-    <string name="settings_colors_section_schemes">Color scheme</string>
     <string name="settings_colors_custom_title">Own colors</string>
     <string name="settings_colors_custom_desc">Surfaces and text are derived from the background; light or dark follows how bright the background is.</string>
     <string name="settings_colors_custom_background">Background color</string>
     <string name="settings_colors_custom_accent">Accent color</string>
-    <string name="settings_colors_custom_apply">Apply own colors</string>
-    <string name="settings_colors_custom_apply_desc">Saves the scheme and switches the launcher to it</string>
     <string name="settings_colors_custom_preview">Preview of your scheme</string>
     <string name="settings_colors_custom_invalid">Enter a color like #141318</string>
     <string name="settings_colors_desktop_title">Desktop background</string>
@@ -590,7 +582,6 @@
     <string name="settings_wallpaper_blur_desc">Softens the desktop picture behind the icons</string>
     <string name="settings_wallpaper_color">Desktop color</string>
     <string name="settings_wallpaper_color_desc">Used when the background is a solid color</string>
-    <string name="settings_wallpaper_color_apply_desc">Applies this color to the desktop</string>
     <string name="settings_wallpaper_pick_image">Choose from gallery</string>
     <string name="settings_wallpaper_image_stored">Picture: %1$s</string>
     <string name="settings_wallpaper_image_missing">No picture chosen</string>
@@ -604,7 +595,7 @@
     <string name="color_scheme_minis">Minis</string>
     <string name="color_scheme_minis_desc">Almost black with a violet cast, light violet accent</string>
     <string name="color_scheme_graphite">Graphite</string>
-    <string name="color_scheme_graphite_desc">Neutral dark grey, calm blue accent</string>
+    <string name="color_scheme_graphite_desc">Neutral grey, calm blue accent</string>
     <string name="color_scheme_midnight">Midnight</string>
     <string name="color_scheme_midnight_desc">Deep navy blue with a soft blue accent</string>
     <string name="color_scheme_oled">Black OLED</string>
@@ -620,13 +611,10 @@
 
     <!-- Settings → Colors: theme mode, day/night schemes and their overrides -->
     <string name="settings_colors_section_theme">Theme</string>
-    <string name="settings_colors_follow_system">Follow system</string>
     <string name="settings_colors_day">Day</string>
     <string name="settings_colors_night">Night</string>
-    <string name="settings_colors_scheme_day">Day scheme</string>
-    <string name="settings_colors_scheme_night">Night scheme</string>
-    <string name="settings_colors_group_dark">Dark</string>
-    <string name="settings_colors_group_light">Light</string>
+    <string name="settings_colors_group_dark">Dark palettes</string>
+    <string name="settings_colors_group_light">Light palettes</string>
     <string name="settings_colors_group_system">From the system</string>
     <string name="settings_colors_scheme_modified">modified</string>
     <string name="settings_colors_overrides_title">Scheme tuning</string>
@@ -637,11 +625,15 @@
     <string name="settings_colors_override_accent">Accent</string>
     <string name="settings_colors_override_scrim">Background dim</string>
     <string name="settings_colors_override_default">As in the scheme</string>
-    <string name="settings_colors_override_reset">Reset</string>
-    <string name="settings_colors_override_reset_all">Reset to the scheme</string>
-    <string name="settings_colors_override_reset_all_desc">Drops every change made to this scheme</string>
-    <string name="settings_colors_override_polarity_hint">The day scheme uses light palettes and the night scheme dark ones; a change belongs to this scheme and polarity only.</string>
-    <string name="settings_colors_override_custom_hint">Background and accent of your own colours are set below, in Your colours.</string>
     <string name="settings_colors_dynamic_unavailable">Not available on this Android version, Minis is used</string>
     <string name="settings_colors_preview">Preview</string>
+    <string name="settings_colors_scheme_title">Scheme</string>
+    <string name="settings_colors_theme_system">System</string>
+    <string name="settings_colors_polarity_day">day</string>
+    <string name="settings_colors_polarity_night">night</string>
+    <string name="settings_colors_scheme_active">Now: %1$s</string>
+    <string name="settings_colors_scheme_modified_polarity">modified (%1$s)</string>
+    <string name="settings_colors_override_reset_scheme">Reset scheme (%1$s)</string>
+    <string name="settings_colors_reset_all_title">Reset all colors</string>
+    <string name="settings_colors_reset_all_desc">Returns the schemes, your own colors and the desktop background to their defaults</string>
 </resources>

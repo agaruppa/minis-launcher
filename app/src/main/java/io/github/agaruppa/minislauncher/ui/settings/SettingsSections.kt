@@ -68,7 +68,6 @@ import io.github.agaruppa.minislauncher.util.MAX_NIAGARA_BUTTON_OFFSET_X_DP
 import io.github.agaruppa.minislauncher.util.MAX_NIAGARA_BUTTON_OFFSET_Y_DP
 import io.github.agaruppa.minislauncher.util.MIN_NIAGARA_BUTTON_OFFSET_X_DP
 import io.github.agaruppa.minislauncher.util.MIN_NIAGARA_BUTTON_OFFSET_Y_DP
-import io.github.agaruppa.minislauncher.util.ThemeMode
 import io.github.agaruppa.minislauncher.util.WIDGET_OFFSET_X_STEP_DP
 import io.github.agaruppa.minislauncher.util.WebSearchEngine
 import kotlin.math.roundToInt
@@ -677,15 +676,12 @@ private const val WIDGET_SPACING_STEP_DP = 2
 @Composable
 internal fun AppearanceSettingsContent(
     homePrefs: HomePrefs,
-    themeMode: ThemeMode,
-    onOpenThemeDialog: () -> Unit,
     selectedAppFontLabel: String = "",
     onOpenAppFontDialog: () -> Unit = {},
     onTextScaleChangeFinished: (Int) -> Unit,
     onSeparateTextSizesChange: (Boolean) -> Unit,
     onHomeTextSpChangeFinished: (Int) -> Unit,
     onDrawerTextSpChangeFinished: (Int) -> Unit,
-    onWallpaperDimChangeFinished: (Int) -> Unit,
     onHideStatusBarChange: (Boolean) -> Unit,
     onHideNavBarChange: (Boolean) -> Unit,
 ) {
@@ -698,14 +694,6 @@ internal fun AppearanceSettingsContent(
     var drawerTextSpSlider by remember(homePrefs.drawerTextSizeSp) {
         mutableFloatStateOf(homePrefs.drawerTextSizeSp.toFloat())
     }
-    var wallpaperDimSlider by remember(homePrefs.wallpaperDimPercent) {
-        mutableFloatStateOf(homePrefs.wallpaperDimPercent.toFloat())
-    }
-    SettingsAction(
-        title = stringResource(R.string.settings_theme),
-        subtitle = themeModeLabel(themeMode),
-        onClick = onOpenThemeDialog,
-    )
     SettingsAction(
         title = stringResource(R.string.settings_app_font),
         subtitle = selectedAppFontLabel,
@@ -742,17 +730,6 @@ internal fun AppearanceSettingsContent(
         )
     }
 
-    val dimRounded = wallpaperDimSlider.roundToInt()
-    SettingsSliderRow(
-        title = stringResource(R.string.settings_wallpaper_dim),
-        valueLabel = if (dimRounded == 0) stringResource(R.string.settings_off) else "$dimRounded%",
-        subtitle = stringResource(R.string.settings_wallpaper_dim_desc),
-        value = wallpaperDimSlider,
-        onValueChange = { wallpaperDimSlider = it },
-        onValueChangeFinished = { onWallpaperDimChangeFinished(wallpaperDimSlider.roundToInt()) },
-        valueRange = 0f..70f,
-        steps = 13,
-    )
     SettingsToggle(
         title = stringResource(R.string.settings_hide_status_bar),
         subtitle = stringResource(R.string.settings_hide_status_bar_desc),

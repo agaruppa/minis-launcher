@@ -63,10 +63,8 @@ data class PaletteOverrides(private val byPreset: Map<String, Pair<PaletteOverri
         return if (dark) pair.second else pair.first
     }
 
-    fun isModified(preset: String): Boolean {
-        val pair = byPreset[preset] ?: return false
-        return !pair.first.isEmpty || !pair.second.isEmpty
-    }
+    /** True when [preset] has any tweak for this polarity only. */
+    fun isModified(preset: String, dark: Boolean): Boolean = !forPreset(preset, dark).isEmpty
 
     /** Sets (or clears, when [value] is null or unreadable) one slot of one polarity. */
     fun with(preset: String, dark: Boolean, slot: OverrideSlot, value: String?): PaletteOverrides {
@@ -86,8 +84,22 @@ data class PaletteOverrides(private val byPreset: Map<String, Pair<PaletteOverri
         return PaletteOverrides(map)
     }
 
-    /** Drops every override of [preset], both polarities. */
-    fun cleared(preset: String): PaletteOverrides = PaletteOverrides(byPreset - preset)
+    /** Drops the overrides of [preset] for one polarity, leaving the other one alone. */
+    fun cleared(preset: String, dark: Boolean): PaletteOverrides {
+        val pair = byPreset[preset] ?: return this
+        val newPair = if (dark) {
+            pair.first to PaletteOverride.NONE
+        } else {
+            PaletteOverride.NONE to pair.second
+        }
+        val map = byPreset.toMutableMap()
+        if (newPair.first.isEmpty && newPair.second.isEmpty) {
+            map.remove(preset)
+        } else {
+            map[preset] = newPair
+        }
+        return PaletteOverrides(map)
+    }
 
     /** Canonical text form; empty string when nothing is overridden. */
     fun serialize(): String {

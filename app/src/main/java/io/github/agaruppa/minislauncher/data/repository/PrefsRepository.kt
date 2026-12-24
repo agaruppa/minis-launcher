@@ -750,14 +750,19 @@ class PrefsRepository internal constructor(
         }
     }
 
-    /** Drops every colour override of [presetId], both polarities. */
-    suspend fun clearPaletteOverrides(presetId: String) {
+    /** Drops the colour overrides of [presetId] for one polarity; the other one is kept. */
+    suspend fun clearPaletteOverrides(presetId: String, dark: Boolean) {
         val id = ColorSchemePreset.fromId(presetId).id
         dataStore.edit { prefs ->
-            val updated = PaletteOverrides.parse(prefs[PALETTE_OVERRIDES]).cleared(id)
+            val updated = PaletteOverrides.parse(prefs[PALETTE_OVERRIDES]).cleared(id, dark)
             val text = updated.serialize()
             if (text.isEmpty()) prefs.remove(PALETTE_OVERRIDES) else prefs[PALETTE_OVERRIDES] = text
         }
+    }
+
+    /** Drops every colour override of every scheme and polarity (Reset all colors). */
+    suspend fun clearAllPaletteOverrides() {
+        dataStore.edit { it.remove(PALETTE_OVERRIDES) }
     }
 
     suspend fun setColorScheme(presetId: String) {

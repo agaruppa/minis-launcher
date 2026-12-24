@@ -69,14 +69,9 @@
     <string name="favorites_display_names_only">Только названия</string>
     <string name="favorites_display_names_only_desc">Скрыть значки приложений</string>
     <string name="settings_section_appearance">Оформление</string>
-    <string name="settings_theme">Тема</string>
     <string name="settings_app_font">Шрифт</string>
     <string name="settings_app_font_desc">Шрифт всего лончера: приложения, папки, поиск, настройки и диалоги</string>
     <string name="app_font_system">Системный (шрифт Android)</string>
-    <string name="theme_system">Как в системе</string>
-    <string name="theme_dark">Тёмная</string>
-    <string name="theme_light">Светлая</string>
-    <string name="settings_theme_desc">Относится к настройкам, меню и панелям. Текст и значки на главном экране следуют обоям.</string>
     <string name="settings_hide_status_bar">Скрывать строку состояния на главном экране</string>
     <string name="settings_hide_status_bar_desc">Во весь экран, без часов и системных значков</string>
     <string name="settings_hide_nav_bar">Скрывать панель навигации на главном экране</string>
@@ -592,13 +587,10 @@
     <string name="settings_subsection_search">Поиск</string>
     <string name="settings_section_colors">Цвета</string>
     <string name="settings_category_colors_desc">Цветовая схема и фон рабочего стола</string>
-    <string name="settings_colors_section_schemes">Цветовая схема</string>
     <string name="settings_colors_custom_title">Свои цвета</string>
     <string name="settings_colors_custom_desc">Поверхности и текст вычисляются от фона; светлый или тёмный вариант — по яркости фона.</string>
     <string name="settings_colors_custom_background">Цвет фона</string>
     <string name="settings_colors_custom_accent">Акцентный цвет</string>
-    <string name="settings_colors_custom_apply">Применить свои цвета</string>
-    <string name="settings_colors_custom_apply_desc">Сохраняет схему и переключает на неё лончер</string>
     <string name="settings_colors_custom_preview">Предпросмотр вашей схемы</string>
     <string name="settings_colors_custom_invalid">Введите цвет вида #141318</string>
     <string name="settings_colors_desktop_title">Фон рабочего стола</string>
@@ -606,7 +598,6 @@
     <string name="settings_wallpaper_blur_desc">Смягчает картинку за иконками</string>
     <string name="settings_wallpaper_color">Цвет рабочего стола</string>
     <string name="settings_wallpaper_color_desc">Используется, когда фон — сплошной цвет</string>
-    <string name="settings_wallpaper_color_apply_desc">Применяет этот цвет к рабочему столу</string>
     <string name="settings_wallpaper_pick_image">Выбрать из галереи</string>
     <string name="settings_wallpaper_image_stored">Картинка: %1$s</string>
     <string name="settings_wallpaper_image_missing">Картинка не выбрана</string>
@@ -620,7 +611,7 @@
     <string name="color_scheme_minis">Minis</string>
     <string name="color_scheme_minis_desc">Почти чёрная с фиолетовым отливом, светло-фиолетовый акцент</string>
     <string name="color_scheme_graphite">Графит</string>
-    <string name="color_scheme_graphite_desc">Нейтральная тёмно-серая, спокойный синий акцент</string>
+    <string name="color_scheme_graphite_desc">Нейтральный серый, спокойный синий акцент</string>
     <string name="color_scheme_midnight">Полночь</string>
     <string name="color_scheme_midnight_desc">Глубокий тёмно-синий с мягким голубым акцентом</string>
     <string name="color_scheme_oled">Чёрный OLED</string>
@@ -636,13 +627,10 @@
 
     <!-- Settings → Colors: theme mode, day/night schemes and their overrides -->
     <string name="settings_colors_section_theme">Тема</string>
-    <string name="settings_colors_follow_system">Как в системе</string>
     <string name="settings_colors_day">День</string>
     <string name="settings_colors_night">Ночь</string>
-    <string name="settings_colors_scheme_day">Схема для дня</string>
-    <string name="settings_colors_scheme_night">Схема для ночи</string>
-    <string name="settings_colors_group_dark">Тёмные</string>
-    <string name="settings_colors_group_light">Светлые</string>
+    <string name="settings_colors_group_dark">Тёмные палитры</string>
+    <string name="settings_colors_group_light">Светлые палитры</string>
     <string name="settings_colors_group_system">Из системы</string>
     <string name="settings_colors_scheme_modified">изменена</string>
     <string name="settings_colors_overrides_title">Настройка схемы</string>
@@ -653,11 +641,15 @@
     <string name="settings_colors_override_accent">Акцент</string>
     <string name="settings_colors_override_scrim">Затемнение фона</string>
     <string name="settings_colors_override_default">Как в схеме</string>
-    <string name="settings_colors_override_reset">Сбросить</string>
-    <string name="settings_colors_override_reset_all">Сбросить к схеме</string>
-    <string name="settings_colors_override_reset_all_desc">Убирает все изменения этой схемы</string>
-    <string name="settings_colors_override_polarity_hint">Дневная схема использует светлые палитры, ночная — тёмные; изменение относится только к этой схеме и полярности.</string>
-    <string name="settings_colors_override_custom_hint">Фон и акцент «Своих цветов» задаются ниже, в разделе «Свои цвета».</string>
     <string name="settings_colors_dynamic_unavailable">Недоступно на этой версии Android, используется Minis</string>
     <string name="settings_colors_preview">Предпросмотр</string>
+    <string name="settings_colors_scheme_title">Схема</string>
+    <string name="settings_colors_theme_system">Система</string>
+    <string name="settings_colors_polarity_day">день</string>
+    <string name="settings_colors_polarity_night">ночь</string>
+    <string name="settings_colors_scheme_active">Сейчас: %1$s</string>
+    <string name="settings_colors_scheme_modified_polarity">изменена (%1$s)</string>
+    <string name="settings_colors_override_reset_scheme">Сбросить схему (%1$s)</string>
+    <string name="settings_colors_reset_all_title">Сбросить все цвета</string>
+    <string name="settings_colors_reset_all_desc">Возвращает схемы, свои цвета и фон рабочего стола к исходным</string>
 </resources>

@@ -81,6 +81,8 @@ import io.github.agaruppa.minislauncher.ui.theme.LocalAppFontPreset
 import io.github.agaruppa.minislauncher.ui.theme.LocalHomeDarkText
 import io.github.agaruppa.minislauncher.ui.theme.LocalSheetColors
 import io.github.agaruppa.minislauncher.ui.theme.ColorSchemePreset
+import io.github.agaruppa.minislauncher.ui.theme.CustomColorScheme
+import io.github.agaruppa.minislauncher.ui.theme.DEFAULT_DESKTOP_COLOR_HEX
 import io.github.agaruppa.minislauncher.util.WallpaperBackground
 import io.github.agaruppa.minislauncher.util.WallpaperImageStore
 import io.github.agaruppa.minislauncher.util.AppLocale
@@ -154,7 +156,6 @@ fun SettingsScreen(
     var showInlineNotificationsDialog by remember { mutableStateOf(false) }
     var showBottomBarDialog by remember { mutableStateOf(false) }
     var showSearchEngineDialog by remember { mutableStateOf(false) }
-    var showThemeDialog by remember { mutableStateOf(false) }
     var showFavoritesDisplayModeDialog by remember { mutableStateOf(false) }
     var showFolderIconStyleDialog by remember { mutableStateOf(false) }
     var showVibrationStrengthDialog by remember { mutableStateOf(false) }
@@ -752,8 +753,10 @@ fun SettingsScreen(
                                     prefsRepository.setPaletteOverride(presetId, dark, slot, value)
                                 }
                             },
-                            onClearPaletteOverrides = { presetId ->
-                                scope.launch { prefsRepository.clearPaletteOverrides(presetId) }
+                            onClearPaletteOverrides = { presetId, dark ->
+                                scope.launch {
+                                    prefsRepository.clearPaletteOverrides(presetId, dark)
+                                }
                             },
                             onCustomColorsChange = { background, accent ->
                                 scope.launch {
@@ -793,12 +796,28 @@ fun SettingsScreen(
                             onWallpaperDimChangeFinished = { percent ->
                                 scope.launch { prefsRepository.setWallpaperDimPercent(percent) }
                             },
+                            onResetAllColors = {
+                                scope.launch {
+                                    val defaults = CustomColorScheme.DEFAULT.serialize().split(":")
+                                    prefsRepository.clearAllPaletteOverrides()
+                                    prefsRepository.setCustomColorScheme(defaults[0], defaults[1])
+                                    prefsRepository.setWallpaperColor(DEFAULT_DESKTOP_COLOR_HEX)
+                                    prefsRepository.setWallpaperBackground(WallpaperBackground.DEFAULT.id)
+                                    prefsRepository.setWallpaperDimPercent(0)
+                                    prefsRepository.setWallpaperBlurPercent(0)
+                                    val image = homePrefs.wallpaperImage
+                                    if (image != null) {
+                                        prefsRepository.setWallpaperImage(null)
+                                        withContext(Dispatchers.IO) {
+                                            WallpaperImageStore.clear(context, image)
+                                        }
+                                    }
+                                }
+                            },
                         )
 
                         SettingsCategory.APPEARANCE -> AppearanceSettingsContent(
                             homePrefs = homePrefs,
-                            themeMode = themeMode,
-                            onOpenThemeDialog = { showThemeDialog = true },
                             selectedAppFontLabel = selectedAppFontLabel,
                             onOpenAppFontDialog = { showAppFontDialog = true },
                             onTextScaleChangeFinished = { percent ->
@@ -812,9 +831,6 @@ fun SettingsScreen(
                             },
                             onDrawerTextSpChangeFinished = { sp ->
                                 scope.launch { prefsRepository.setDrawerTextSizeSp(sp) }
-                            },
-                            onWallpaperDimChangeFinished = { percent ->
-                                scope.launch { prefsRepository.setWallpaperDimPercent(percent) }
                             },
                             onHideStatusBarChange = { enabled ->
                                 scope.launch { prefsRepository.setHideStatusBar(enabled) }
@@ -1154,17 +1170,6 @@ fun SettingsScreen(
                 showQuickChipsPositionDialog = false
             },
             onDismiss = { showQuickChipsPositionDialog = false },
-        )
-    }
-
-    if (showThemeDialog) {
-        ThemePickerSheet(
-            selectedMode = themeMode,
-            onSelect = { mode ->
-                scope.launch { prefsRepository.setThemeMode(mode) }
-                showThemeDialog = false
-            },
-            onDismiss = { showThemeDialog = false },
         )
     }
 

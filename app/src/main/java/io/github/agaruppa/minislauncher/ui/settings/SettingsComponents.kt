@@ -40,7 +40,6 @@ import io.github.agaruppa.minislauncher.ui.theme.SheetInk
 import io.github.agaruppa.minislauncher.util.FavoritesDisplayMode
 import io.github.agaruppa.minislauncher.util.FolderIconStyle
 import io.github.agaruppa.minislauncher.util.QuickChipsPosition
-import io.github.agaruppa.minislauncher.util.ThemeMode
 import io.github.agaruppa.minislauncher.util.VibrationStrength
 import kotlin.math.roundToInt
 
@@ -458,13 +457,6 @@ internal fun vibrationStrengthDesc(strength: VibrationStrength): String = when (
     VibrationStrength.LIGHT -> stringResource(R.string.settings_haptics_strength_light_desc)
     VibrationStrength.MEDIUM -> stringResource(R.string.settings_haptics_strength_medium_desc)
     VibrationStrength.STRONG -> stringResource(R.string.settings_haptics_strength_strong_desc)
-}
-
-@Composable
-internal fun themeModeLabel(mode: ThemeMode): String = when (mode) {
-    ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
-    ThemeMode.DARK -> stringResource(R.string.theme_dark)
-    ThemeMode.LIGHT -> stringResource(R.string.theme_light)
 }
 
 @Composable

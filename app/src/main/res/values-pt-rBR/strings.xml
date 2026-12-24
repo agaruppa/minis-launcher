@@ -61,11 +61,6 @@
     <string name="favorites_display_names_only">Somente nomes</string>
     <string name="favorites_display_names_only_desc">Ocultar os ícones dos apps</string>
     <string name="settings_section_appearance">Aparência</string>
-    <string name="settings_theme">Tema</string>
-    <string name="theme_system">Padrão do sistema</string>
-    <string name="theme_dark">Escuro</string>
-    <string name="theme_light">Claro</string>
-    <string name="settings_theme_desc">Aplica-se a Configurações, menus e painéis. O texto e os ícones da tela inicial seguem o papel de parede.</string>
     <string name="settings_hide_status_bar">Ocultar barra de status na tela inicial</string>
     <string name="settings_hide_status_bar_desc">Tela cheia sem relógio e ícones do sistema</string>
     <string name="settings_hide_nav_bar">Ocultar barra de navegação na tela inicial</string>
@@ -584,13 +579,10 @@
     <string name="weather_feels">sensação %1$s°</string>
     <string name="settings_section_colors">Cores</string>
     <string name="settings_category_colors_desc">Esquema de cores e fundo da área de trabalho</string>
-    <string name="settings_colors_section_schemes">Esquema de cores</string>
     <string name="settings_colors_custom_title">Cores próprias</string>
     <string name="settings_colors_custom_desc">Superfícies e texto são derivados do fundo; claro ou escuro conforme a luminosidade do fundo.</string>
     <string name="settings_colors_custom_background">Cor de fundo</string>
     <string name="settings_colors_custom_accent">Cor de destaque</string>
-    <string name="settings_colors_custom_apply">Aplicar cores próprias</string>
-    <string name="settings_colors_custom_apply_desc">Salva o esquema e muda o launcher para ele</string>
     <string name="settings_colors_custom_preview">Prévia do seu esquema</string>
     <string name="settings_colors_custom_invalid">Digite uma cor como #141318</string>
     <string name="settings_colors_desktop_title">Fundo da área de trabalho</string>
@@ -598,7 +590,6 @@
     <string name="settings_wallpaper_blur_desc">Suaviza a imagem atrás dos ícones</string>
     <string name="settings_wallpaper_color">Cor da área de trabalho</string>
     <string name="settings_wallpaper_color_desc">Usada quando o fundo é uma cor sólida</string>
-    <string name="settings_wallpaper_color_apply_desc">Aplica esta cor à área de trabalho</string>
     <string name="settings_wallpaper_pick_image">Escolher da galeria</string>
     <string name="settings_wallpaper_image_stored">Imagem: %1$s</string>
     <string name="settings_wallpaper_image_missing">Nenhuma imagem escolhida</string>
@@ -612,7 +603,7 @@
     <string name="color_scheme_minis">Minis</string>
     <string name="color_scheme_minis_desc">Quase preto com tom violeta, destaque violeta claro</string>
     <string name="color_scheme_graphite">Grafite</string>
-    <string name="color_scheme_graphite_desc">Cinza escuro neutro, destaque azul calmo</string>
+    <string name="color_scheme_graphite_desc">Cinza neutro, acento azul calmo</string>
     <string name="color_scheme_midnight">Meia-noite</string>
     <string name="color_scheme_midnight_desc">Azul-marinho profundo com destaque azul suave</string>
     <string name="color_scheme_oled">Preto OLED</string>
@@ -628,13 +619,10 @@
 
     <!-- Settings → Colors: theme mode, day/night schemes and their overrides -->
     <string name="settings_colors_section_theme">Tema</string>
-    <string name="settings_colors_follow_system">Seguir o sistema</string>
     <string name="settings_colors_day">Dia</string>
     <string name="settings_colors_night">Noite</string>
-    <string name="settings_colors_scheme_day">Esquema do dia</string>
-    <string name="settings_colors_scheme_night">Esquema da noite</string>
-    <string name="settings_colors_group_dark">Escuros</string>
-    <string name="settings_colors_group_light">Claros</string>
+    <string name="settings_colors_group_dark">Paletas escuras</string>
+    <string name="settings_colors_group_light">Paletas claras</string>
     <string name="settings_colors_group_system">Do sistema</string>
     <string name="settings_colors_scheme_modified">modificado</string>
     <string name="settings_colors_overrides_title">Ajuste do esquema</string>
@@ -645,11 +633,15 @@
     <string name="settings_colors_override_accent">Destaque</string>
     <string name="settings_colors_override_scrim">Escurecimento do fundo</string>
     <string name="settings_colors_override_default">Como no esquema</string>
-    <string name="settings_colors_override_reset">Redefinir</string>
-    <string name="settings_colors_override_reset_all">Redefinir para o esquema</string>
-    <string name="settings_colors_override_reset_all_desc">Remove todas as mudanças deste esquema</string>
-    <string name="settings_colors_override_polarity_hint">O esquema do dia usa paletas claras e o da noite escuras; a mudança pertence só a este esquema e polaridade.</string>
-    <string name="settings_colors_override_custom_hint">O fundo e o destaque das suas cores ficam abaixo, em «Suas cores».</string>
     <string name="settings_colors_dynamic_unavailable">Indisponível nesta versão do Android, o Minis é usado</string>
     <string name="settings_colors_preview">Pré-visualização</string>
+    <string name="settings_colors_scheme_title">Esquema</string>
+    <string name="settings_colors_theme_system">Sistema</string>
+    <string name="settings_colors_polarity_day">dia</string>
+    <string name="settings_colors_polarity_night">noite</string>
+    <string name="settings_colors_scheme_active">Agora: %1$s</string>
+    <string name="settings_colors_scheme_modified_polarity">modificado (%1$s)</string>
+    <string name="settings_colors_override_reset_scheme">Redefinir esquema (%1$s)</string>
+    <string name="settings_colors_reset_all_title">Redefinir todas as cores</string>
+    <string name="settings_colors_reset_all_desc">Volta os esquemas, suas próprias cores e o fundo da área de trabalho aos valores padrão</string>
 </resources>

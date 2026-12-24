@@ -5,9 +5,9 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,21 +43,18 @@ import io.github.agaruppa.minislauncher.data.repository.HomePrefs
 import io.github.agaruppa.minislauncher.ui.theme.AppPalette
 import io.github.agaruppa.minislauncher.ui.theme.ColorSchemePreset
 import io.github.agaruppa.minislauncher.ui.theme.CustomColorScheme
-import io.github.agaruppa.minislauncher.ui.theme.DEFAULT_DESKTOP_COLOR_HEX
 import io.github.agaruppa.minislauncher.ui.theme.DEFAULT_SCRIM_PERCENT
 import io.github.agaruppa.minislauncher.ui.theme.MAX_SCRIM_PERCENT
 import io.github.agaruppa.minislauncher.ui.theme.MIN_CARD_ACCENT_CONTRAST
 import io.github.agaruppa.minislauncher.ui.theme.OverrideSlot
 import io.github.agaruppa.minislauncher.ui.theme.PaletteOverrides
-import io.github.agaruppa.minislauncher.ui.theme.applyOverrides
 import io.github.agaruppa.minislauncher.ui.theme.contrastRatio
-import io.github.agaruppa.minislauncher.ui.theme.resolveColorScheme
 import io.github.agaruppa.minislauncher.ui.theme.paletteFor
 import io.github.agaruppa.minislauncher.ui.theme.parseHexColor
+import io.github.agaruppa.minislauncher.ui.theme.resolveColorScheme
 import io.github.agaruppa.minislauncher.ui.theme.toHex
 import io.github.agaruppa.minislauncher.util.ThemeMode
 import io.github.agaruppa.minislauncher.util.WallpaperBackground
-import io.github.agaruppa.minislauncher.util.WallpaperImageStore
 import kotlin.math.roundToInt
 
 /** Swatches offered for the custom background and accent, next to the free HEX field. */
@@ -84,9 +81,10 @@ private val LightPresets = listOf(ColorSchemePreset.WARM, ColorSchemePreset.COOL
 private val SystemPresets = listOf(ColorSchemePreset.DYNAMIC, ColorSchemePreset.CUSTOM)
 
 /**
- * Settings → Colors: theme mode (follow the system or pick day/night), a separate scheme for
- * day and night with per-scheme colour tweaks, the owner's own colours and the desktop
- * background (system wallpaper, solid colour or a picture, with dim and blur).
+ * Settings → Colors, one place for everything that paints the launcher: the live preview, the
+ * theme (system / day / night), a single scheme list with a day/night polarity switch, the
+ * tuning of the picked scheme, and the desktop background. Every change is written at once, so
+ * there is no Save button; the only explicit action is "Reset all colors" at the bottom.
  */
 @Composable
 internal fun ColorsSettingsContent(
@@ -96,7 +94,7 @@ internal fun ColorsSettingsContent(
     onSelectDayScheme: (String) -> Unit,
     onSelectNightScheme: (String) -> Unit,
     onPaletteOverride: (presetId: String, dark: Boolean, slot: OverrideSlot, value: String?) -> Unit,
-    onClearPaletteOverrides: (presetId: String) -> Unit,
+    onClearPaletteOverrides: (presetId: String, dark: Boolean) -> Unit,
     onCustomColorsChange: (background: String, accent: String) -> Unit,
     onWallpaperBackgroundChange: (String) -> Unit,
     onWallpaperColorChange: (String) -> Unit,
@@ -104,6 +102,7 @@ internal fun ColorsSettingsContent(
     onWallpaperImageClear: () -> Unit,
     onWallpaperBlurChangeFinished: (Int) -> Unit,
     onWallpaperDimChangeFinished: (Int) -> Unit,
+    onResetAllColors: () -> Unit,
 ) {
     val systemDark = isSystemInDarkTheme()
     val dayPreset = ColorSchemePreset.fromId(homePrefs.colorScheme)
@@ -116,7 +115,6 @@ internal fun ColorsSettingsContent(
         PaletteOverrides.parse(homePrefs.paletteOverrides)
     }
     val backgroundMode = WallpaperBackground.fromId(homePrefs.wallpaperBackground)
-    val followSystem = themeMode == ThemeMode.SYSTEM
     val resolved = remember(themeMode, dayPreset, nightPreset, systemDark) {
         resolveColorScheme(themeMode, dayPreset, nightPreset, systemDark)
     }
@@ -124,64 +122,90 @@ internal fun ColorsSettingsContent(
     val previewPalette = remember(resolved, custom, previewOverride) {
         paletteFor(resolved.preset, custom, resolved.dark, null, previewOverride)
     }
+    // The list edits one polarity at a time; it starts on the polarity that is on screen now.
+    var editingDark by remember(resolved.dark) { mutableStateOf(resolved.dark) }
+    val activePreset = if (editingDark) nightPreset else dayPreset
 
     SectionHeader(title = stringResource(R.string.settings_colors_preview))
     FolderCardPreview(
         palette = previewPalette,
-        label = stringResource(resolved.preset.labelRes),
+        label = schemeLabel(resolved.preset, resolved.dark),
     )
 
     SectionHeader(title = stringResource(R.string.settings_colors_section_theme))
-    SettingsToggle(
-        title = stringResource(R.string.settings_colors_follow_system),
-        subtitle = stringResource(R.string.settings_theme_desc),
-        checked = followSystem,
-        onCheckedChange = { follow ->
-            onThemeModeChange(
-                if (follow) ThemeMode.SYSTEM else if (systemDark) ThemeMode.DARK else ThemeMode.LIGHT,
-            )
-        },
-    )
-    DayNightSegment(
-        night = themeMode == ThemeMode.DARK,
-        enabled = !followSystem,
-        onSelect = { night -> onThemeModeChange(if (night) ThemeMode.DARK else ThemeMode.LIGHT) },
-    )
+    ThemeModeSegment(mode = themeMode, onSelect = onThemeModeChange)
 
-    SchemeBlock(
-        title = stringResource(R.string.settings_colors_scheme_day),
-        preset = dayPreset,
-        dark = false,
-        custom = custom,
-        overrides = overrides,
-        onSelect = onSelectDayScheme,
-        onPaletteOverride = onPaletteOverride,
-        onClearPaletteOverrides = onClearPaletteOverrides,
+    SectionHeader(title = stringResource(R.string.settings_colors_scheme_title))
+    Text(
+        text = stringResource(
+            R.string.settings_colors_scheme_active,
+            schemeLabel(resolved.preset, resolved.dark),
+        ),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
     )
-    SchemeBlock(
-        title = stringResource(R.string.settings_colors_scheme_night),
-        preset = nightPreset,
-        dark = true,
-        custom = custom,
-        overrides = overrides,
-        onSelect = onSelectNightScheme,
-        onPaletteOverride = onPaletteOverride,
-        onClearPaletteOverrides = onClearPaletteOverrides,
+    PolaritySegment(
+        dark = editingDark,
+        onSelect = { dark -> editingDark = dark },
     )
-
-    if (dayPreset == ColorSchemePreset.CUSTOM || nightPreset == ColorSchemePreset.CUSTOM) {
-        SectionHeader(title = stringResource(R.string.settings_colors_custom_title))
-        Text(
-            text = stringResource(R.string.settings_colors_custom_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-        )
-        CustomColorEditor(
-            initial = custom,
-            onApply = onCustomColorsChange,
-        )
+    val familyPresets = if (editingDark) DarkPresets else LightPresets
+    // The scheme picked for this polarity stays visible even when it comes from the other family.
+    val shownFamily = if (activePreset in familyPresets || activePreset in SystemPresets) {
+        familyPresets
+    } else {
+        familyPresets + activePreset
     }
+    val groups = listOf(
+        (if (editingDark) {
+            R.string.settings_colors_group_dark
+        } else {
+            R.string.settings_colors_group_light
+        }) to shownFamily,
+        R.string.settings_colors_group_system to SystemPresets,
+    )
+    groups.forEach { (groupRes, presets) ->
+        Text(
+            text = stringResource(groupRes),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+        )
+        presets.forEach { option ->
+            val override = overrides.forPreset(option.id, editingDark)
+            val palette = remember(option, custom, editingDark, override) {
+                paletteFor(option, custom, editingDark, null, override)
+            }
+            val dynamicUnavailable = option == ColorSchemePreset.DYNAMIC &&
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+            val familyMatches = option in SystemPresets || option in familyPresets
+            val description = when {
+                dynamicUnavailable -> stringResource(R.string.settings_colors_dynamic_unavailable)
+                familyMatches -> stringResource(presetDescriptionRes(option))
+                // A scheme carried over from the other family: its text describes that family.
+                else -> ""
+            }
+            SchemeRow(
+                title = stringResource(option.labelRes),
+                subtitle = description,
+                palette = palette,
+                selected = option == activePreset,
+                modified = overrides.isModified(option.id, editingDark),
+                onClick = {
+                    if (editingDark) onSelectNightScheme(option.id) else onSelectDayScheme(option.id)
+                },
+            )
+        }
+    }
+    SchemeTuning(
+        preset = activePreset,
+        dark = editingDark,
+        custom = custom,
+        overrides = overrides,
+        onPaletteOverride = onPaletteOverride,
+        onClearPaletteOverrides = onClearPaletteOverrides,
+        onCustomColorsChange = onCustomColorsChange,
+    )
 
     SectionHeader(title = stringResource(R.string.settings_colors_desktop_title))
     WallpaperBackground.entries.forEach { mode ->
@@ -205,12 +229,9 @@ internal fun ColorsSettingsContent(
             onClear = onWallpaperImageClear,
         )
     }
-    if (backgroundMode != WallpaperBackground.SYSTEM) {
+    if (backgroundMode == WallpaperBackground.IMAGE) {
         var blurSlider by remember(homePrefs.wallpaperBlurPercent) {
             mutableFloatStateOf(homePrefs.wallpaperBlurPercent.toFloat())
-        }
-        var dimSlider by remember(homePrefs.wallpaperDimPercent) {
-            mutableFloatStateOf(homePrefs.wallpaperDimPercent.toFloat())
         }
         val blur = blurSlider.roundToInt()
         SettingsSliderRow(
@@ -223,19 +244,34 @@ internal fun ColorsSettingsContent(
             valueRange = 0f..100f,
             steps = 9,
         )
-        val dim = dimSlider.roundToInt()
-        SettingsSliderRow(
-            title = stringResource(R.string.settings_wallpaper_dim),
-            valueLabel = if (dim == 0) stringResource(R.string.settings_off) else "$dim%",
-            subtitle = stringResource(R.string.settings_wallpaper_dim_desc),
-            value = dimSlider,
-            onValueChange = { dimSlider = it },
-            onValueChangeFinished = { onWallpaperDimChangeFinished(dimSlider.roundToInt()) },
-            valueRange = 0f..70f,
-            steps = 13,
-        )
     }
+    var dimSlider by remember(homePrefs.wallpaperDimPercent) {
+        mutableFloatStateOf(homePrefs.wallpaperDimPercent.toFloat())
+    }
+    val dim = dimSlider.roundToInt()
+    SettingsSliderRow(
+        title = stringResource(R.string.settings_wallpaper_dim),
+        valueLabel = if (dim == 0) stringResource(R.string.settings_off) else "$dim%",
+        subtitle = stringResource(R.string.settings_wallpaper_dim_desc),
+        value = dimSlider,
+        onValueChange = { dimSlider = it },
+        onValueChangeFinished = { onWallpaperDimChangeFinished(dimSlider.roundToInt()) },
+        valueRange = 0f..70f,
+        steps = 13,
+    )
+
+    ResetAllColorsRow(onClick = onResetAllColors)
 }
+
+/** Scheme name with its polarity, e.g. "Graphite · night". */
+@Composable
+private fun schemeLabel(preset: ColorSchemePreset, dark: Boolean): String =
+    "${stringResource(preset.labelRes)} · ${polarityLabel(dark)}"
+
+@Composable
+private fun polarityLabel(dark: Boolean): String = stringResource(
+    if (dark) R.string.settings_colors_polarity_night else R.string.settings_colors_polarity_day,
+)
 
 /** Preview of the scheme that is on screen right now: a folder card over its own background. */
 @Composable
@@ -271,12 +307,6 @@ private fun FolderCardPreview(palette: AppPalette, label: String) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.settings_colors_preview),
-                style = MaterialTheme.typography.bodySmall,
-                color = cardInk.copy(alpha = 0.74f),
-            )
             Spacer(modifier = Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 repeat(3) {
@@ -292,9 +322,39 @@ private fun FolderCardPreview(palette: AppPalette, label: String) {
     }
 }
 
-/** Day / night segmented switch; only active while the theme does not follow the system. */
+/** One of the three theme modes: follow the system, day or night. */
 @Composable
-private fun DayNightSegment(night: Boolean, enabled: Boolean, onSelect: (Boolean) -> Unit) {
+private fun ThemeModeSegment(mode: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        SegmentButton(
+            label = stringResource(R.string.settings_colors_theme_system),
+            selected = mode == ThemeMode.SYSTEM,
+            modifier = Modifier.weight(1f),
+        ) { onSelect(ThemeMode.SYSTEM) }
+        SegmentButton(
+            label = stringResource(R.string.settings_colors_day),
+            selected = mode == ThemeMode.LIGHT,
+            modifier = Modifier.weight(1f),
+        ) { onSelect(ThemeMode.LIGHT) }
+        SegmentButton(
+            label = stringResource(R.string.settings_colors_night),
+            selected = mode == ThemeMode.DARK,
+            modifier = Modifier.weight(1f),
+        ) { onSelect(ThemeMode.DARK) }
+    }
+}
+
+/** Which polarity the scheme list edits: the day scheme or the night one. */
+@Composable
+private fun PolaritySegment(dark: Boolean, onSelect: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -306,14 +366,12 @@ private fun DayNightSegment(night: Boolean, enabled: Boolean, onSelect: (Boolean
     ) {
         SegmentButton(
             label = stringResource(R.string.settings_colors_day),
-            selected = !night,
-            enabled = enabled,
+            selected = !dark,
             modifier = Modifier.weight(1f),
         ) { onSelect(false) }
         SegmentButton(
             label = stringResource(R.string.settings_colors_night),
-            selected = night,
-            enabled = enabled,
+            selected = dark,
             modifier = Modifier.weight(1f),
         ) { onSelect(true) }
     }
@@ -323,7 +381,6 @@ private fun DayNightSegment(night: Boolean, enabled: Boolean, onSelect: (Boolean
 private fun SegmentButton(
     label: String,
     selected: Boolean,
-    enabled: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
@@ -331,7 +388,7 @@ private fun SegmentButton(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
             .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(onClick = onClick)
             .padding(vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -339,116 +396,116 @@ private fun SegmentButton(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = when {
-                !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                selected -> MaterialTheme.colorScheme.onPrimary
-                else -> MaterialTheme.colorScheme.onSurface
+            color = if (selected) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSurface
             },
         )
     }
 }
 
-/** One scheme list (day or night): presets grouped by family plus its colour tweaks. */
+/**
+ * Colour tweaks of the scheme picked for the shown polarity. Collapsed by default; the header
+ * names the scheme with its polarity and carries the only "reset the whole scheme" button.
+ */
 @Composable
-private fun SchemeBlock(
-    title: String,
-    preset: ColorSchemePreset,
-    dark: Boolean,
-    custom: CustomColorScheme,
-    overrides: PaletteOverrides,
-    onSelect: (String) -> Unit,
-    onPaletteOverride: (String, Boolean, OverrideSlot, String?) -> Unit,
-    onClearPaletteOverrides: (String) -> Unit,
-) {
-    SectionHeader(title = title)
-    val groups = listOf(
-        R.string.settings_colors_group_dark to DarkPresets,
-        R.string.settings_colors_group_light to LightPresets,
-        R.string.settings_colors_group_system to SystemPresets,
-    )
-    groups.forEach { (groupRes, presets) ->
-        Text(
-            text = stringResource(groupRes),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-        )
-        presets.forEach { option ->
-            val override = overrides.forPreset(option.id, dark)
-            val palette = remember(option, custom, dark, override) {
-                paletteFor(option, custom, dark, null, override)
-            }
-            val dynamicUnavailable = option == ColorSchemePreset.DYNAMIC &&
-                Build.VERSION.SDK_INT < Build.VERSION_CODES.S
-            val description = if (dynamicUnavailable) {
-                stringResource(R.string.settings_colors_dynamic_unavailable)
-            } else {
-                stringResource(presetDescriptionRes(option))
-            }
-            SchemeRow(
-                title = stringResource(option.labelRes),
-                subtitle = description,
-                palette = palette,
-                selected = option == preset,
-                modified = overrides.isModified(option.id),
-                onClick = { onSelect(option.id) },
-            )
-        }
-    }
-    OverrideEditor(
-        preset = preset,
-        dark = dark,
-        custom = custom,
-        overrides = overrides,
-        onPaletteOverride = onPaletteOverride,
-        onClearPaletteOverrides = onClearPaletteOverrides,
-    )
-}
-
-/** Colour tweaks of the picked scheme: card, background, surface, accent and scrim opacity. */
-@Composable
-private fun OverrideEditor(
+private fun SchemeTuning(
     preset: ColorSchemePreset,
     dark: Boolean,
     custom: CustomColorScheme,
     overrides: PaletteOverrides,
     onPaletteOverride: (String, Boolean, OverrideSlot, String?) -> Unit,
-    onClearPaletteOverrides: (String) -> Unit,
+    onClearPaletteOverrides: (String, Boolean) -> Unit,
+    onCustomColorsChange: (String, String) -> Unit,
 ) {
     val override = overrides.forPreset(preset.id, dark)
     val basePalette = remember(preset, custom, dark) { paletteFor(preset, custom, dark) }
-    val modified = !override.isEmpty
+    val modified = overrides.isModified(preset.id, dark)
     val customScheme = preset == ColorSchemePreset.CUSTOM
-    val schemeName = stringResource(preset.labelRes)
-    val header = if (modified) {
-        "$schemeName (${stringResource(R.string.settings_colors_scheme_modified)})"
-    } else {
-        schemeName
+    var expanded by remember(preset.id, dark) { mutableStateOf(false) }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .clickable { expanded = !expanded }
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+        ) {
+            Text(
+                text = schemeLabel(preset, dark),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = if (modified) {
+                    stringResource(R.string.settings_colors_scheme_modified_polarity, polarityLabel(dark))
+                } else {
+                    stringResource(R.string.settings_colors_overrides_title)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (modified) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
+        }
+        if (modified) {
+            Text(
+                text = stringResource(
+                    R.string.settings_colors_override_reset_scheme,
+                    polarityLabel(dark),
+                ),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { onClearPaletteOverrides(preset.id, dark) }
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+            )
+        }
+        Text(
+            text = if (expanded) "▾" else "▸",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .clickable { expanded = !expanded }
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+        )
     }
 
-    SectionHeader(title = stringResource(R.string.settings_colors_overrides_title))
+    if (!expanded) return
+
     Text(
         text = stringResource(R.string.settings_colors_overrides_desc),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
     )
-    Text(
-        text = stringResource(R.string.settings_colors_override_polarity_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-    )
-    Text(
-        text = header,
-        style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
-    )
-    if (modified) {
-        SettingsAction(
-            title = stringResource(R.string.settings_colors_override_reset_all),
-            subtitle = stringResource(R.string.settings_colors_override_reset_all_desc),
-            onClick = { onClearPaletteOverrides(preset.id) },
+    if (customScheme) {
+        Text(
+            text = stringResource(R.string.settings_colors_custom_title),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+        )
+        Text(
+            text = stringResource(R.string.settings_colors_custom_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+        )
+        CustomColorEditor(
+            initial = custom,
+            onApply = onCustomColorsChange,
         )
     }
     OverrideColorRow(
@@ -458,14 +515,15 @@ private fun OverrideEditor(
         swatches = CustomSwatches,
         onPick = { onPaletteOverride(preset.id, dark, OverrideSlot.CARD, it) },
     )
-    OverrideColorRow(
-        title = stringResource(R.string.settings_colors_override_background),
-        base = basePalette.background,
-        current = override.background,
-        enabled = !customScheme,
-        swatches = CustomSwatches,
-        onPick = { onPaletteOverride(preset.id, dark, OverrideSlot.BACKGROUND, it) },
-    )
+    if (!customScheme) {
+        OverrideColorRow(
+            title = stringResource(R.string.settings_colors_override_background),
+            base = basePalette.background,
+            current = override.background,
+            swatches = CustomSwatches,
+            onPick = { onPaletteOverride(preset.id, dark, OverrideSlot.BACKGROUND, it) },
+        )
+    }
     OverrideColorRow(
         title = stringResource(R.string.settings_colors_override_surface),
         base = basePalette.surface,
@@ -473,20 +531,13 @@ private fun OverrideEditor(
         swatches = CustomSwatches,
         onPick = { onPaletteOverride(preset.id, dark, OverrideSlot.SURFACE, it) },
     )
-    OverrideColorRow(
-        title = stringResource(R.string.settings_colors_override_accent),
-        base = basePalette.primary,
-        current = override.accent,
-        enabled = !customScheme,
-        swatches = AccentSwatches,
-        onPick = { onPaletteOverride(preset.id, dark, OverrideSlot.ACCENT, it) },
-    )
-    if (customScheme) {
-        Text(
-            text = stringResource(R.string.settings_colors_override_custom_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+    if (!customScheme) {
+        OverrideColorRow(
+            title = stringResource(R.string.settings_colors_override_accent),
+            base = basePalette.primary,
+            current = override.accent,
+            swatches = AccentSwatches,
+            onPick = { onPaletteOverride(preset.id, dark, OverrideSlot.ACCENT, it) },
         )
     }
     OverrideScrimRow(
@@ -503,7 +554,6 @@ private fun OverrideColorRow(
     base: Color,
     current: Color?,
     swatches: List<String>,
-    enabled: Boolean = true,
     onPick: (String?) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -514,7 +564,7 @@ private fun OverrideColorRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(enabled = enabled) { expanded = !expanded }
+                .clickable { expanded = !expanded }
                 .padding(vertical = 10.dp, horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -525,16 +575,23 @@ private fun OverrideColorRow(
                     .background(current ?: base)
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
             )
-            Spacer(modifier = Modifier.width(12.dp))
+            if (current != null) {
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "✕",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onPick(null) }
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                )
+            }
+            Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = if (enabled) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
                 )
                 Text(
                     text = current?.toHex() ?: stringResource(R.string.settings_colors_override_default),
@@ -542,19 +599,8 @@ private fun OverrideColorRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (current != null && enabled) {
-                Text(
-                    text = stringResource(R.string.settings_colors_override_reset),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable { onPick(null) }
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                )
-            }
         }
-        if (expanded && enabled) {
+        if (expanded) {
             ColorFieldRow(
                 title = title,
                 swatches = swatches,
@@ -593,14 +639,14 @@ private fun OverrideScrimRow(value: Int, modified: Boolean, onPick: (String?) ->
     )
     if (modified) {
         Text(
-            text = stringResource(R.string.settings_colors_override_reset),
-            style = MaterialTheme.typography.labelLarge,
+            text = "✕",
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier
                 .padding(horizontal = 4.dp)
                 .clip(RoundedCornerShape(8.dp))
                 .clickable { onPick(null) }
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+                .padding(horizontal = 10.dp, vertical = 6.dp),
         )
     }
 }
@@ -630,13 +676,15 @@ private fun SchemeRow(
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (subtitle.isNotEmpty()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         if (modified) {
             Text(
@@ -689,7 +737,10 @@ private fun SchemeSwatch(palette: AppPalette, modifier: Modifier = Modifier) {
     }
 }
 
-/** Custom background and accent: swatches for a quick pick plus a free HEX field. */
+/**
+ * The owner's own background and accent: swatches for a quick pick plus a free HEX field.
+ * Every valid pick is written straight away, so there is no Apply button.
+ */
 @Composable
 private fun CustomColorEditor(
     initial: CustomColorScheme,
@@ -707,19 +758,29 @@ private fun CustomColorEditor(
             null
         }
     }
+    val applyBackground: (String) -> Unit = { value ->
+        backgroundText = value
+        val picked = parseHexColor(value)
+        if (picked != null && accent != null) onApply(picked.toHex(), accent.toHex())
+    }
+    val applyAccent: (String) -> Unit = { value ->
+        accentText = value
+        val picked = parseHexColor(value)
+        if (picked != null && background != null) onApply(background.toHex(), picked.toHex())
+    }
     ColorFieldRow(
         title = stringResource(R.string.settings_colors_custom_background),
         swatches = CustomSwatches,
         hex = backgroundText,
-        onHexChange = { backgroundText = it },
-        onSwatch = { backgroundText = it },
+        onHexChange = applyBackground,
+        onSwatch = applyBackground,
     )
     ColorFieldRow(
         title = stringResource(R.string.settings_colors_custom_accent),
         swatches = AccentSwatches,
         hex = accentText,
-        onHexChange = { accentText = it },
-        onSwatch = { accentText = it },
+        onHexChange = applyAccent,
+        onSwatch = applyAccent,
     )
     if (preview != null) {
         Row(
@@ -742,15 +803,6 @@ private fun CustomColorEditor(
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
         )
     }
-    SettingsAction(
-        title = stringResource(R.string.settings_colors_custom_apply),
-        subtitle = stringResource(R.string.settings_colors_custom_apply_desc),
-        onClick = {
-            if (background != null && accent != null) {
-                onApply(background.toHex(), accent.toHex())
-            }
-        },
-    )
 }
 
 @Composable
@@ -812,10 +864,14 @@ private fun SwatchDot(hex: String, selected: Boolean, onClick: () -> Unit) {
     )
 }
 
-/** Solid desktop colour: swatches plus a free HEX field. */
+/** Solid desktop colour: swatches plus a free HEX field, both written straight away. */
 @Composable
 private fun DesktopColorPicker(initial: String, onApply: (String) -> Unit) {
     var text by remember(initial) { mutableStateOf(initial) }
+    val pick: (String) -> Unit = { value ->
+        text = value
+        parseHexColor(value)?.let { onApply(it.toHex()) }
+    }
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp)) {
         Text(
             text = stringResource(R.string.settings_wallpaper_color),
@@ -830,8 +886,7 @@ private fun DesktopColorPicker(initial: String, onApply: (String) -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CustomSwatches.take(6).forEach { value ->
                 SwatchDot(hex = value, selected = value.equals(text.trim(), ignoreCase = true)) {
-                    text = value
-                    onApply(value)
+                    pick(value)
                 }
             }
         }
@@ -839,24 +894,18 @@ private fun DesktopColorPicker(initial: String, onApply: (String) -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CustomSwatches.drop(6).forEach { value ->
                 SwatchDot(hex = value, selected = value.equals(text.trim(), ignoreCase = true)) {
-                    text = value
-                    onApply(value)
+                    pick(value)
                 }
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
         OutlinedTextField(
             value = text,
-            onValueChange = { text = it },
+            onValueChange = pick,
             singleLine = true,
             isError = parseHexColor(text) == null,
             modifier = Modifier.fillMaxWidth(),
             textStyle = MaterialTheme.typography.bodyMedium,
-        )
-        SettingsAction(
-            title = stringResource(R.string.settings_colors_custom_apply),
-            subtitle = stringResource(R.string.settings_wallpaper_color_apply_desc),
-            onClick = { if (parseHexColor(text) != null) onApply(text.trim()) },
         )
     }
 }
@@ -883,6 +932,45 @@ private fun WallpaperPicturePicker(
             subtitle = stringResource(R.string.settings_wallpaper_remove_image_desc),
             onClick = onClear,
         )
+    }
+}
+
+/** The one explicit action of the screen: put every colour and the desktop back to defaults. */
+@Composable
+private fun ResetAllColorsRow(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 12.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .border(
+                1.dp,
+                MaterialTheme.colorScheme.error.copy(alpha = 0.55f),
+                RoundedCornerShape(14.dp),
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "⟲",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.error,
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.settings_colors_reset_all_title),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.error,
+            )
+            Text(
+                text = stringResource(R.string.settings_colors_reset_all_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

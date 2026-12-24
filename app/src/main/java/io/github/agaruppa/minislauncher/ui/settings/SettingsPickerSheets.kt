@@ -42,7 +42,6 @@ import io.github.agaruppa.minislauncher.util.VibrationStrength
 import io.github.agaruppa.minislauncher.util.HomeSwipeUpAction
 import io.github.agaruppa.minislauncher.util.IconPackInfo
 import io.github.agaruppa.minislauncher.util.QuickChipsPosition
-import io.github.agaruppa.minislauncher.util.ThemeMode
 import io.github.agaruppa.minislauncher.util.WebSearchEngine
 import io.github.agaruppa.minislauncher.util.customFontFile
 import io.github.agaruppa.minislauncher.util.effectiveClockFontPresetId
@@ -581,42 +580,6 @@ internal fun QuickChipsPositionPickerSheet(
                     onClick = { onSelect(position) },
                 )
             }
-        }
-    }
-}
-
-@Composable
-internal fun ThemePickerSheet(
-    selectedMode: ThemeMode,
-    onSelect: (ThemeMode) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    NiagaraBottomSheet(onDismiss = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 22.dp, vertical = 6.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.settings_theme),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = SheetInk,
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            ThemeMode.entries.forEach { mode ->
-                PickerOptionRow(
-                    title = themeModeLabel(mode),
-                    selected = selectedMode == mode,
-                    onClick = { onSelect(mode) },
-                )
-            }
-            Text(
-                text = stringResource(R.string.settings_theme_desc),
-                style = MaterialTheme.typography.bodySmall,
-                color = SheetInk.copy(alpha = 0.62f),
-                modifier = Modifier.padding(top = 12.dp),
-            )
         }
     }
 }

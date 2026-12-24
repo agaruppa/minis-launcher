@@ -272,8 +272,11 @@ class AppColorSchemeTest {
         assertEquals("#2A2E35", overrides.forPreset("graphite", dark = true).cardContainer?.toHex())
         assertNull(overrides.forPreset("graphite", dark = false).cardContainer)
         assertEquals(40, overrides.forPreset("minis", dark = false).scrimPercent)
-        assertTrue(overrides.isModified("graphite"))
-        assertFalse(overrides.isModified("warm"))
+        assertTrue(overrides.isModified("graphite", dark = true))
+        assertFalse(overrides.isModified("graphite", dark = false))
+        assertTrue(overrides.isModified("minis", dark = false))
+        assertFalse(overrides.isModified("minis", dark = true))
+        assertFalse(overrides.isModified("warm", dark = false))
     }
 
     @Test
@@ -291,17 +294,49 @@ class AppColorSchemeTest {
     }
 
     @Test
-    fun `clearing a scheme drops both polarities and an empty override returns to the scheme`() {
+    fun `clearing a scheme drops only the picked polarity and an empty override returns to the scheme`() {
         val overrides = PaletteOverrides.NONE
             .with("minis", dark = true, slot = OverrideSlot.ACCENT, value = "#8AB4F8")
             .with("minis", dark = false, slot = OverrideSlot.SURFACE, value = "#FFFFFF")
-        assertTrue(overrides.isModified("minis"))
-        val cleared = overrides.cleared("minis")
-        assertFalse(cleared.isModified("minis"))
-        assertEquals("", cleared.serialize())
+        assertTrue(overrides.isModified("minis", dark = true))
+        assertTrue(overrides.isModified("minis", dark = false))
+
+        val nightCleared = overrides.cleared("minis", dark = true)
+        assertFalse(nightCleared.isModified("minis", dark = true))
+        assertTrue(nightCleared.isModified("minis", dark = false))
+        assertEquals("minis.l.surface=#FFFFFF", nightCleared.serialize())
+
+        val bothCleared = nightCleared.cleared("minis", dark = false)
+        assertFalse(bothCleared.isModified("minis", dark = false))
+        assertEquals("", bothCleared.serialize())
+
+        // Clearing a scheme that has no overrides leaves the rest untouched.
+        val untouched = overrides.cleared("warm", dark = true)
+        assertEquals(overrides.serialize(), untouched.serialize())
+
         val reset = overrides.with("minis", dark = true, slot = OverrideSlot.ACCENT, value = null)
         assertNull(reset.forPreset("minis", dark = true).accent)
-        assertTrue(reset.isModified("minis"))
+        assertFalse(reset.isModified("minis", dark = true))
+        assertTrue(reset.isModified("minis", dark = false))
+    }
+
+    @Test
+    fun `the modified badge of a scheme belongs to one polarity only`() {
+        val overrides = PaletteOverrides.NONE
+            .with("graphite", dark = true, slot = OverrideSlot.CARD, value = "#2A2E35")
+        assertTrue(overrides.isModified("graphite", dark = true))
+        assertFalse(overrides.isModified("graphite", dark = false))
+        assertFalse(PaletteOverrides.NONE.isModified("graphite", dark = true))
+        assertFalse(PaletteOverrides.NONE.isModified("graphite", dark = false))
+    }
+
+    @Test
+    fun `clearing one polarity keeps the other one and the stored text stays canonical`() {
+        val parsed = PaletteOverrides.parse("graphite.d.card=#2A2E35;graphite.l.accent=#3D7FB8")
+        assertEquals("graphite.d.card=#2A2E35", parsed.cleared("graphite", dark = false).serialize())
+        assertEquals("graphite.l.accent=#3D7FB8", parsed.cleared("graphite", dark = true).serialize())
+        assertEquals(parsed, PaletteOverrides.parse(parsed.serialize()))
+        assertEquals("", parsed.cleared("graphite", dark = true).cleared("graphite", dark = false).serialize())
     }
 
     @Test
