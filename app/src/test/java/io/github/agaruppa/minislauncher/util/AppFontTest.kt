@@ -2,11 +2,16 @@ package io.github.agaruppa.minislauncher.util
 
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import io.github.agaruppa.minislauncher.ui.theme.AtkinsonHyperlegible
+import io.github.agaruppa.minislauncher.ui.theme.Inter
 import io.github.agaruppa.minislauncher.ui.theme.JosefinSans
+import io.github.agaruppa.minislauncher.ui.theme.Jost
+import io.github.agaruppa.minislauncher.ui.theme.Literata
 import io.github.agaruppa.minislauncher.ui.theme.OpenLauncherTypography
-import io.github.agaruppa.minislauncher.ui.theme.WorkSans
+import io.github.agaruppa.minislauncher.ui.theme.Poppins
 import io.github.agaruppa.minislauncher.ui.theme.scaledTypography
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,73 +22,121 @@ import org.robolectric.RuntimeEnvironment
 class AppFontTest {
 
     @Test
-    fun `fromId resolves known presets and defaults unknown ids to the built-in font`() {
-        assertEquals(AppFontPreset.DEFAULT, AppFontPreset.fromId("default"))
-        assertEquals(AppFontPreset.JOSEFIN_BOLD, AppFontPreset.fromId("josefin_bold"))
-        assertEquals(AppFontPreset.JOSEFIN_LIGHT, AppFontPreset.fromId("josefin_light"))
-        assertEquals(AppFontPreset.WORK_SANS, AppFontPreset.fromId("work_sans"))
-        assertEquals(AppFontPreset.SERIF, AppFontPreset.fromId("serif"))
-        assertEquals(AppFontPreset.MONO, AppFontPreset.fromId("mono"))
+    fun `fromId resolves the modern presets and defaults to Inter`() {
+        assertEquals(AppFontPreset.INTER, AppFontPreset.fromId("inter"))
+        assertEquals(AppFontPreset.JOST, AppFontPreset.fromId("jost"))
+        assertEquals(AppFontPreset.POPPINS, AppFontPreset.fromId("poppins"))
+        assertEquals(AppFontPreset.LITERATA, AppFontPreset.fromId("literata"))
+        assertEquals(AppFontPreset.ATKINSON, AppFontPreset.fromId("atkinson"))
+        assertEquals(AppFontPreset.SYSTEM, AppFontPreset.fromId("system"))
         assertEquals(AppFontPreset.CUSTOM, AppFontPreset.fromId("custom"))
-        assertEquals(AppFontPreset.DEFAULT, AppFontPreset.fromId("missing"))
-        assertEquals(AppFontPreset.DEFAULT, AppFontPreset.fromId(null))
-        assertEquals("default", AppFontPreset.DEFAULT.id)
+        assertEquals("inter", AppFontPreset.DEFAULT.id)
+        assertEquals(AppFontPreset.INTER, AppFontPreset.DEFAULT)
     }
 
     @Test
-    fun `every app font id matches a clock font id so the shared resolver can be reused`() {
+    fun `ids that shipped before the modern fonts fall back to Inter`() {
+        listOf("default", "josefin_bold", "josefin_light", "work_sans", "serif", "mono", "missing", "")
+            .forEach { legacy -> assertEquals(AppFontPreset.INTER, AppFontPreset.fromId(legacy)) }
+        assertEquals(AppFontPreset.INTER, AppFontPreset.fromId(null))
+    }
+
+    @Test
+    fun `every bundled preset has a font file and only system and custom do not`() {
+        assertEquals(
+            setOf(
+                AppFontPreset.INTER,
+                AppFontPreset.JOST,
+                AppFontPreset.POPPINS,
+                AppFontPreset.LITERATA,
+                AppFontPreset.ATKINSON,
+            ),
+            AppFontPreset.entries.filter { appFontResourceId(it) != null }.toSet(),
+        )
+        assertNull(appFontResourceId(AppFontPreset.SYSTEM))
+        assertNull(appFontResourceId(AppFontPreset.CUSTOM))
+    }
+
+    @Test
+    fun `bundled app fonts are not clock presets so the app font path owns them`() {
         AppFontPreset.entries
-            .filterNot { it == AppFontPreset.DEFAULT }
+            .filter { it != AppFontPreset.CUSTOM && it != AppFontPreset.SYSTEM }
             .forEach { preset ->
-                assertEquals(preset.id, ClockFontPreset.fromId(preset.id).id)
+                assertEquals(preset, appFontPresetOrNull(preset.id))
+                // A clock preset id never collides with an app font id.
+                assertEquals(null, ClockFontPreset.entries.firstOrNull { it.id == preset.id })
             }
+        assertNull(appFontPresetOrNull("josefin_bold"))
+        assertNull(appFontPresetOrNull(null))
     }
 
     @Test
-    fun `resolveAppFontFamily keeps the built-in typography for default and maps the rest`() {
+    fun `resolveAppFontFamily maps every preset to its family`() {
         val context = RuntimeEnvironment.getApplication()
         customFontFile(context).delete()
 
-        assertNull(resolveAppFontFamily(context, AppFontPreset.DEFAULT.id))
-        assertNull(resolveAppFontFamily(context, "missing"))
-        assertNull(resolveAppFontFamily(context, null))
-        assertEquals(JosefinSans, resolveAppFontFamily(context, AppFontPreset.JOSEFIN_BOLD.id))
-        assertEquals(JosefinSans, resolveAppFontFamily(context, AppFontPreset.JOSEFIN_LIGHT.id))
-        assertEquals(WorkSans, resolveAppFontFamily(context, AppFontPreset.WORK_SANS.id))
-        assertEquals(FontFamily.Serif, resolveAppFontFamily(context, AppFontPreset.SERIF.id))
-        assertEquals(FontFamily.Monospace, resolveAppFontFamily(context, AppFontPreset.MONO.id))
-        // No imported file yet: fall back to the built-in fonts rather than a broken family.
-        assertNull(resolveAppFontFamily(context, AppFontPreset.CUSTOM.id))
+        assertEquals(Inter, resolveAppFontFamily(context, AppFontPreset.INTER.id))
+        assertEquals(Jost, resolveAppFontFamily(context, AppFontPreset.JOST.id))
+        assertEquals(Poppins, resolveAppFontFamily(context, AppFontPreset.POPPINS.id))
+        assertEquals(Literata, resolveAppFontFamily(context, AppFontPreset.LITERATA.id))
+        assertEquals(AtkinsonHyperlegible, resolveAppFontFamily(context, AppFontPreset.ATKINSON.id))
+        assertEquals(FontFamily.Default, resolveAppFontFamily(context, AppFontPreset.SYSTEM.id))
+        // Unknown and missing ids land on Inter, never on a broken family.
+        assertEquals(Inter, resolveAppFontFamily(context, "missing"))
+        assertEquals(Inter, resolveAppFontFamily(context, null))
+        // No imported file yet: fall back to Inter rather than a broken family.
+        assertEquals(Inter, resolveAppFontFamily(context, AppFontPreset.CUSTOM.id))
     }
 
     @Test
     fun `effectiveClockFontPresetId keeps the clock font unless it inherits`() {
         assertEquals(
             ClockFontPreset.JOSEFIN_BOLD.id,
-            effectiveClockFontPresetId(ClockFontPreset.JOSEFIN_BOLD.id, AppFontPreset.SERIF.id),
+            effectiveClockFontPresetId(ClockFontPreset.JOSEFIN_BOLD.id, AppFontPreset.LITERATA.id),
         )
         assertEquals(
             ClockFontPreset.MONO.id,
-            effectiveClockFontPresetId(ClockFontPreset.MONO.id, AppFontPreset.SERIF.id),
+            effectiveClockFontPresetId(ClockFontPreset.MONO.id, AppFontPreset.LITERATA.id),
         )
         assertEquals(
-            AppFontPreset.SERIF.id,
-            effectiveClockFontPresetId(ClockFontPreset.INHERIT.id, AppFontPreset.SERIF.id),
+            AppFontPreset.LITERATA.id,
+            effectiveClockFontPresetId(ClockFontPreset.INHERIT.id, AppFontPreset.LITERATA.id),
         )
-        // Inheriting with the built-in app font is the clock's historical Josefin Bold look.
         assertEquals(
-            ClockFontPreset.JOSEFIN_BOLD.id,
+            AppFontPreset.INTER.id,
             effectiveClockFontPresetId(ClockFontPreset.INHERIT.id, AppFontPreset.DEFAULT.id),
         )
         assertEquals(
-            ClockFontPreset.JOSEFIN_BOLD.id,
+            AppFontPreset.INTER.id,
             effectiveClockFontPresetId(ClockFontPreset.INHERIT.id, null),
+        )
+        // An imported app font is the clock's own custom file.
+        assertEquals(
+            ClockFontPreset.CUSTOM.id,
+            effectiveClockFontPresetId(ClockFontPreset.INHERIT.id, AppFontPreset.CUSTOM.id),
         )
         // Unknown clock id still defaults to Josefin Bold, not to inherit.
         assertEquals(
             ClockFontPreset.JOSEFIN_BOLD.id,
-            effectiveClockFontPresetId("unknown", AppFontPreset.SERIF.id),
+            effectiveClockFontPresetId("unknown", AppFontPreset.LITERATA.id),
         )
+    }
+
+    @Test
+    fun `an inheriting clock resolves an app font id to that family`() {
+        val context = RuntimeEnvironment.getApplication()
+        val inherited = effectiveClockFontPresetId(ClockFontPreset.INHERIT.id, AppFontPreset.JOST.id)
+
+        assertEquals(ClockFontSpec(Jost, FontWeight.Bold), resolveClockFontSpec(context, inherited))
+        assertEquals(
+            ClockFontSpec(Poppins, FontWeight.Bold),
+            resolveClockFontSpec(context, AppFontPreset.POPPINS.id),
+        )
+        assertEquals(
+            ClockFontSpec(FontFamily.Default, FontWeight.Bold),
+            resolveClockFontSpec(context, AppFontPreset.SYSTEM.id),
+        )
+        assertNotNull(resolveClockFontSpec(context, AppFontPreset.INTER.id))
     }
 
     @Test
@@ -91,17 +144,17 @@ class AppFontTest {
         val plain = scaledTypography(1f)
         assertEquals(OpenLauncherTypography, plain)
 
-        val serif = scaledTypography(1f, FontFamily.Serif)
-        assertEquals(FontFamily.Serif, serif.displayLarge.fontFamily)
-        assertEquals(FontFamily.Serif, serif.titleMedium.fontFamily)
-        assertEquals(FontFamily.Serif, serif.bodyLarge.fontFamily)
-        assertEquals(FontFamily.Serif, serif.labelSmall.fontFamily)
+        val inter = scaledTypography(1f, Inter)
+        assertEquals(Inter, inter.displayLarge.fontFamily)
+        assertEquals(Inter, inter.titleMedium.fontFamily)
+        assertEquals(Inter, inter.bodyLarge.fontFamily)
+        assertEquals(Inter, inter.labelSmall.fontFamily)
         // Sizes are untouched at scale 1.
-        assertEquals(OpenLauncherTypography.bodyLarge.fontSize, serif.bodyLarge.fontSize)
+        assertEquals(OpenLauncherTypography.bodyLarge.fontSize, inter.bodyLarge.fontSize)
 
-        val scaled = scaledTypography(1.5f, FontFamily.Monospace)
-        assertEquals(FontFamily.Monospace, scaled.bodyMedium.fontFamily)
-        assertEquals(FontFamily.Monospace, scaled.titleLarge.fontFamily)
+        val scaled = scaledTypography(1.5f, Literata)
+        assertEquals(Literata, scaled.bodyMedium.fontFamily)
+        assertEquals(Literata, scaled.titleLarge.fontFamily)
         assertEquals(OpenLauncherTypography.bodyMedium.fontSize * 1.5f, scaled.bodyMedium.fontSize)
     }
 

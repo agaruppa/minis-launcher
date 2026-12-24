@@ -310,10 +310,11 @@ fun SettingsScreen(
         appFontSystemLabel,
         customAppFontLabel,
     ) {
-        when (AppFontPreset.fromId(homePrefs.appFontPreset)) {
-            AppFontPreset.DEFAULT -> appFontSystemLabel
+        val appFont = AppFontPreset.fromId(homePrefs.appFontPreset)
+        when (appFont) {
+            AppFontPreset.SYSTEM -> appFontSystemLabel
             AppFontPreset.CUSTOM -> homePrefs.appFontCustomName ?: customAppFontLabel
-            else -> AppFontPreset.fromId(homePrefs.appFontPreset).label
+            else -> appFont.label
         }
     }
     val selectedBottomBarMode = remember(homePrefs.bottomBarMode) {

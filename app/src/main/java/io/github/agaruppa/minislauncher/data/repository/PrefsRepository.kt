@@ -92,7 +92,7 @@ data class HomePrefs(
     val iconPackPackage: String? = null,
     val clockFontPreset: String = ClockFontPreset.JOSEFIN_BOLD.id,
     val clockFontCustomName: String? = null,
-    /** Launcher-wide font; [AppFontPreset.DEFAULT] keeps the built-in typography. */
+    /** Launcher-wide font (`ui_font`); [AppFontPreset.DEFAULT] is Inter. */
     val appFontPreset: String = AppFontPreset.DEFAULT.id,
     val appFontCustomName: String? = null,
     val showNotificationPreviews: Boolean = true,
@@ -242,8 +242,8 @@ class PrefsRepository internal constructor(
         val ICON_PACK_PACKAGE = stringPreferencesKey("icon_pack_package")
         val CLOCK_FONT_PRESET = stringPreferencesKey("clock_font_preset")
         val CLOCK_FONT_CUSTOM_NAME = stringPreferencesKey("clock_font_custom_name")
-        val APP_FONT_PRESET = stringPreferencesKey("app_font_preset")
-        val APP_FONT_CUSTOM_NAME = stringPreferencesKey("app_font_custom_name")
+        val UI_FONT = stringPreferencesKey("ui_font")
+        val UI_FONT_CUSTOM_NAME = stringPreferencesKey("ui_font_custom_name")
         val SHOW_NOTIFICATION_PREVIEWS = booleanPreferencesKey("show_notification_previews")
         val INLINE_NOTIFICATIONS_FAVORITES = booleanPreferencesKey("inline_notifications_favorites")
         val INLINE_NOTIFICATIONS_FOLDERS = booleanPreferencesKey("inline_notifications_folders")
@@ -357,8 +357,8 @@ class PrefsRepository internal constructor(
             ICON_PACK_PACKAGE,
             CLOCK_FONT_PRESET,
             CLOCK_FONT_CUSTOM_NAME,
-            APP_FONT_PRESET,
-            APP_FONT_CUSTOM_NAME,
+            UI_FONT,
+            UI_FONT_CUSTOM_NAME,
             SHOW_NOTIFICATION_PREVIEWS,
             INLINE_NOTIFICATIONS_FAVORITES,
             INLINE_NOTIFICATIONS_FOLDERS,
@@ -466,8 +466,8 @@ class PrefsRepository internal constructor(
      */
     val appFont: Flow<Pair<String, String?>> = dataStore.data
         .map { prefs ->
-            AppFontPreset.fromId(prefs[APP_FONT_PRESET]).id to
-                prefs[APP_FONT_CUSTOM_NAME]?.takeIf { it.isNotBlank() }
+            AppFontPreset.fromId(prefs[UI_FONT]).id to
+                prefs[UI_FONT_CUSTOM_NAME]?.takeIf { it.isNotBlank() }
         }
         .distinctUntilChanged()
 
@@ -501,8 +501,8 @@ class PrefsRepository internal constructor(
             iconPackPackage = p[ICON_PACK_PACKAGE]?.takeIf { it.isNotBlank() },
             clockFontPreset = p[CLOCK_FONT_PRESET] ?: ClockFontPreset.JOSEFIN_BOLD.id,
             clockFontCustomName = p[CLOCK_FONT_CUSTOM_NAME]?.takeIf { it.isNotBlank() },
-            appFontPreset = AppFontPreset.fromId(p[APP_FONT_PRESET]).id,
-            appFontCustomName = p[APP_FONT_CUSTOM_NAME]?.takeIf { it.isNotBlank() },
+            appFontPreset = AppFontPreset.fromId(p[UI_FONT]).id,
+            appFontCustomName = p[UI_FONT_CUSTOM_NAME]?.takeIf { it.isNotBlank() },
             showNotificationPreviews = p[SHOW_NOTIFICATION_PREVIEWS] ?: true,
             inlineNotificationsFavorites = p[INLINE_NOTIFICATIONS_FAVORITES] ?: false,
             inlineNotificationsFolders = p[INLINE_NOTIFICATIONS_FOLDERS] ?: false,
@@ -644,10 +644,10 @@ class PrefsRepository internal constructor(
     /** Launcher-wide font: same storage shape as the clock font, so the custom file is shared. */
     suspend fun setAppFont(presetId: String, customName: String? = null) {
         dataStore.edit { prefs ->
-            prefs[APP_FONT_PRESET] = AppFontPreset.fromId(presetId).id
+            prefs[UI_FONT] = AppFontPreset.fromId(presetId).id
             val trimmedCustom = customName?.trim().orEmpty()
             if (trimmedCustom.isNotEmpty()) {
-                prefs[APP_FONT_CUSTOM_NAME] = trimmedCustom
+                prefs[UI_FONT_CUSTOM_NAME] = trimmedCustom
             }
         }
     }

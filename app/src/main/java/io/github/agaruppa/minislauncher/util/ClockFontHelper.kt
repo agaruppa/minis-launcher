@@ -25,8 +25,8 @@ enum class ClockFontPreset(val id: String, val label: String) {
     CUSTOM("custom", "Personalizzato"),
 
     /**
-     * The clock follows the launcher-wide font ([AppFontPreset]). Kept last so the default
-     * lookup ([fromId] with an unknown or missing id) still lands on [JOSEFIN_BOLD].
+     * The clock follows the launcher-wide font ([AppFontPreset], stored as `ui_font`). Kept last
+     * so the default lookup ([fromId] with an unknown or missing id) still lands on [JOSEFIN_BOLD].
      */
     INHERIT("inherit", "Same as app font");
 
@@ -166,6 +166,10 @@ suspend fun importCustomFont(context: Context, uri: Uri): Result<String> = withC
 }
 
 fun resolveClockFontSpec(context: Context, presetId: String?): ClockFontSpec {
+    // "Same as app font" hands over an app font id (inter, jost, ...) that has no clock preset.
+    appFontPresetOrNull(presetId)?.takeIf { it != AppFontPreset.CUSTOM }?.let { app ->
+        return ClockFontSpec(resolveAppFontFamily(context, app.id), FontWeight.Bold)
+    }
     return when (ClockFontPreset.fromId(presetId)) {
         ClockFontPreset.JOSEFIN_BOLD -> ClockFontSpec(JosefinSans, FontWeight.Bold)
         ClockFontPreset.JOSEFIN_LIGHT -> ClockFontSpec(JosefinSans, FontWeight.Light)
@@ -199,8 +203,9 @@ fun resolveClockFontSpec(context: Context, presetId: String?): ClockFontSpec {
             }
             ClockFontSpec(JosefinSans, FontWeight.Bold)
         }
-        // Callers resolve "inherit" against the app-wide font first (effectiveClockFontPresetId);
-        // reaching here means the app font is the built-in default, i.e. Josefin Bold.
+        // Callers resolve "inherit" against the app-wide font first (effectiveClockFontPresetId),
+        // which hands over an app font id handled above; reaching here means "inherit" was passed
+        // in directly (clock previews, tests) and keeps the historical Josefin Bold look.
         ClockFontPreset.INHERIT -> ClockFontSpec(JosefinSans, FontWeight.Bold)
     }
 }
@@ -209,6 +214,14 @@ fun resolveClockOutlineTypeface(context: Context, presetId: String?): Typeface {
     val fallbackBold = runCatching {
         ResourcesCompat.getFont(context, R.font.josefin_sans_bold)
     }.getOrNull() ?: Typeface.DEFAULT_BOLD
+
+    // An inheriting clock may have been handed an app font id (inter, jost, ...).
+    appFontPresetOrNull(presetId)?.takeIf { it != AppFontPreset.CUSTOM }?.let { app ->
+        if (app == AppFontPreset.SYSTEM) return Typeface.DEFAULT_BOLD
+        appFontResourceId(app)?.let { res ->
+            runCatching { ResourcesCompat.getFont(context, res) }.getOrNull()?.let { return it }
+        }
+    }
 
     return when (ClockFontPreset.fromId(presetId)) {
         ClockFontPreset.JOSEFIN_BOLD -> fallbackBold
@@ -228,7 +241,7 @@ fun resolveClockOutlineTypeface(context: Context, presetId: String?): Typeface {
                 fallbackBold
             }
         }
-        // Resolved against the app-wide font by the caller; built-in default here.
+        // App font ids are handled above; a raw "inherit" keeps the historical Josefin Bold.
         ClockFontPreset.INHERIT -> fallbackBold
     }
 }

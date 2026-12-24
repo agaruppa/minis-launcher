@@ -18,6 +18,7 @@ import io.github.agaruppa.minislauncher.data.model.QuickChip
 import io.github.agaruppa.minislauncher.data.repository.PrefsRepository
 import io.github.agaruppa.minislauncher.util.AppIconOverride
 import io.github.agaruppa.minislauncher.util.BottomBarMode
+import io.github.agaruppa.minislauncher.util.AppFontPreset
 import io.github.agaruppa.minislauncher.util.ClockFontPreset
 import io.github.agaruppa.minislauncher.util.HomeSwipeAction
 import io.github.agaruppa.minislauncher.util.HomeSwipeUpAction
@@ -254,6 +255,9 @@ internal fun planRestore(backup: LauncherBackup, target: RestoreTarget): Restore
     // The imported font file stays on the old install: without one here, keep the default font.
     if (values[PrefsRepository.CLOCK_FONT_PRESET] == ClockFontPreset.CUSTOM.id && !target.hasCustomFont) {
         values.remove(PrefsRepository.CLOCK_FONT_PRESET)
+    }
+    if (values[PrefsRepository.UI_FONT] == AppFontPreset.CUSTOM.id && !target.hasCustomFont) {
+        values.remove(PrefsRepository.UI_FONT)
     }
     (values[PrefsRepository.ICON_PACK_PACKAGE] as? String)?.let { pack ->
         if (!target.isIconPackAvailable(pack)) values.remove(PrefsRepository.ICON_PACK_PACKAGE)

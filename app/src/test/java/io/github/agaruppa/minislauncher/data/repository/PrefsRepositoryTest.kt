@@ -406,18 +406,19 @@ class PrefsRepositoryTest {
         }
 
     @Test
-    fun `app font defaults to the built-in typography and stores preset plus custom name`() =
+    fun `app font defaults to Inter and stores preset plus custom name`() =
         runTest(UnconfinedTestDispatcher()) {
             val repo = createRepo(backgroundScope)
 
             val defaults = repo.homePrefs.first()
+            assertEquals("inter", defaults.appFontPreset)
             assertEquals(AppFontPreset.DEFAULT.id, defaults.appFontPreset)
             assertNull(defaults.appFontCustomName)
             assertEquals(AppFontPreset.DEFAULT.id to null, repo.appFont.first())
 
-            repo.setAppFont(AppFontPreset.SERIF.id)
-            assertEquals(AppFontPreset.SERIF.id, repo.homePrefs.first().appFontPreset)
-            assertEquals(AppFontPreset.SERIF.id to null, repo.appFont.first())
+            repo.setAppFont(AppFontPreset.JOST.id)
+            assertEquals(AppFontPreset.JOST.id, repo.homePrefs.first().appFontPreset)
+            assertEquals(AppFontPreset.JOST.id to null, repo.appFont.first())
 
             repo.setAppFont(AppFontPreset.CUSTOM.id, "  MyFont.ttf  ")
             val custom = repo.homePrefs.first()
@@ -425,9 +426,16 @@ class PrefsRepositoryTest {
             assertEquals("MyFont.ttf", custom.appFontCustomName)
             assertEquals(AppFontPreset.CUSTOM.id to "MyFont.ttf", repo.appFont.first())
 
-            // Unknown ids fall back to the built-in font instead of a broken family.
+            // Unknown ids fall back to Inter instead of a broken family.
             repo.setAppFont("comic_sans")
-            assertEquals(AppFontPreset.DEFAULT.id, repo.homePrefs.first().appFontPreset)
+            assertEquals(AppFontPreset.INTER.id, repo.homePrefs.first().appFontPreset)
+
+            // The ids that shipped before the modern fonts (default, josefin_bold, work_sans,
+            // serif, mono) are gone: an old value lands on Inter.
+            listOf("default", "josefin_bold", "josefin_light", "work_sans", "serif", "mono").forEach {
+                repo.setAppFont(it)
+                assertEquals(AppFontPreset.INTER.id, repo.homePrefs.first().appFontPreset)
+            }
         }
 
     @Test
@@ -435,10 +443,10 @@ class PrefsRepositoryTest {
         runTest(UnconfinedTestDispatcher()) {
             val repo = createRepo(backgroundScope)
 
-            repo.setAppFont(AppFontPreset.MONO.id)
+            repo.setAppFont(AppFontPreset.LITERATA.id)
             assertEquals(ClockFontPreset.JOSEFIN_BOLD.id, repo.homePrefs.first().clockFontPreset)
 
             repo.setClockFont(ClockFontPreset.SERIF.id)
-            assertEquals(AppFontPreset.MONO.id, repo.homePrefs.first().appFontPreset)
+            assertEquals(AppFontPreset.LITERATA.id, repo.homePrefs.first().appFontPreset)
         }
 }

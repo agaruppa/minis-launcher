@@ -8,6 +8,7 @@ import io.github.agaruppa.minislauncher.data.model.HomeShortcut
 import io.github.agaruppa.minislauncher.data.model.StoredHomeWidget
 import io.github.agaruppa.minislauncher.data.model.serializeStoredHomeWidgets
 import io.github.agaruppa.minislauncher.data.repository.PrefsRepository
+import io.github.agaruppa.minislauncher.util.AppFontPreset
 import io.github.agaruppa.minislauncher.util.AppLocale
 import io.github.agaruppa.minislauncher.util.ClockFontPreset
 import io.github.agaruppa.minislauncher.util.VibrationStrength
@@ -97,6 +98,37 @@ class BackupParityTest {
         folderFallbackName = "Folder",
     )
 
+    @Test
+    fun `ui font choice carries every bundled font and drops unknown ids`() {
+        listOf("inter", "jost", "poppins", "literata", "atkinson", "system", "custom").forEach { id ->
+            val settings = exportSettings(
+                mutablePreferencesOf(PrefsRepository.UI_FONT to id),
+                phone,
+            )
+            assertEquals(id, settings.choices["ui_font"])
+
+            val plan = planRestore(
+                LauncherBackup(
+                    appVersion = "1.0.15",
+                    language = "en",
+                    settings = settings,
+                    home = emptyList(),
+                    todos = null,
+                    shortcuts = null,
+                    fontFile = null,
+                ),
+                target(emptyList(), hasCustomFont = true),
+            )
+            assertEquals(id, plan.prefValues[PrefsRepository.UI_FONT])
+        }
+
+        val junk = exportSettings(
+            mutablePreferencesOf(PrefsRepository.UI_FONT to "comic_sans"),
+            phone,
+        )
+        assertNull(junk.choices["ui_font"])
+    }
+
     private fun roundTrip(backup: LauncherBackup): LauncherBackup =
         (decodeLauncherBackup(encodeLauncherBackup(backup)) as BackupDecodeResult.Success).backup
 
@@ -107,7 +139,8 @@ class BackupParityTest {
             PrefsRepository.NIAGARA_BUTTON_SWIPE_APP_KEY to "com.chat.app|10",
             PrefsRepository.CLOCK_FONT_PRESET to ClockFontPreset.CUSTOM.id,
             PrefsRepository.CLOCK_FONT_CUSTOM_NAME to "My Clock.ttf",
-            PrefsRepository.APP_FONT_CUSTOM_NAME to "My Clock.ttf",
+            PrefsRepository.UI_FONT to AppFontPreset.LITERATA.id,
+            PrefsRepository.UI_FONT_CUSTOM_NAME to "My Clock.ttf",
             PrefsRepository.HOME_WIDGETS_RAW to serializeStoredHomeWidgets(
                 listOf(
                     StoredHomeWidget(appWidgetId = 5, packageName = "com.weather.app", userSerialNumber = 0L),
@@ -150,7 +183,8 @@ class BackupParityTest {
 
         assertEquals("AAECAwQ=", backup.fontFile)
         assertEquals("My Clock.ttf", backup.settings.choices[PrefsRepository.CLOCK_FONT_CUSTOM_NAME.name])
-        assertEquals("My Clock.ttf", backup.settings.choices[PrefsRepository.APP_FONT_CUSTOM_NAME.name])
+        assertEquals("literata", backup.settings.choices[PrefsRepository.UI_FONT.name])
+        assertEquals("My Clock.ttf", backup.settings.choices[PrefsRepository.UI_FONT_CUSTOM_NAME.name])
         assertEquals(2, backup.settings.homeWidgets.size)
         assertEquals(listOf("compose", "x", "new_chat"), backup.shortcuts?.map { it.shortcutId })
 
@@ -160,7 +194,8 @@ class BackupParityTest {
         assertEquals("com.chat.app|10", plan.prefValues[PrefsRepository.NIAGARA_BUTTON_SWIPE_APP_KEY])
         assertEquals(ClockFontPreset.CUSTOM.id, plan.prefValues[PrefsRepository.CLOCK_FONT_PRESET])
         assertEquals("My Clock.ttf", plan.prefValues[PrefsRepository.CLOCK_FONT_CUSTOM_NAME])
-        assertEquals("My Clock.ttf", plan.prefValues[PrefsRepository.APP_FONT_CUSTOM_NAME])
+        assertEquals(AppFontPreset.LITERATA.id, plan.prefValues[PrefsRepository.UI_FONT])
+        assertEquals("My Clock.ttf", plan.prefValues[PrefsRepository.UI_FONT_CUSTOM_NAME])
         // Widgets are only listed in the file: import never rewrites the widget list.
         assertFalse(PrefsRepository.HOME_WIDGETS_RAW in plan.prefValues)
         assertEquals(

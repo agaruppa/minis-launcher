@@ -490,7 +490,7 @@
     <string name="settings_organize_folders_failed">Não foi possível organizar os apps</string>
     <string name="settings_app_font">Fonte</string>
     <string name="settings_app_font_desc">Fonte de todo o launcher: apps, pastas, busca, configurações e diálogos</string>
-    <string name="app_font_system">Sistema (aparência padrão)</string>
+    <string name="app_font_system">Sistema (fonte do Android)</string>
     <string name="clock_font_inherit">Igual à fonte do app</string>
     <string name="settings_offset_dp_value">%1$d dp</string>
     <string name="settings_quick_chips_position">Posição da barra de atalhos rápidos</string>

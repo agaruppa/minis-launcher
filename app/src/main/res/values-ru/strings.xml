@@ -72,7 +72,7 @@
     <string name="settings_theme">Тема</string>
     <string name="settings_app_font">Шрифт</string>
     <string name="settings_app_font_desc">Шрифт всего лончера: приложения, папки, поиск, настройки и диалоги</string>
-    <string name="app_font_system">Системный (как сейчас)</string>
+    <string name="app_font_system">Системный (шрифт Android)</string>
     <string name="theme_system">Как в системе</string>
     <string name="theme_dark">Тёмная</string>
     <string name="theme_light">Светлая</string>

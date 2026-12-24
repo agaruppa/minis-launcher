@@ -692,8 +692,9 @@ internal fun LanguagePickerSheet(
 }
 
 /**
- * Launcher-wide font picker (Settings → Appearance → Font). Lists the same fonts as the clock
- * picker plus "System", and reuses the clock's imported custom .ttf/.otf file.
+ * Launcher-wide font picker (Settings → Appearance → Font). Lists the bundled OFL families
+ * (Inter first, the default), the platform "System" entry and the imported custom .ttf/.otf file
+ * the clock already uses. Every name is drawn in its own font so the row is the preview.
  */
 @Composable
 internal fun AppFontPickerSheet(
@@ -739,8 +740,9 @@ internal fun AppFontPickerSheet(
                         resolveAppFontFamily(context, preset.id)
                     }
                     PickerOptionRow(
-                        title = if (preset == AppFontPreset.DEFAULT) systemLabel else preset.label,
+                        title = if (preset == AppFontPreset.SYSTEM) systemLabel else preset.label,
                         selected = selectedPresetId == preset.id,
+                        titleFontFamily = previewFamily,
                         trailingContent = {
                             Text(
                                 text = "Aa",
@@ -763,6 +765,7 @@ internal fun AppFontPickerSheet(
                         customFontName ?: "font.ttf",
                     ),
                     selected = selectedPresetId == AppFontPreset.CUSTOM.id,
+                    titleFontFamily = customFamily,
                     trailingContent = {
                         Text(
                             text = "Aa",

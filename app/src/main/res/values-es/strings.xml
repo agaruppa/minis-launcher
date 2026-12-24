@@ -489,7 +489,7 @@
     <string name="settings_organize_folders_failed">No se pudieron ordenar las apps</string>
     <string name="settings_app_font">Fuente</string>
     <string name="settings_app_font_desc">Fuente de todo el launcher: apps, carpetas, búsqueda, ajustes y diálogos</string>
-    <string name="app_font_system">Sistema (aspecto predeterminado)</string>
+    <string name="app_font_system">Sistema (fuente de Android)</string>
     <string name="clock_font_inherit">Igual que la fuente de la app</string>
     <string name="settings_offset_dp_value">%1$d dp</string>
     <string name="settings_quick_chips_position">Posición de la barra de chips rápidos</string>

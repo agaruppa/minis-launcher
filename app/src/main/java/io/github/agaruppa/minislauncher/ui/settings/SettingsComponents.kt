@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,6 +51,7 @@ internal fun PickerOptionRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    titleFontFamily: FontFamily? = null,
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
     Row(
@@ -63,7 +65,11 @@ internal fun PickerOptionRow(
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge,
+                style = if (titleFontFamily != null) {
+                    MaterialTheme.typography.bodyLarge.copy(fontFamily = titleFontFamily)
+                } else {
+                    MaterialTheme.typography.bodyLarge
+                },
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                 color = SheetInk,
             )

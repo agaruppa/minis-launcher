@@ -4,6 +4,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import io.github.agaruppa.minislauncher.R
@@ -18,6 +19,46 @@ val JosefinSans = FontFamily(
 val WorkSans = FontFamily(
     Font(R.font.work_sans_regular, FontWeight.Normal),
     Font(R.font.work_sans_medium, FontWeight.Medium),
+)
+
+/** One weight of a variable font file: the file is the same, the wght axis picks the style. */
+private fun variableFont(resId: Int, weight: Int): Font = Font(
+    resId = resId,
+    weight = FontWeight(weight),
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
+)
+
+/** Inter — the launcher's default typeface (variable file, weights 100-900). */
+val Inter = FontFamily(
+    variableFont(R.font.inter, 400),
+    variableFont(R.font.inter, 500),
+    variableFont(R.font.inter, 600),
+    variableFont(R.font.inter, 700),
+)
+
+/** Jost — geometric sans, variable file (weights 100-900). */
+val Jost = FontFamily(
+    variableFont(R.font.jost, 400),
+    variableFont(R.font.jost, 500),
+    variableFont(R.font.jost, 700),
+)
+
+/** Poppins — geometric sans, ships a single Regular weight. */
+val Poppins = FontFamily(
+    Font(R.font.poppins, FontWeight.Normal),
+)
+
+/** Literata — book serif for reading, variable file (weights 200-900). */
+val Literata = FontFamily(
+    variableFont(R.font.literata, 400),
+    variableFont(R.font.literata, 500),
+    variableFont(R.font.literata, 600),
+    variableFont(R.font.literata, 700),
+)
+
+/** Atkinson Hyperlegible — high-legibility sans, ships a single Regular weight. */
+val AtkinsonHyperlegible = FontFamily(
+    Font(R.font.atkinson_hyperlegible, FontWeight.Normal),
 )
 
 val OpenLauncherTypography = Typography(

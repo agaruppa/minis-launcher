@@ -143,12 +143,12 @@ sealed class BackupSetting(val name: String) {
             Choice(PrefsRepository.CLOCK_STYLE) { id -> ClockStyle.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.CLOCK_FORMAT) { id -> ClockFormat.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.CLOCK_FONT_PRESET) { id -> ClockFontPreset.entries.idOrNull(id) { it.id } },
-            Choice(PrefsRepository.APP_FONT_PRESET) { id -> AppFontPreset.entries.idOrNull(id) { it.id } },
+            Choice(PrefsRepository.UI_FONT) { id -> AppFontPreset.entries.idOrNull(id) { it.id } },
             // Display names of the imported font file; the file itself rides along separately.
             Choice(PrefsRepository.CLOCK_FONT_CUSTOM_NAME) { name ->
                 name.trim().take(MAX_FONT_NAME_LENGTH).takeIf { it.isNotEmpty() }
             },
-            Choice(PrefsRepository.APP_FONT_CUSTOM_NAME) { name ->
+            Choice(PrefsRepository.UI_FONT_CUSTOM_NAME) { name ->
                 name.trim().take(MAX_FONT_NAME_LENGTH).takeIf { it.isNotEmpty() }
             },
             Choice(PrefsRepository.BOTTOM_BAR_MODE) { id -> BottomBarMode.entries.idOrNull(id) { it.id } },

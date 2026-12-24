@@ -489,7 +489,7 @@
     <string name="settings_organize_folders_failed">Impossibile ordinare le app</string>
     <string name="settings_app_font">Font</string>
     <string name="settings_app_font_desc">Font per tutto il launcher: app, cartelle, ricerca, impostazioni e finestre di dialogo</string>
-    <string name="app_font_system">Sistema (aspetto predefinito)</string>
+    <string name="app_font_system">Sistema (font di Android)</string>
     <string name="clock_font_inherit">Come il font dell\'app</string>
     <string name="settings_offset_dp_value">%1$d dp</string>
     <string name="settings_quick_chips_position">Posizione della barra dei chip rapidi</string>

@@ -19,3 +19,14 @@ Modifications in this fork (date: 2026-12-23):
   notification badges and inline notifications, icon pack support, local backup/restore.
 
 The original code remains under GPL-3.0; the same license applies to all changes above.
+
+Bundled typefaces (added 2026-12-23):
+- Inter Variable (inter.ttf), Copyright 2016 The Inter Project Authors.
+- Jost (jost.ttf), Copyright 2020 The Jost Project Authors.
+- Poppins (poppins.ttf), Copyright 2020 The Poppins Project Authors.
+- Literata (literata.ttf), Copyright 2017 The Literata Project Authors.
+- Atkinson Hyperlegible (atkinson_hyperlegible.ttf), Copyright 2020 Braille Institute of America, Inc.
+All five are licensed under the SIL Open Font License, Version 1.1
+(https://scripts.sil.org/OFL); the full licence text ships in
+licenses/fonts/OFL.txt and each font carries it in its own name table.
+They are unmodified copies of the fonts bundled with the My News project.
