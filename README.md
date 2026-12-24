@@ -1,3 +1,5 @@
+English | [Русский](README.ru.md)
+
 <p align="center">
   <img src="docs/icon.png" width="96" height="96" alt="Minis Launcher icon" />
 </p>
