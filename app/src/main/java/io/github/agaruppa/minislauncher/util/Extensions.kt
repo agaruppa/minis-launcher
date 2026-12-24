@@ -19,7 +19,6 @@ import android.provider.CalendarContract
 import android.provider.Settings
 import android.widget.Toast
 import io.github.agaruppa.minislauncher.R
-import java.lang.reflect.Method
 
 fun Context.openDialerApp() {
     try {
@@ -39,17 +38,6 @@ fun Context.openCameraApp() {
         startActivity(intent)
     } catch (e: Exception) {
         showToast(AppLocale.localizedString(this, R.string.toast_no_camera))
-    }
-}
-
-fun Context.expandNotificationDrawer() {
-    try {
-        val statusBarService = getSystemService("statusbar")
-        val statusBarManager = Class.forName("android.app.StatusBarManager")
-        val expand: Method = statusBarManager.getMethod("expandNotificationsPanel")
-        expand.invoke(statusBarService)
-    } catch (e: Exception) {
-        // Silently fail
     }
 }
 

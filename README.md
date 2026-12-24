@@ -20,8 +20,10 @@
 Grab the signed APK from [GitHub Releases](https://github.com/agaruppa/minis-launcher/releases/latest):
 
 ```text
-https://github.com/agaruppa/minis-launcher/releases/download/v1.0.0/minis-launcher-1.0.0.apk
+https://github.com/agaruppa/minis-launcher/releases/latest
 ```
+
+Also available from our own F-Droid repository: <https://agaruppa.github.io/fdroid/repo>
 
 The release page also carries the SHA-256 checksum. Install the APK, then pick **Minis Launcher** as your system Home app (Settings → Apps → Default apps → Home app).
 
@@ -58,7 +60,7 @@ The release page also carries the SHA-256 checksum. Install the APK, then pick *
 - **Notifications** — optional count-only badges and expandable inline notifications, kept in memory only.
 - **Icons & theming** — built-in minimalist Outline icon pack, external icon pack (`appfilter.xml`) support, light/dark/system themes.
 - **Work Profile & Private Space** — dedicated sections at the bottom of the list with monochrome badges and zero persistence for Private Space apps.
-- **Gestures** — configurable horizontal swipes, swipe down for notifications, swipe up for search, optional double-tap to lock, hidden apps revealed on exact search match.
+- **Gestures** — configurable horizontal swipes, swipe up for search, optional double-tap to lock, hidden apps revealed on exact search match. A swipe down on Home does **not** open the notification shade: the system shade still opens from the status bar strip at the very top of the screen, while downward drags below it belong to the launcher list and simply spring back.
 - **Local backup & restore** — export and restore settings, favorites, folders and to-dos through the system file picker with automatic Work Profile remapping.
 - **Lightweight, private & multilingual** — R8-minified APK, no ads, no analytics, full English, Italian, Spanish, Portuguese (Brazil) and Russian localization.
 
@@ -66,22 +68,18 @@ The release page also carries the SHA-256 checksum. Install the APK, then pick *
 
 ## Building
 
-Requires **JDK 21** and the **Android SDK** (`compileSdk = 37`, `targetSdk = 36`, `minSdk = 26`).
+Requires **JDK 21** and the **Android SDK** (`compileSdk = 37`, `targetSdk = 36`, `minSdk = 26`) — point `JAVA_HOME` at your JDK 21 and `ANDROID_HOME` (or `sdk.dir` in `local.properties`) at your Android SDK.
 
 ```bash
 git clone https://github.com/agaruppa/minis-launcher.git
 cd minis-launcher
 
 # Unit tests (JVM)
-JAVA_HOME="$HOME/tools/jdk-21/Contents/Home" \
-ANDROID_HOME="$HOME/Library/Android/sdk" \
-./gradlew --no-daemon testDebugUnitTest
+./gradlew testDebugUnitTest
 
 # Release APK (R8-minified, resource-shrunk)
 # Uses key.properties if present, otherwise the local debug keystore
-JAVA_HOME="$HOME/tools/jdk-21/Contents/Home" \
-ANDROID_HOME="$HOME/Library/Android/sdk" \
-./gradlew --no-daemon assembleRelease
+./gradlew assembleRelease
 ```
 
 The signed APK lands in `app/build/outputs/apk/release/`.

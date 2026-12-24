@@ -18,6 +18,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ---
 
+## [1.0.22] - 2026-12-24
+
+### Changed
+
+- **Hygiene & Cleanup**: `android:allowBackup="false"` (the launcher has its own export/import), removed the unused `EXPAND_STATUS_BAR` permission together with the dead `Context.expandNotificationDrawer()` helper, and renamed the application class to `MinisLauncherApp` and the theme to `Theme.MinisLauncher`.
+- **README**: release link now points at the `releases/latest` page instead of a hard-coded `v1.0.0` APK, the gesture list no longer claims a swipe-down opens the notification shade, build instructions drop machine-specific macOS paths, and the F-Droid repository (`https://agaruppa.github.io/fdroid/repo`) is listed.
+
+---
+
 ## [1.6.0] - 2026-12-19
 
 ### Added

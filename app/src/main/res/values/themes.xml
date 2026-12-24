@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.OpenLauncher" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.MinisLauncher" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowShowWallpaper">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
     </style>
 
     <!-- Sheet-only activities drawn over the current app (shortcut pin confirmation). -->
-    <style name="Theme.OpenLauncher.Translucent" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.MinisLauncher.Translucent" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowNoTitle">true</item>

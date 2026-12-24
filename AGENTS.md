@@ -19,7 +19,7 @@ Canonical reference for AI coding agents working in this repository. Keep [`CLAU
 ```text
 app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 ├── MainActivity.kt                      # Single Activity, edge-to-edge host, NavHost ("home", "settings"), homePressed bus
-├── OpenLauncherApp.kt                   # Hilt Application + onTrimMemory hook -> AppIconCache.trimMemory
+├── MinisLauncherApp.kt                  # Hilt Application + onTrimMemory hook -> AppIconCache.trimMemory
 ├── PinShortcutActivity.kt               # ACTION_CONFIRM_PIN_SHORTCUT: confirm sheet for shortcuts apps pin to Home
 ├── di/AppModule.kt                      # Hilt bindings for Room DB (v9), DAOs, DataStore PrefsRepository
 ├── data/
@@ -70,7 +70,7 @@ app/src/main/java/io/github/bonfiglioalessio/openlauncher/
     ├── Calculator.kt                    # Search calculator: recursive-descent + - * / ^ parser and locale formatting
     ├── AppLauncher.kt                   # LauncherApps.startMainActivity (Work Profile aware)
     ├── ClockFontHelper.kt               # 5 built-in clock font presets + SAF .ttf/.otf import
-    ├── Extensions.kt                    # expandNotificationDrawer, openAppInfo (Work Profile), uninstallApp (EXTRA_USER), openDefaultLauncherSettings
+    ├── Extensions.kt                    # openAppInfo (Work Profile), uninstallApp (EXTRA_USER), openDefaultLauncherSettings
     ├── IconPackManager.kt               # ADW/Nova/Apex appfilter.xml parser & installed icon pack resolver
     └── SwipeThresholdTracker.kt         # Frame-by-frame delta accumulator for 120Hz vertical swipes
 ```

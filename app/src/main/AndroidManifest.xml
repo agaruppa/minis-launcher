@@ -5,7 +5,6 @@
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
-    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Normal permission, granted at install: the short tick of the alphabet rail and the Home rows. -->
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -19,13 +18,13 @@
     <uses-permission android:name="android.permission.READ_CONTACTS" />
 
     <application
-        android:name=".OpenLauncherApp"
-        android:allowBackup="true"
+        android:name=".MinisLauncherApp"
+        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.OpenLauncher"
+        android:theme="@style/Theme.MinisLauncher"
         tools:ignore="UnusedAttribute">
 
         <activity
@@ -52,7 +51,7 @@
             android:excludeFromRecents="true"
             android:autoRemoveFromRecents="true"
             android:taskAffinity=""
-            android:theme="@style/Theme.OpenLauncher.Translucent">
+            android:theme="@style/Theme.MinisLauncher.Translucent">
             <intent-filter>
                 <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
             </intent-filter>

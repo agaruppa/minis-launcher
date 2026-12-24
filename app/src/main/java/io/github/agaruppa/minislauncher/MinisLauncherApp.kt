@@ -9,7 +9,7 @@ import io.github.agaruppa.minislauncher.util.ShortcutIconCache
 import dagger.hilt.android.HiltAndroidApp
 
 @HiltAndroidApp
-class OpenLauncherApp : Application() {
+class MinisLauncherApp : Application() {
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(AppLocale.wrap(base))
     }
