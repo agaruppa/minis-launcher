@@ -16,7 +16,11 @@ import io.github.agaruppa.minislauncher.ui.theme.AppPalette
 data class ThemeSnapshot(
     /** Effective scheme id: minis, graphite, midnight, oled, warm, cool, dynamic, custom. */
     val preset: String,
-    /** True when the palette on screen is the night one. */
+    /**
+     * True when the palette on screen is the night one. This is the polarity of [palette],
+     * not the theme that was asked for: the owner's own scheme keeps the polarity of its
+     * background even under the night theme.
+     */
     val dark: Boolean,
     val palette: AppPalette,
     /** How the ink was picked: `auto`, `light`, `dark` or `custom`. */
@@ -25,7 +29,9 @@ data class ThemeSnapshot(
     /** The row as the provider hands it out; [updatedAt] is the moment of the query. */
     fun row(updatedAt: Long): Array<Any> = arrayOf(
         preset,
-        if (dark) 1 else 0,
+        // The column reports the palette that is really painted, so a light custom
+        // background under the night theme reads as light.
+        if (palette.isDark) 1 else 0,
         hexArgb(palette.background),
         hexArgb(palette.surface),
         hexArgb(palette.surfaceVariant),

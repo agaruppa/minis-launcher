@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import io.github.agaruppa.minislauncher.theme.ThemeSnapshot
 import io.github.agaruppa.minislauncher.ui.theme.ColorSchemePreset
 import io.github.agaruppa.minislauncher.ui.theme.TEXT_COLOR_LIGHT_HEX
+import io.github.agaruppa.minislauncher.ui.theme.TextColorChoice
 import io.github.agaruppa.minislauncher.ui.theme.parseHexColor
 import io.github.agaruppa.minislauncher.util.ThemeMode
 import kotlinx.coroutines.CoroutineScope
@@ -69,6 +70,34 @@ class ThemeSnapshotRepositoryTest {
 
             // A value this build cannot read falls back to auto, never to a broken colour.
             repo.setTextColor("not a colour")
+            assertEquals("auto", repo.readThemeSnapshot().textColorMode)
+        }
+
+    @Test
+    fun `custom scheme with a light background reads as light under the night theme`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+            repo.setColorScheme(ColorSchemePreset.CUSTOM.id)
+            repo.setThemeMode(ThemeMode.DARK)
+            repo.setCustomColorScheme("#FBF7F2", "#2C6E9B")
+
+            val snapshot = repo.readThemeSnapshot()
+            assertEquals(ColorSchemePreset.CUSTOM.id, snapshot.preset)
+            assertFalse(snapshot.palette.isDark)
+            assertFalse(snapshot.dark)
+            assertEquals(0, snapshot.row(updatedAt = 1L)[1])
+        }
+
+    @Test
+    fun `the reset path puts the text colour back to auto`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+            repo.setTextColor("#AABBCC")
+            assertEquals("custom", repo.readThemeSnapshot().textColorMode)
+
+            // What "Reset all colors" writes to the text colour.
+            repo.setTextColor(TextColorChoice.AUTO.id)
+            assertEquals("auto", repo.homePrefs.first().textColor)
             assertEquals("auto", repo.readThemeSnapshot().textColorMode)
         }
 

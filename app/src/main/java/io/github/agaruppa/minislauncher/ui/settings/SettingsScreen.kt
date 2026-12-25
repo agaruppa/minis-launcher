@@ -84,6 +84,7 @@ import io.github.agaruppa.minislauncher.ui.theme.LocalSheetColors
 import io.github.agaruppa.minislauncher.ui.theme.ColorSchemePreset
 import io.github.agaruppa.minislauncher.ui.theme.CustomColorScheme
 import io.github.agaruppa.minislauncher.ui.theme.DEFAULT_DESKTOP_COLOR_HEX
+import io.github.agaruppa.minislauncher.ui.theme.TextColorChoice
 import io.github.agaruppa.minislauncher.util.WallpaperBackground
 import io.github.agaruppa.minislauncher.util.WallpaperImageStore
 import io.github.agaruppa.minislauncher.util.AppLocale
@@ -805,6 +806,7 @@ fun SettingsScreen(
                                     val defaults = CustomColorScheme.DEFAULT.serialize().split(":")
                                     prefsRepository.clearAllPaletteOverrides()
                                     prefsRepository.setCustomColorScheme(defaults[0], defaults[1])
+                                    prefsRepository.setTextColor(TextColorChoice.AUTO.id)
                                     prefsRepository.setWallpaperColor(DEFAULT_DESKTOP_COLOR_HEX)
                                     prefsRepository.setWallpaperBackground(WallpaperBackground.DEFAULT.id)
                                     prefsRepository.setWallpaperDimPercent(0)

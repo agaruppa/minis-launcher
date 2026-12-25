@@ -297,21 +297,29 @@ private val TextColorSwatches = listOf(
 
 /**
  * Text colour of the launcher: Auto keeps the ink that comes with the scheme, Light and Dark
- * force one, "Own" opens the swatches and the HEX field. A colour that would be invisible on
- * the current background (contrast below [MIN_TEXT_COLOR_SAVE_CONTRAST]) is not saved, and a
- * weak one is called out under the control.
+ * force one, "Own" opens the swatches and the HEX field. Any picked ink that would be
+ * invisible on the current background (contrast below [MIN_TEXT_COLOR_SAVE_CONTRAST]) is not
+ * saved — the Light and Dark segments are held to the same rule as the owner's own hex — and
+ * a weak or refused colour is called out under the control.
  */
 @Composable
 private fun TextColorSection(stored: String, background: Color, onPick: (String) -> Unit) {
     val mode = TextColorChoice.modeOf(stored)
     val storedHex = textColorInk(stored)?.toHex()
     var hexText by remember(stored) { mutableStateOf(storedHex ?: TextColorSwatches.first()) }
+    // Set when the last pick was refused, so the warning appears instead of a silent no-op.
+    var refused by remember(stored) { mutableStateOf(false) }
+    val pickInk: (Color) -> Unit = { ink ->
+        if (contrastRatio(ink, background) >= MIN_TEXT_COLOR_SAVE_CONTRAST) {
+            refused = false
+            onPick(ink.toHex())
+        } else {
+            refused = true
+        }
+    }
     val pickHex: (String) -> Unit = { value ->
         hexText = value
-        val picked = parseHexColor(value)
-        if (picked != null && contrastRatio(picked, background) >= MIN_TEXT_COLOR_SAVE_CONTRAST) {
-            onPick(picked.toHex())
-        }
+        parseHexColor(value)?.let(pickInk)
     }
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp)) {
         Text(
@@ -335,17 +343,15 @@ private fun TextColorSection(stored: String, background: Color, onPick: (String)
                     modifier = Modifier.weight(1f),
                 ) {
                     when (choice) {
-                        TextColorChoice.AUTO -> onPick(TextColorChoice.AUTO.id)
-                        TextColorChoice.LIGHT -> onPick(TextColorChoice.LIGHT.id)
-                        TextColorChoice.DARK -> onPick(TextColorChoice.DARK.id)
-                        TextColorChoice.CUSTOM -> {
-                            val picked = parseHexColor(hexText)
-                            if (picked != null &&
-                                contrastRatio(picked, background) >= MIN_TEXT_COLOR_SAVE_CONTRAST
-                            ) {
-                                onPick(picked.toHex())
-                            }
+                        TextColorChoice.AUTO -> {
+                            refused = false
+                            onPick(TextColorChoice.AUTO.id)
                         }
+                        TextColorChoice.LIGHT ->
+                            textColorInk(TextColorChoice.LIGHT.id)?.let(pickInk)
+                        TextColorChoice.DARK ->
+                            textColorInk(TextColorChoice.DARK.id)?.let(pickInk)
+                        TextColorChoice.CUSTOM -> parseHexColor(hexText)?.let(pickInk)
                     }
                 }
             }
@@ -365,7 +371,7 @@ private fun TextColorSection(stored: String, background: Color, onPick: (String)
         val tooLow = parseHexColor(hexText)?.let { contrastRatio(it, background) }?.let {
             mode == TextColorChoice.CUSTOM && it < MIN_TEXT_COLOR_SAVE_CONTRAST
         } ?: false
-        if (weak || tooLow) {
+        if (weak || tooLow || refused) {
             Text(
                 text = stringResource(R.string.settings_colors_text_low_contrast),
                 style = MaterialTheme.typography.bodySmall,

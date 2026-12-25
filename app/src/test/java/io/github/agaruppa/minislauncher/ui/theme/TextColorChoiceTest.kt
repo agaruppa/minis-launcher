@@ -79,6 +79,27 @@ class TextColorChoiceTest {
     }
 
     @Test
+    fun `the light and dark inks are held to the save threshold like an own colour`() {
+        val lightInk = textColorInk(TextColorChoice.LIGHT.id)!!
+        val darkInk = textColorInk(TextColorChoice.DARK.id)!!
+        // Light ink on a light scheme and dark ink on a dark one would be invisible, so the
+        // settings control refuses them by the same threshold it uses for an own hex.
+        assertTrue(
+            contrastRatio(lightInk, AppPalettes.WarmLight.background) < MIN_TEXT_COLOR_SAVE_CONTRAST,
+        )
+        assertTrue(
+            contrastRatio(darkInk, AppPalettes.MinisDark.background) < MIN_TEXT_COLOR_SAVE_CONTRAST,
+        )
+        // On the schemes they are meant for they pass.
+        assertTrue(
+            contrastRatio(lightInk, AppPalettes.MinisDark.background) >= MIN_TEXT_COLOR_SAVE_CONTRAST,
+        )
+        assertTrue(
+            contrastRatio(darkInk, AppPalettes.WarmLight.background) >= MIN_TEXT_COLOR_SAVE_CONTRAST,
+        )
+    }
+
+    @Test
     fun `normalize is what the backup carries`() {
         // The backup's Choice setting stores exactly what normalize returns, so a value that
         // normalizes to null is dropped on restore instead of poisoning the prefs.

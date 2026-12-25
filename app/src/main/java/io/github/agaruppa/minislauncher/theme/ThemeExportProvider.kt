@@ -19,7 +19,8 @@ import kotlinx.coroutines.runBlocking
  *
  * The weather app is a separate package, so it cannot read the launcher's preferences; it asks
  * this provider instead. Only `query` is answered, and only one row with eleven columns comes
- * out: the scheme id, its polarity, the eight colours in `#AARRGGBB` and the text-colour mode.
+ * out: the scheme id, its polarity, the seven colour columns in `#AARRGGBB` and the
+ * text-colour mode.
  * Nothing personal — no app names, no wallpaper, no backup data — and no way to write anything
  * back: `insert`, `update` and `delete` all throw.
  *

@@ -846,7 +846,9 @@ class PrefsRepository internal constructor(
         )
         return ThemeSnapshot(
             preset = resolved.preset.id,
-            dark = resolved.dark,
+            // The polarity of the palette that is really painted, not the theme that was asked
+            // for: the owner's own scheme keeps the polarity of its background.
+            dark = palette.isDark,
             palette = palette,
             textColorMode = TextColorChoice.modeOf(textColor).id,
         )

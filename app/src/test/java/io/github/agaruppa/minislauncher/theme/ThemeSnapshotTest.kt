@@ -4,7 +4,9 @@ import androidx.compose.ui.graphics.Color
 import io.github.agaruppa.minislauncher.ui.theme.ColorSchemePreset
 import io.github.agaruppa.minislauncher.ui.theme.CustomColorScheme
 import io.github.agaruppa.minislauncher.ui.theme.paletteFor
+import io.github.agaruppa.minislauncher.ui.theme.parseHexColor
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -79,6 +81,26 @@ class ThemeSnapshotTest {
         assertEquals(0, row[1])
         assertEquals("light", row[9])
         assertEquals(hexArgb(palette.onSurface), row[8])
+    }
+
+    @Test
+    fun `dark column follows the palette, not the theme that was asked for`() {
+        // The owner's own scheme with a light background under the night theme: the row has to
+        // report the light palette that is really painted.
+        val palette = paletteFor(
+            preset = ColorSchemePreset.CUSTOM,
+            custom = CustomColorScheme(parseHexColor("#FBF7F2")!!, parseHexColor("#2C6E9B")!!),
+            darkTheme = true,
+        )
+        assertFalse(palette.isDark)
+        val snapshot = ThemeSnapshot("custom", dark = true, palette = palette, textColorMode = "auto")
+        assertEquals(0, snapshot.row(updatedAt = 1L)[1])
+
+        // And the other way round: a dark palette is one, whatever the stored theme says.
+        val night = paletteFor(ColorSchemePreset.GRAPHITE, CustomColorScheme.DEFAULT, true)
+        assertTrue(night.isDark)
+        val nightSnapshot = ThemeSnapshot("graphite", dark = false, palette = night, textColorMode = "auto")
+        assertEquals(1, nightSnapshot.row(updatedAt = 1L)[1])
     }
 
     @Test
