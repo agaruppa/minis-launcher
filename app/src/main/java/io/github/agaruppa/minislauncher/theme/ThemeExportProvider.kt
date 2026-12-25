@@ -2,9 +2,11 @@ package io.github.agaruppa.minislauncher.theme
 
 import android.content.ContentProvider
 import android.content.ContentValues
+import android.content.Context
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import io.github.agaruppa.minislauncher.data.repository.PrefsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -13,32 +15,57 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import java.io.File
+import java.io.FileNotFoundException
 
 /**
- * Read-only export of the launcher's colours for the weather app (DESIGN.md §8.2).
+ * Read-only export of the launcher's colours and font for the other apps of the suite
+ * (DESIGN.md §8.2).
  *
- * The weather app is a separate package, so it cannot read the launcher's preferences; it asks
- * this provider instead. Only `query` is answered, and only one row with eleven columns comes
- * out: the scheme id, its polarity, the seven colour columns in `#AARRGGBB` and the
- * text-colour mode.
+ * The weather app and SysLine are separate packages, so they cannot read the launcher's
+ * preferences; they ask this provider instead. Three paths, one authority:
+ *
+ * - `v1/theme` — one row of eleven columns: the scheme id, its polarity, the seven colour
+ *   columns in `#AARRGGBB` and the text-colour mode.
+ * - `v1/font` — one row of four columns: `font_id`, `font_name`, `font_hash` (sha256 of the TTF)
+ *   and `updated_at`.
+ * - `v1/font/file` — `openFile(uri, "r")` hands out the TTF itself; `system` (or a custom file
+ *   that is gone) answers `FileNotFoundException`.
+ *
  * Nothing personal — no app names, no wallpaper, no backup data — and no way to write anything
- * back: `insert`, `update` and `delete` all throw.
- *
- * `content://io.github.agaruppa.minislauncher.theme/v1/theme`
+ * back: `insert`, `update` and `delete` all throw, and every mode but `"r"` is refused.
  */
 class ThemeExportProvider : ContentProvider() {
 
     private lateinit var repository: PrefsRepository
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var watcher: Job? = null
+    private var fontWatcher: Job? = null
+
+    /**
+     * Test seam: a unit test may hand in a repository built on a temporary DataStore file, so
+     * the provider is exercised without touching the app's own preferences.
+     */
+    internal var repositoryProvider: ((Context) -> PrefsRepository)? = null
+
+    /**
+     * Test seam for the bundled fonts: Robolectric serves no `res/font` through
+     * `openRawResource`, so a unit test may hand in the very same .ttf from the source tree.
+     * Production leaves it null and reads the platform raw resource.
+     */
+    internal var bundledFontOpener: ((Int) -> java.io.InputStream)? = null
 
     override fun onCreate(): Boolean {
         val context = context ?: return false
-        repository = PrefsRepository(context)
+        repository = repositoryProvider?.invoke(context) ?: PrefsRepository(context)
         // Tell readers to read again whenever the theme changes; the query is cheap, so the
         // provider never caches the row itself.
         watcher = scope.launch {
             repository.themeSignature.collect { context.contentResolver.notifyChange(URI, null) }
+        }
+        // The same for the font: a preset or an imported file is a change the other apps wait for.
+        fontWatcher = scope.launch {
+            repository.appFont.collect { ThemeExportContract.notifyFontChanged(context.contentResolver) }
         }
         return true
     }
@@ -50,17 +77,58 @@ class ThemeExportProvider : ContentProvider() {
         selectionArgs: Array<out String>?,
         sortOrder: String?,
     ): Cursor? {
-        if (!isThemeUri(uri)) return null
-        val snapshot = runBlocking { repository.readThemeSnapshot() }
-        return MatrixCursor(ThemeSnapshot.COLUMNS.toTypedArray()).apply {
-            addRow(snapshot.row(System.currentTimeMillis()))
+        if (isThemeUri(uri)) {
+            val snapshot = runBlocking { repository.readThemeSnapshot() }
+            return MatrixCursor(ThemeSnapshot.COLUMNS.toTypedArray()).apply {
+                addRow(snapshot.row(System.currentTimeMillis()))
+            }
+        }
+        if (isFontUri(uri)) {
+            val context = context ?: return null
+            val (presetId, customName) = runBlocking { repository.readAppFont() }
+            val snapshot = resolveExportedFont(context, presetId, customName, bundledFontOpener).snapshot
+            return MatrixCursor(FontSnapshot.COLUMNS.toTypedArray()).apply {
+                addRow(snapshot.row(System.currentTimeMillis()))
+            }
+        }
+        return null
+    }
+
+    override fun getType(uri: Uri): String? = when {
+        isThemeUri(uri) -> "vnd.android.cursor.item/v1.theme"
+        isFontUri(uri) -> "vnd.android.cursor.item/v1.font"
+        isFontFileUri(uri) -> "font/ttf"
+        else -> null
+    }
+
+    /**
+     * The font bytes. Only `"r"` is allowed — the launcher never hands out a writable handle to
+     * its own font — and only for a font that really is a file: the bundled presets are copied
+     * once into `cacheDir/font-export/`, the imported one is opened where it lives.
+     */
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
+        if (!isFontFileUri(uri)) return null
+        if (mode != "r") {
+            throw SecurityException("Minis Launcher font export is read-only: mode must be \"r\"")
+        }
+        val context = context ?: throw FileNotFoundException("No provider context")
+        val (presetId, customName) = runBlocking { repository.readAppFont() }
+        return when (val source = resolveExportedFont(context, presetId, customName, bundledFontOpener).source) {
+            is FontSource.RawResource -> ParcelFileDescriptor.open(
+                exportedResourceFile(context, source.resId),
+                ParcelFileDescriptor.MODE_READ_ONLY,
+            )
+            is FontSource.LocalFile -> ParcelFileDescriptor.open(
+                source.file,
+                ParcelFileDescriptor.MODE_READ_ONLY,
+            )
+            FontSource.None -> throw FileNotFoundException(
+                "The launcher paints the system font; there is no font file to export",
+            )
         }
     }
 
-    override fun getType(uri: Uri): String? =
-        if (isThemeUri(uri)) "vnd.android.cursor.item/v1.theme" else null
-
-    /** The theme is read-only: the launcher never accepts a colour from another app. */
+    /** The theme and the font are read-only: the launcher never accepts colours from another app. */
     override fun insert(uri: Uri, values: ContentValues?): Uri? =
         throw UnsupportedOperationException("Minis Launcher theme is read-only")
 
@@ -78,11 +146,38 @@ class ThemeExportProvider : ContentProvider() {
         scope.cancel()
     }
 
+    /** Cache file a bundled preset is copied to, once per process (and once per cache wipe). */
+    @Synchronized
+    private fun exportedResourceFile(context: Context, resId: Int): File {
+        val dir = File(context.cacheDir, "font-export").apply { mkdirs() }
+        val target = File(dir, "font_$resId.ttf")
+        if (target.isFile && target.length() > 0L) return target
+        val temp = File(dir, "font_$resId.ttf.tmp")
+        val stream = bundledFontOpener?.invoke(resId) ?: context.resources.openRawResource(resId)
+        stream.use { input ->
+            temp.outputStream().use { output -> input.copyTo(output) }
+        }
+        if (!temp.renameTo(target)) {
+            temp.copyTo(target, overwrite = true)
+            temp.delete()
+        }
+        return target
+    }
+
     private fun isThemeUri(uri: Uri): Boolean =
         uri.authority == AUTHORITY && uri.pathSegments == listOf("v1", "theme")
 
+    private fun isFontUri(uri: Uri): Boolean =
+        uri.authority == AUTHORITY && uri.pathSegments == listOf("v1", "font")
+
+    private fun isFontFileUri(uri: Uri): Boolean =
+        uri.authority == AUTHORITY && uri.pathSegments == listOf("v1", "font", "file")
+
     companion object {
-        const val AUTHORITY = "io.github.agaruppa.minislauncher.theme"
-        val URI: Uri = Uri.parse("content://$AUTHORITY/v1/theme")
+        const val AUTHORITY = ThemeExportContract.AUTHORITY
+        val URI: Uri = ThemeExportContract.THEME_URI
+        val FONT_URI: Uri = ThemeExportContract.FONT_URI
+        val FONT_FILE_URI: Uri = ThemeExportContract.FONT_FILE_URI
+
     }
 }

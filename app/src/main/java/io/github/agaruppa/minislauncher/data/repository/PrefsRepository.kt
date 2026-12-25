@@ -56,6 +56,7 @@ import io.github.agaruppa.minislauncher.util.HomeSwipeAction
 import io.github.agaruppa.minislauncher.util.HomeSwipeUpAction
 import io.github.agaruppa.minislauncher.util.ThemeMode
 import io.github.agaruppa.minislauncher.util.WallpaperBackground
+import io.github.agaruppa.minislauncher.theme.ThemeExportContract
 import io.github.agaruppa.minislauncher.ui.theme.ColorSchemePreset
 import io.github.agaruppa.minislauncher.ui.theme.OverrideSlot
 import io.github.agaruppa.minislauncher.ui.theme.PaletteOverrides
@@ -729,6 +730,19 @@ class PrefsRepository internal constructor(
                 prefs[UI_FONT_CUSTOM_NAME] = trimmedCustom
             }
         }
+        // The other apps of the suite read the font through the theme export: tell them it
+        // changed (preset, imported file, reset to the system typeface).
+        appContext?.contentResolver?.let { ThemeExportContract.notifyFontChanged(it) }
+    }
+
+    /**
+     * The launcher-wide font the owner picked: the preset id and the display name of the
+     * imported file (null unless the preset is [AppFontPreset.CUSTOM]). Read by the font export
+     * of the theme provider, never written anywhere.
+     */
+    suspend fun readAppFont(): Pair<String, String?> {
+        val p = dataStore.data.first()
+        return AppFontPreset.fromId(p[UI_FONT]).id to p[UI_FONT_CUSTOM_NAME]?.takeIf { it.isNotBlank() }
     }
 
     suspend fun setShowNotificationPreviews(show: Boolean) {

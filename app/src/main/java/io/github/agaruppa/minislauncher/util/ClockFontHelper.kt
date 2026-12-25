@@ -9,6 +9,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.core.content.res.ResourcesCompat
 import io.github.agaruppa.minislauncher.R
+import io.github.agaruppa.minislauncher.theme.ThemeExportContract
 import io.github.agaruppa.minislauncher.ui.theme.JosefinSans
 import io.github.agaruppa.minislauncher.ui.theme.WorkSans
 import kotlinx.coroutines.Dispatchers
@@ -160,6 +161,9 @@ suspend fun importCustomFont(context: Context, uri: Uri): Result<String> = withC
             )
         }
         displayName
+    }.onSuccess {
+        // The imported file is also the launcher-wide custom font: tell the font export.
+        ThemeExportContract.notifyFontChanged(context.contentResolver)
     }.onFailure {
         tempFile.delete()
     }

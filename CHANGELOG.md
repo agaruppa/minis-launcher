@@ -10,6 +10,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ---
 
+## [1.0.26] - 2026-12-25
+
+### Added
+
+- **The launcher hands its current font to the other apps of the suite (Minis Weather, SysLine)**: the read-only provider `io.github.agaruppa.minislauncher.theme` now answers two more paths next to `v1/theme`. `content://io.github.agaruppa.minislauncher.theme/v1/font` returns one row of four columns — `font_id` (the preset id, e.g. `inter`, `poppins`, `system`, `custom`), `font_name` (the readable name; for a custom font the name the owner imported, else the file name), `font_hash` (sha256 of the TTF bytes, empty for `system`) and `updated_at` (milliseconds). `content://io.github.agaruppa.minislauncher.theme/v1/font/file` returns the TTF itself through `ContentResolver.openFileDescriptor(uri, "r")`: a bundled preset is copied once from `res/font` into the launcher's cache, a custom font is served straight from the imported file, and the system font has no file (`FileNotFoundException`). Only the read mode is accepted — `"w"`, `"rw"` and anything else throw `SecurityException`; `insert`, `update` and `delete` still throw, and the provider stays exported without a permission, exactly like the colour export.
+- **Readers are told when the font changes**: `notifyChange` fires on the authority root, on `v1/font` and on `v1/font/file` from `setAppFont` (preset, imported file, reset to the system typeface) and from a successful font import, so a weather app can repaint without polling.
+- **A broken or missing custom font never breaks the export**: when the imported file has disappeared, is empty, oversized or is not a font (no sfnt/OTF/TTC header), the provider reports `font_id = "system"` with an empty hash and `openFile` throws `FileNotFoundException` — the same answer as the system font.
+
+### Tests
+
+- `FontExportProviderTest` (12 Robolectric tests, SDK 35): the row for a bundled preset with the hash of the very `.ttf` on disk, the default Inter row, the system row, a custom file with and without a display name, a missing file, a file that is not a font, `openFile` byte-for-byte equal to the reported sha256 for both a preset and a custom file, the read-only mode and the write methods, and the `notifyChange` on preset, custom and system.
+
+---
+
 ## [1.0.25] - 2026-12-25
 
 ### Changed

@@ -57,8 +57,10 @@
             </intent-filter>
         </activity>
 
-        <!-- Read-only colours for the weather app (DESIGN.md 8.2): query only, no writes,
-             no personal data — the row holds the scheme id and eight colours. -->
+        <!-- Read-only colours AND font for the other apps of the suite (DESIGN.md 8.2):
+             v1/theme (eleven colour columns), v1/font (font id, name, sha256) and
+             v1/font/file (the TTF itself through openFile()). Query and openFile only, no
+             writes, no personal data. Exported without a permission, as it always was. -->
         <provider
             android:name=".theme.ThemeExportProvider"
             android:authorities="io.github.agaruppa.minislauncher.theme"
