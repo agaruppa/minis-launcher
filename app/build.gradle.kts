@@ -137,9 +137,6 @@ dependencies {
     // DataStore
     implementation(libs.datastore.preferences)
 
-    // Weather: last known / low-power location for the line under the date.
-    implementation(libs.play.services.location)
-
     // Baseline profile: installs app/src/main/baseline-prof.txt so Home, the app list and the
     // icon cache are AOT-compiled on first run instead of being JIT-ed on every cold start.
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")

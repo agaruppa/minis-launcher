@@ -7,9 +7,9 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
 import androidx.core.content.ContextCompat
-import com.google.android.gms.location.LocationServices
-import com.google.android.gms.location.Priority
-import com.google.android.gms.tasks.Task
+import androidx.core.location.LocationManagerCompat
+import androidx.core.os.CancellationSignal
+import androidx.core.util.Consumer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -24,8 +24,8 @@ import java.util.Locale
 import kotlin.coroutines.resume
 
 /**
- * Open-Meteo weather for the line under the date. Needs no API key and no Play Services
- * account, only the network and a coarse location.
+ * Open-Meteo weather for the line under the date. Needs no API key and no Google Play Services:
+ * only the network and a coarse location, taken from the platform [LocationManager].
  *
  * The last good response lives in its own SharedPreferences file, so it is not part of a
  * settings backup. Every failure (no permission, no fix, offline, bad JSON) falls back to
@@ -43,9 +43,18 @@ object WeatherRepository {
     private const val REFRESH_THROTTLE_MS = 10 * 60_000L
     /** A last-known fix older than this gets a fresh low-power request first. */
     private const val LOCATION_MAX_AGE_MS = 60 * 60_000L
-    private const val LAST_KNOWN_TIMEOUT_MS = 4_000L
     private const val CURRENT_LOCATION_TIMEOUT_MS = 8_000L
     private const val HTTP_TIMEOUT_MS = 10_000
+
+    /**
+     * Providers asked for a fix, cheapest first: the network one costs no GPS wake-up, GPS is
+     * the fallback, PASSIVE only ever hands out a fix somebody else already paid for.
+     */
+    private val PROVIDER_ORDER = listOf(
+        LocationManager.NETWORK_PROVIDER,
+        LocationManager.GPS_PROVIDER,
+        LocationManager.PASSIVE_PROVIDER,
+    )
 
     private val mutex = Mutex()
 
@@ -120,45 +129,72 @@ object WeatherRepository {
     private fun locationKey(latitude: Double, longitude: Double): String =
         String.format(Locale.US, "%.2f,%.2f", latitude, longitude)
 
+    /**
+     * A recent last-known fix if there is one, otherwise one single low-power request, otherwise
+     * the best stale fix — and null when the phone has no fix at all.
+     */
     @SuppressLint("MissingPermission")
     private suspend fun resolveLocation(context: Context): Pair<Double, Double>? {
-        val fused = runCatching { LocationServices.getFusedLocationProviderClient(context) }.getOrNull()
-        if (fused != null) {
-            val last = runCatching { fused.lastLocation.awaitOrNull(LAST_KNOWN_TIMEOUT_MS) }.getOrNull()
-            if (last != null && isRecent(last)) return last.latitude to last.longitude
-            val fresh = runCatching {
-                fused.getCurrentLocation(Priority.PRIORITY_LOW_POWER, null)
-                    .awaitOrNull(CURRENT_LOCATION_TIMEOUT_MS)
-            }.getOrNull()
-            if (fresh != null) return fresh.latitude to fresh.longitude
-            if (last != null) return last.latitude to last.longitude
-        }
-        return lastKnownFromManager(context)
+        val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+            ?: return null
+        val last = lastKnownFromManager(manager)
+        if (last != null && isRecent(last)) return last.latitude to last.longitude
+        val fresh = currentLocation(context, manager)
+        if (fresh != null) return fresh.latitude to fresh.longitude
+        return last?.let { it.latitude to it.longitude }
     }
 
+    /** True when the fix is neither in the future nor older than [LOCATION_MAX_AGE_MS]. */
     private fun isRecent(location: Location): Boolean {
         val age = System.currentTimeMillis() - location.time
         return age in -60_000L..LOCATION_MAX_AGE_MS
     }
 
+    /**
+     * The best last-known fix of the enabled providers. A fresh one wins; when every fix is
+     * stale the newest of them is still better than no coordinates at all.
+     */
     @SuppressLint("MissingPermission")
-    private fun lastKnownFromManager(context: Context): Pair<Double, Double>? {
-        val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return null
+    private fun lastKnownFromManager(manager: LocationManager): Location? {
         val fixes = runCatching {
-            manager.getProviders(true).mapNotNull { provider ->
+            PROVIDER_ORDER.filter { provider ->
+                runCatching { manager.isProviderEnabled(provider) }.getOrDefault(false)
+            }.mapNotNull { provider ->
                 runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
             }
         }.getOrDefault(emptyList())
         if (fixes.isEmpty()) return null
-        val best = fixes.filter(::isRecent).maxByOrNull { it.time } ?: fixes.maxByOrNull { it.time }
-        return best?.let { it.latitude to it.longitude }
+        return fixes.filter(::isRecent).maxByOrNull { it.time } ?: fixes.maxByOrNull { it.time }
     }
 
-    private suspend fun <T> Task<T>.awaitOrNull(timeoutMs: Long): T? = withTimeoutOrNull(timeoutMs) {
-        suspendCancellableCoroutine<T?> { continuation ->
-            addOnSuccessListener { value -> if (continuation.isActive) continuation.resume(value) }
-            addOnFailureListener { if (continuation.isActive) continuation.resume(null) }
-            addOnCanceledListener { if (continuation.isActive) continuation.resume(null) }
+    /**
+     * One single fix from the cheapest enabled provider (network, then GPS, then passive),
+     * through the platform compat call so it works from API 26 up. Returns null on timeout,
+     * on a refusal from the system or when no provider is enabled.
+     */
+    @SuppressLint("MissingPermission")
+    private suspend fun currentLocation(context: Context, manager: LocationManager): Location? {
+        val provider = PROVIDER_ORDER.firstOrNull { candidate ->
+            runCatching { manager.isProviderEnabled(candidate) }.getOrDefault(false)
+        } ?: return null
+        return withTimeoutOrNull(CURRENT_LOCATION_TIMEOUT_MS) {
+            suspendCancellableCoroutine { continuation ->
+                val signal = CancellationSignal()
+                continuation.invokeOnCancellation { runCatching { signal.cancel() } }
+                val consumer = Consumer<Location?> { location ->
+                    if (continuation.isActive) continuation.resume(location)
+                }
+                val requested = runCatching {
+                    LocationManagerCompat.getCurrentLocation(
+                        manager,
+                        provider,
+                        signal,
+                        ContextCompat.getMainExecutor(context),
+                        consumer,
+                    )
+                }
+                if (requested.isFailure && continuation.isActive) continuation.resume(null)
+            }
         }
     }
 
