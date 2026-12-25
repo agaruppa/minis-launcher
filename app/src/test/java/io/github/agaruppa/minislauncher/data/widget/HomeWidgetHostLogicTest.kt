@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.graphics.Color
+import android.graphics.ColorMatrix
 import android.graphics.Outline
 import android.graphics.Rect
 import android.graphics.drawable.ColorDrawable
@@ -20,6 +21,7 @@ import io.github.agaruppa.minislauncher.data.model.DEFAULT_WIDGET_CORNER_RADIUS_
 import io.github.agaruppa.minislauncher.data.model.MAX_HOME_WIDGETS
 import io.github.agaruppa.minislauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
 import io.github.agaruppa.minislauncher.data.model.clampWidgetCornerRadiusDp
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -33,6 +35,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import java.time.Duration
+import kotlin.math.roundToInt
 
 @RunWith(RobolectricTestRunner::class)
 class HomeWidgetHostLogicTest {
@@ -257,7 +260,7 @@ class HomeWidgetHostLogicTest {
     }
 
     @Test
-    fun `buildOpenLauncherMonochromeColorMatrix desaturates and deepens darks with intact alpha`() {
+    fun `buildOpenLauncherMonochromeColorMatrix keeps chroma of warm alerts with intact alpha`() {
         val values = buildOpenLauncherMonochromeColorMatrix().array
         assertEquals(20, values.size)
         // Alpha channel row [0, 0, 0, 1, 0] must remain untouched
@@ -266,11 +269,163 @@ class HomeWidgetHostLogicTest {
         assertEquals(0f, values[17], 0.001f)
         assertEquals(1f, values[18], 0.001f)
         assertEquals(0f, values[19], 0.001f)
-        // RGB channels share identical luminance weights (zero saturation) and negative shadow offset
-        assertEquals(values[0], values[5], 0.001f)
-        assertEquals(values[0], values[10], 0.001f)
-        assertTrue(values[4] < 0f)
+        // Negative shadow offset of the ink curve survives in every RGB row
+        assertEquals(-18f, values[4], 0.001f)
+        assertEquals(-18f, values[9], 0.001f)
+        assertEquals(-18f, values[14], 0.001f)
+        // Chroma gain is what separates the channels now: m[0] - m[5] == k, m[6] - m[11] == k,
+        // m[12] - m[2] == k (the gain sits on the channel's own luminance weight).
+        assertEquals(0.75f, MONOCHROME_CHROMA_GAIN, 0.0001f)
+        assertEquals(0.75f, values[0] - values[5], 0.001f)
+        assertEquals(0.75f, values[6] - values[11], 0.001f)
+        assertEquals(0.75f, values[12] - values[2], 0.001f)
+        // Coefficients from the plan: row_R [0.82881, 0.26455, 0.02664, 0, -18]
+        assertEquals(0.82881f, values[0], 0.0001f)
+        assertEquals(0.26455f, values[1], 0.0001f)
+        assertEquals(0.02664f, values[2], 0.0001f)
+        assertEquals(0.07881f, values[5], 0.0001f)
+        assertEquals(1.01455f, values[6], 0.0001f)
+        assertEquals(0.77664f, values[12], 0.0001f)
+        // The default argument is the constant, nothing else
+        assertArrayEquals(
+            buildOpenLauncherMonochromeColorMatrix(MONOCHROME_CHROMA_GAIN).array,
+            values,
+            0f,
+        )
     }
+
+    @Test
+    fun `monochrome color matrix keeps greys pixel identical to the zero-gain matrix`() {
+        val gain = buildOpenLauncherMonochromeColorMatrix(MONOCHROME_CHROMA_GAIN).array
+        val zero = buildOpenLauncherMonochromeColorMatrix(0f).array
+        for (grey in intArrayOf(0x000000, 0x010101, 0x404040, 0x808080, 0xC0C0C0, 0xFFFFFF)) {
+            val withGain = applyMatrixToRgb(gain, grey)
+            val legacy = applyMatrixToRgb(zero, grey)
+            for (channel in 0..2) {
+                // Grey has no chroma, so the gain term k * (C - L) is exactly zero
+                assertEquals(legacy[channel], withGain[channel], 0.001f)
+                assertEquals(withGain[0], withGain[channel], 0.001f)
+            }
+        }
+        // 128 grey goes through the ink curve unchanged by the gain: 1.12 * 128 - 18 = 125.36
+        assertEquals(125.36f, applyMatrixToRgb(gain, 0x808080)[0], 0.01f)
+    }
+
+    @Test
+    fun `monochrome color matrix keeps warm alert colours chromatic at the default gain`() {
+        val gain = buildOpenLauncherMonochromeColorMatrix().array
+        val zero = buildOpenLauncherMonochromeColorMatrix(0f).array
+        // Values from the plan: #E53935, #FB8C00, #FDD835 at k = 0.75
+        assertEquals(listOf(188, 59, 56), clampMatrixToRgb(gain, 0xFFE53935.toInt()).toList())
+        assertEquals(listOf(227, 144, 39), clampMatrixToRgb(gain, 0xFFFB8C00.toInt()).toList())
+        assertEquals(listOf(250, 222, 100), clampMatrixToRgb(gain, 0xFFFDD835.toInt()).toList())
+        // ... and at k = 0 they are the old greys
+        assertEquals(listOf(87, 87, 87), clampMatrixToRgb(zero, 0xFFE53935.toInt()).toList())
+        assertEquals(listOf(154, 154, 154), clampMatrixToRgb(zero, 0xFFFB8C00.toInt()).toList())
+        assertEquals(listOf(220, 220, 220), clampMatrixToRgb(zero, 0xFFFDD835.toInt()).toList())
+        // Chroma is unmistakable: red stays far above blue
+        for (colour in intArrayOf(0xFFE53935.toInt(), 0xFFFB8C00.toInt(), 0xFFFDD835.toInt())) {
+            val rgb = clampMatrixToRgb(gain, colour)
+            assertTrue("expected R - B >= 100 for ${Integer.toHexString(colour)}", rgb[0] - rgb[2] >= 100)
+            assertTrue(clampMatrixToRgb(zero, colour)[0] - clampMatrixToRgb(zero, colour)[2] == 0)
+        }
+        // A near-neutral launcher text colour (#E6E1E5) drifts at most 3/255 from its grey ink
+        val ink = applyMatrixToRgb(zero, 0xFFE6E1E5.toInt())[0]
+        val text = clampMatrixToRgb(gain, 0xFFE6E1E5.toInt())
+        for (channel in 0..2) {
+            assertEquals(ink, text[channel].toFloat(), 3f)
+        }
+    }
+
+    @Test
+    fun `monochrome color matrix with zero gain is byte identical to the legacy matrix`() {
+        val legacy = ColorMatrix().apply { setSaturation(0f) }.apply {
+            postConcat(
+                ColorMatrix(
+                    floatArrayOf(
+                        1.12f, 0f, 0f, 0f, -18f,
+                        0f, 1.12f, 0f, 0f, -18f,
+                        0f, 0f, 1.12f, 0f, -18f,
+                        0f, 0f, 0f, 1f, 0f,
+                    )
+                )
+            )
+        }
+        assertArrayEquals(legacy.array, buildOpenLauncherMonochromeColorMatrix(0f).array, 0f)
+    }
+
+    @Test
+    fun `monochrome color matrix alpha row stays identity and channels clamp at 0 and 255`() {
+        val gain = buildOpenLauncherMonochromeColorMatrix().array
+        assertEquals(0f, gain[15], 0f)
+        assertEquals(0f, gain[16], 0f)
+        assertEquals(0f, gain[17], 0f)
+        assertEquals(1f, gain[18], 0f)
+        assertEquals(0f, gain[19], 0f)
+        // White stays white, black stays black (both already clamped by the ink curve)
+        assertEquals(listOf(255, 255, 255), clampMatrixToRgb(gain, 0xFFFFFFFF.toInt()).toList())
+        assertEquals(listOf(0, 0, 0), clampMatrixToRgb(gain, 0xFF000000.toInt()).toList())
+        // A saturated colour cannot overflow the byte range
+        for (colour in intArrayOf(0xFFFF0000.toInt(), 0xFF00FF00.toInt(), 0xFF0000FF.toInt())) {
+            val rgb = clampMatrixToRgb(gain, colour)
+            for (channel in 0..2) {
+                assertTrue(rgb[channel] in 0..255)
+            }
+        }
+    }
+
+    @Test
+    fun `monochrome color matrix rows always sum to the tone slope for any gain`() {
+        for (k in floatArrayOf(0f, 0.4f, 0.75f, 1f)) {
+            val m = buildOpenLauncherMonochromeColorMatrix(k).array
+            for (row in 0..2) {
+                val base = row * 5
+                assertEquals(1.12f, m[base] + m[base + 1] + m[base + 2], 1e-4f)
+                assertEquals(-18f, m[base + 4], 0f)
+                assertEquals(0f, m[base + 3], 0f)
+            }
+            // Alpha row is never touched by the gain
+            assertEquals(0f, m[15], 0f)
+            assertEquals(1f, m[18], 0f)
+        }
+    }
+
+    @Test
+    fun `monochrome color matrix reads its luminance weights from setSaturation zero`() {
+        val saturation = ColorMatrix().apply { setSaturation(0f) }
+        val lr = saturation.array[0]
+        val lg = saturation.array[1]
+        val lb = saturation.array[2]
+        // Luminance weights of the platform matrix must sum to one (guards a broken JVM shim)
+        assertEquals(1f, lr + lg + lb, 1e-4f)
+        val k = MONOCHROME_CHROMA_GAIN
+        val neutral = 1.12f - k
+        val m = buildOpenLauncherMonochromeColorMatrix().array
+        assertEquals(neutral * lr + k, m[0], 1e-6f)
+        assertEquals(neutral * lg, m[1], 1e-6f)
+        assertEquals(neutral * lb, m[2], 1e-6f)
+        assertEquals(neutral * lr, m[5], 1e-6f)
+        assertEquals(neutral * lg + k, m[6], 1e-6f)
+        assertEquals(neutral * lb, m[7], 1e-6f)
+        assertEquals(neutral * lr, m[10], 1e-6f)
+        assertEquals(neutral * lg, m[11], 1e-6f)
+        assertEquals(neutral * lb + k, m[12], 1e-6f)
+    }
+
+    /** Applies an ARGB colour to the RGB rows of [matrix] and returns the unclamped channels. */
+    private fun applyMatrixToRgb(matrix: FloatArray, argb: Int): FloatArray {
+        val r = ((argb shr 16) and 0xFF).toFloat()
+        val g = ((argb shr 8) and 0xFF).toFloat()
+        val b = (argb and 0xFF).toFloat()
+        return FloatArray(3) { row ->
+            val base = row * 5
+            matrix[base] * r + matrix[base + 1] * g + matrix[base + 2] * b + matrix[base + 4]
+        }
+    }
+
+    /** Same as [applyMatrixToRgb], rounded and clamped to the 0..255 byte range. */
+    private fun clampMatrixToRgb(matrix: FloatArray, argb: Int): IntArray =
+        applyMatrixToRgb(matrix, argb).map { it.roundToInt().coerceIn(0, 255) }.toIntArray()
 
     @Test
     fun `startListening and stopListening reference-count across overlapping activities`() {

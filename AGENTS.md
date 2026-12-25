@@ -1,7 +1,7 @@
 # AGENTS.md — Minis Launcher engineering guide
 
 Short, factual guide for coding agents. Everything here was checked against the tree at
-version **1.0.27 (versionCode 28)**. For the user-facing story read [`README.md`](README.md)
+version **1.0.28 (versionCode 29)**. For the user-facing story read [`README.md`](README.md)
 (and [`README.ru.md`](README.ru.md)); for the theme/font export contract read
 [`docs/THEME_CONTRACT.md`](docs/THEME_CONTRACT.md); for the history read [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -12,7 +12,7 @@ version **1.0.27 (versionCode 28)**. For the user-facing story read [`README.md`
 - **App name**: Minis Launcher (`app/src/main/res/values/strings.xml`).
 - **Application ID**: `io.github.agaruppa.minislauncher`. Keep it stable across releases: installs
   update in place and the device's default launcher and Notification Access grant survive.
-- **Version**: `versionName` / `versionCode` live in `app/build.gradle.kts` (today `1.0.27` / `28`).
+- **Version**: `versionName` / `versionCode` live in `app/build.gradle.kts` (today `1.0.28` / `29`).
 - **Language of the UI copy**: `res/values/strings.xml` (English), `values-it`, `values-es`,
   `values-pt-rBR`, `values-ru`. Adding a language means a new `values-<tag>/strings.xml` with the
   same keys, `language_supported` set to `true`, and the locale in `localeFilters`
@@ -57,7 +57,7 @@ or on an x86_64 builder; `assembleRelease` builds fine on either.
 
 | Task | Command |
 | --- | --- |
-| JVM unit tests (**602 tests, 0 failures** at 1.0.27) | `./gradlew --no-daemon :app:testDebugUnitTest` |
+| JVM unit tests (**618 tests, 0 failures** at 1.0.28) | `./gradlew --no-daemon :app:testDebugUnitTest` |
 | Type check only | `./gradlew --no-daemon :app:compileDebugKotlin` |
 | Android Lint | `./gradlew --no-daemon :app:lintDebug` |
 | Debug APK | `./gradlew --no-daemon :app:assembleDebug` |
@@ -68,7 +68,7 @@ or on an x86_64 builder; `assembleRelease` builds fine on either.
 Results: `app/build/outputs/apk/release/app-release.apk`, `app/build/test-results/testDebugUnitTest/`.
 Signing: `key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) — never commit
 it, never copy its values into a report; without it the release build falls back to the debug key.
-Release APK at 1.0.27 (versionCode 28): **5 605 968 bytes (5.6 MB)**, sha256 `f4d8a3e4c8316bbc0415a9509788f0f4dd548346942b619e3a1b9962fd1781e0`, one `classes.dex`, no `com.google.android.gms` in it.
+Release APK at 1.0.28 (versionCode 29): **5 605 968 bytes (5.6 MB)**, sha256 `75e2d50bdc1bd15836d14b03873ffd75d897c6066f9447b40deb134b9f0677ef`, one `classes.dex`, no `com.google.android.gms` in it.
 
 ## 4. Source layout
 
@@ -96,7 +96,7 @@ app/src/main/java/io/github/agaruppa/minislauncher/
 │   ├── settings/              # SettingsScreen (4-category hub)
 │   └── theme/                 # palette, colour schemes, typography, text colour choices
 └── util/                      # AppIconCache, IconPackManager, AppLauncher, calculator, extensions
-app/src/test/java/…            # 85 Robolectric/JUnit test files, 602 tests
+app/src/test/java/…            # 85 Robolectric/JUnit test files, 618 tests
 docs/                          # THEME_CONTRACT.md, play-store-checklist.md, privacy policy, screenshots
 fastlane/metadata/android/     # F-Droid/Play metadata: en-US, it-IT, ru-RU
 ```

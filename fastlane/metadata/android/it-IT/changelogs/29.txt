@@ -1,0 +1,4 @@
+• Nel tema monocromatico dei widget gli avvisi colorati non diventano più grigi: il simbolo ▲ del widget meteo resta giallo, arancione o rosso
+• Testo e icone grigi dei widget sono identici a prima, pixel per pixel
+• I widget colorati di terze parti restano colori tenui invece che grigi
+• Il ritorno al comportamento precedente è una sola costante: MONOCHROME_CHROMA_GAIN = 0

@@ -186,18 +186,56 @@ internal fun buildWidgetSizeOptions(
     }
 }
 
-internal fun buildOpenLauncherMonochromeColorMatrix(): ColorMatrix {
-    val sat = ColorMatrix().apply { setSaturation(0f) }
-    val tone = ColorMatrix(
+/**
+ * How much of the original colour survives the monochrome widget theme: `out = ink + k * (C - L)`.
+ *
+ * `0f` reproduces the old greyscale matrix byte for byte, so rolling the coloured alerts back is a
+ * one-constant change ([MONOCHROME_CHROMA_GAIN] -> 0f). `0.75f` keeps the warm alert glyphs of the
+ * Minis Weather widget readable (the saturated triangle stays red / orange / yellow) while the
+ * colour of any third-party widget stays muted. `1f` would stop desaturating widgets altogether
+ * and break the promise of the setting.
+ */
+internal const val MONOCHROME_CHROMA_GAIN = 0.75f
+
+/** Slope of the ink curve, `ink = MONOCHROME_TONE_SLOPE * L + MONOCHROME_TONE_OFFSET`. */
+private const val MONOCHROME_TONE_SLOPE = 1.12f
+
+/** Shadow offset of the ink curve, deepens the darks of the greyscale output. */
+private const val MONOCHROME_TONE_OFFSET = -18f
+
+/**
+ * Colour matrix of the monochrome widget theme.
+ *
+ * Every channel is mapped as `out = ink + k * (C - L)`, with `L = lr * R + lg * G + lb * B` the
+ * luminance of AOSP `setSaturation(0)` and `ink = 1.12 * L - 18`:
+ *  - for a grey (`C == L`) `out` is exactly `ink`, i.e. pixel-identical to the old greyscale matrix;
+ *  - `k = MONOCHROME_CHROMA_GAIN` keeps a fraction of the chroma, so the saturated warning triangle
+ *    of the Minis Weather widget keeps its colour under the monochrome theme;
+ *  - `k = 0` collapses to the old matrix exactly (rollback is one constant).
+ *
+ * The luminance weights are read back from `setSaturation(0)` instead of being hard-coded, so the
+ * `k = 0` fallback matches the platform matrix whatever weights the platform uses. A plain
+ * `ColorMatrix` is used instead of AGSL/RuntimeShader: it works on every supported API level and
+ * is verifiable by a JVM unit test.
+ */
+internal fun buildOpenLauncherMonochromeColorMatrix(
+    chromaGain: Float = MONOCHROME_CHROMA_GAIN,
+): ColorMatrix {
+    val saturation = ColorMatrix().apply { setSaturation(0f) }
+    val lr = saturation.array[0]
+    val lg = saturation.array[1]
+    val lb = saturation.array[2]
+    // The part of the ink curve that applies to the luminance alone; chromaGain itself is added to
+    // the channel's own row so the chroma difference (C - L) survives.
+    val neutral = MONOCHROME_TONE_SLOPE - chromaGain
+    return ColorMatrix(
         floatArrayOf(
-            1.12f, 0f, 0f, 0f, -18f,
-            0f, 1.12f, 0f, 0f, -18f,
-            0f, 0f, 1.12f, 0f, -18f,
+            neutral * lr + chromaGain, neutral * lg, neutral * lb, 0f, MONOCHROME_TONE_OFFSET,
+            neutral * lr, neutral * lg + chromaGain, neutral * lb, 0f, MONOCHROME_TONE_OFFSET,
+            neutral * lr, neutral * lg, neutral * lb + chromaGain, 0f, MONOCHROME_TONE_OFFSET,
             0f, 0f, 0f, 1f, 0f,
         )
     )
-    sat.postConcat(tone)
-    return sat
 }
 
 internal fun groupWidgetProvidersByApp(

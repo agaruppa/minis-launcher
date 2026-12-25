@@ -1,0 +1,4 @@
+• In the monochrome widget theme coloured alerts no longer turn grey: the ▲ glyph of the weather widget keeps its yellow, orange or red
+• Grey widget text and icons are pixel-identical to before
+• Colourful third-party widgets now stay muted-colour instead of grey
+• Rolling back to the old behaviour is one constant: MONOCHROME_CHROMA_GAIN = 0

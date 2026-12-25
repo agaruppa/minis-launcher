@@ -10,6 +10,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ---
 
+## [1.0.28] - 2026-12-25
+
+### Fixed
+
+- **The monochrome widget theme no longer greys out the weather alert glyph**: the filter was a pure `setSaturation(0)` plus the ink curve `1.12·L − 18`, so every output was achromatic and the coloured ▲ of the Minis Weather widget arrived as a shade of grey. `buildOpenLauncherMonochromeColorMatrix(chromaGain = MONOCHROME_CHROMA_GAIN)` now maps every channel as `out = ink + k·(C − L)` with `ink = 1.12·L − 18` and `k = 0.75`: the warning triangle stays red / orange / yellow (`#E53935 → 188,59,56`, `#FB8C00 → 227,144,39`, `#FDD835 → 250,222,100`), while a grey (`C = L`) still comes out as the very same `ink`, so widget text and icons are pixel-identical. The luminance weights are read back from `setSaturation(0)` instead of being hard-coded, and `k = 0` reproduces the old matrix byte for byte — rolling the change back is one constant. `applyHostViewTheme` and the lazy `monochromeRenderEffect` are untouched. No AGSL/RuntimeShader.
+
+### Changed
+
+- **Colourful third-party widgets stay muted-colour under the monochrome theme** instead of turning grey: that is the deliberate price of keeping the alert colour, and the setting still desaturates them (`k = 0.75`, not `1`).
+
+### Tests
+
+- `HomeWidgetHostLogicTest`: the old desaturation test now checks the chroma gain (`m[0] − m[5] = k`, the plan's coefficients, alpha row intact); six new tests cover grey being identical to the `k = 0` matrix (`#000000`, `#808080`, `#FFFFFF`), the warm alert colours with their exact expected values and `R − B ≥ 100`, the byte-identical `k = 0` fallback, the identity alpha row with clamping at 0 and 255, the row sum staying at 1.12 for any gain, and the luminance weights coming from `setSaturation(0)`.
+
+---
+
 ## [1.0.27] - 2026-12-25
 
 ### Fixed

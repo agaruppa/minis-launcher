@@ -11,8 +11,8 @@ sources of truth.
 - [`CHANGELOG.md`](CHANGELOG.md) — what changed in every version.
 - [`translate-guide.md`](translate-guide.md) — how to add a language.
 
-Quick facts: package `io.github.agaruppa.minislauncher`, version 1.0.27 (versionCode 28),
+Quick facts: package `io.github.agaruppa.minislauncher`, version 1.0.28 (versionCode 29),
 Gradle 9.7.1 / AGP 9.3.2 / Kotlin 2.4.10, compileSdk 37, targetSdk 36, minSdk 26, **JDK 21**,
-602 JVM unit tests (`./gradlew --no-daemon :app:testDebugUnitTest` — Robolectric needs macOS or
+618 JVM unit tests (`./gradlew --no-daemon :app:testDebugUnitTest` — Robolectric needs macOS or
 x86_64 Linux, it fails on linux-aarch64), release APK `./gradlew --no-daemon :app:assembleRelease`
 signed from `key.properties`.
