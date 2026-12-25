@@ -41,20 +41,14 @@ object WeatherRepository {
     private const val CACHE_TTL_MS = 45 * 60_000L
     /** Never hit the network more often than this, however many ON_RESUME calls arrive. */
     private const val REFRESH_THROTTLE_MS = 10 * 60_000L
-    /** A last-known fix older than this gets a fresh low-power request first. */
-    private const val LOCATION_MAX_AGE_MS = 60 * 60_000L
     private const val CURRENT_LOCATION_TIMEOUT_MS = 8_000L
     private const val HTTP_TIMEOUT_MS = 10_000
 
     /**
-     * Providers asked for a fix, cheapest first: the network one costs no GPS wake-up, GPS is
-     * the fallback, PASSIVE only ever hands out a fix somebody else already paid for.
+     * Providers asked for a fix, cheapest first. The order, the freshness rule and the choice
+     * between the fixes live in [LocationPicker], which is pure and covered by JVM tests.
      */
-    private val PROVIDER_ORDER = listOf(
-        LocationManager.NETWORK_PROVIDER,
-        LocationManager.GPS_PROVIDER,
-        LocationManager.PASSIVE_PROVIDER,
-    )
+    private val PROVIDER_ORDER = LocationPicker.PROVIDER_ORDER
 
     private val mutex = Mutex()
 
@@ -70,7 +64,7 @@ object WeatherRepository {
             context,
             Manifest.permission.ACCESS_FINE_LOCATION,
         ) == PackageManager.PERMISSION_GRANTED
-        return coarse || fine
+        return LocationPicker.hasLocationPermission(coarse, fine)
     }
 
     /** The last saved reading, or null when nothing has ever been fetched. */
@@ -138,24 +132,22 @@ object WeatherRepository {
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
             ?: return null
         val last = lastKnownFromManager(manager)
-        if (last != null && isRecent(last)) return last.latitude to last.longitude
+        if (last != null && LocationPicker.isRecent(last, System.currentTimeMillis())) {
+            return last.latitude to last.longitude
+        }
         val fresh = currentLocation(context, manager)
         if (fresh != null) return fresh.latitude to fresh.longitude
         return last?.let { it.latitude to it.longitude }
     }
 
-    /** True when the fix is neither in the future nor older than [LOCATION_MAX_AGE_MS]. */
-    private fun isRecent(location: Location): Boolean {
-        val age = System.currentTimeMillis() - location.time
-        return age in -60_000L..LOCATION_MAX_AGE_MS
-    }
+    private fun Location.toFix(): LocationFix = LocationFix(latitude, longitude, time)
 
     /**
      * The best last-known fix of the enabled providers. A fresh one wins; when every fix is
      * stale the newest of them is still better than no coordinates at all.
      */
     @SuppressLint("MissingPermission")
-    private fun lastKnownFromManager(manager: LocationManager): Location? {
+    private fun lastKnownFromManager(manager: LocationManager): LocationFix? {
         val fixes = runCatching {
             PROVIDER_ORDER.filter { provider ->
                 runCatching { manager.isProviderEnabled(provider) }.getOrDefault(false)
@@ -163,8 +155,7 @@ object WeatherRepository {
                 runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
             }
         }.getOrDefault(emptyList())
-        if (fixes.isEmpty()) return null
-        return fixes.filter(::isRecent).maxByOrNull { it.time } ?: fixes.maxByOrNull { it.time }
+        return LocationPicker.pickBest(fixes.map { it.toFix() }, System.currentTimeMillis())
     }
 
     /**
@@ -174,9 +165,10 @@ object WeatherRepository {
      */
     @SuppressLint("MissingPermission")
     private suspend fun currentLocation(context: Context, manager: LocationManager): Location? {
-        val provider = PROVIDER_ORDER.firstOrNull { candidate ->
+        val enabled = PROVIDER_ORDER.filter { candidate ->
             runCatching { manager.isProviderEnabled(candidate) }.getOrDefault(false)
-        } ?: return null
+        }
+        val provider = LocationPicker.pickProvider(enabled) ?: return null
         return withTimeoutOrNull(CURRENT_LOCATION_TIMEOUT_MS) {
             suspendCancellableCoroutine { continuation ->
                 val signal = CancellationSignal()
