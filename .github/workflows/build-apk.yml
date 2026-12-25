@@ -82,8 +82,8 @@ jobs:
             RAW_VERSION=$(grep -E '^\s*versionName\s*=' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
             VERSION="v${RAW_VERSION}"
           fi
-          APK_NAME="OpenLauncher-${VERSION}.apk"
-          AAB_NAME="OpenLauncher-${VERSION}.aab"
+          APK_NAME="MinisLauncher-${VERSION}.apk"
+          AAB_NAME="MinisLauncher-${VERSION}.aab"
           cp app/build/outputs/apk/release/app-release.apk "dist/${APK_NAME}"
           cp app/build/outputs/bundle/release/app-release.aab "dist/${AAB_NAME}"
           (cd dist && sha256sum "${APK_NAME}" > "${APK_NAME}.sha256" && sha256sum "${AAB_NAME}" > "${AAB_NAME}.sha256")
@@ -96,14 +96,14 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:
-          name: OpenLauncher-APK
+          name: MinisLauncher-APK
           path: dist/*.apk*
           retention-days: 30
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v7
         with:
-          name: OpenLauncher-AAB
+          name: MinisLauncher-AAB
           path: dist/*.aab*
           retention-days: 30
 

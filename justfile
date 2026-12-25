@@ -1,5 +1,5 @@
-# OpenLauncher — development commands
-# Requires: JDK 25 (e.g. Android Studio JBR), Android SDK, adb
+# Minis Launcher — development commands
+# Requires: JDK 21 (e.g. Android Studio JBR), Android SDK, adb
 
 export JAVA_HOME := env("JAVA_HOME", "/Applications/Android Studio.app/Contents/jbr/Contents/Home")
 export ANDROID_HOME := env("ANDROID_HOME", env("HOME", "") + "/Library/Android/sdk")

@@ -10,7 +10,7 @@ import io.github.agaruppa.minislauncher.ui.theme.AppPalette
  * no settings beyond the theme itself.
  *
  * The column order and the `#AARRGGBB` form are the contract with the weather app
- * (`DESIGN.md` §8.2); both sides read it as it is.
+ * (`docs/THEME_CONTRACT.md`); both sides read it as it is.
  */
 @Immutable
 data class ThemeSnapshot(

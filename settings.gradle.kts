@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "OpenLauncher"
+rootProject.name = "MinisLauncher"
 include(":app")

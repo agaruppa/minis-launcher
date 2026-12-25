@@ -12,7 +12,7 @@ import org.junit.Test
 
 /**
  * The row the theme provider hands to the weather app: eleven columns in the agreed order,
- * every colour as `#AARRGGBB` (DESIGN.md §8.2).
+ * every colour as `#AARRGGBB` (`docs/THEME_CONTRACT.md`).
  */
 class ThemeSnapshotTest {
 

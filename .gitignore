@@ -39,3 +39,7 @@ captures/
 
 # External native build
 .cxx/
+
+# Local backups made before edits: never part of the build or the history
+*.bak-*
+.backups/
