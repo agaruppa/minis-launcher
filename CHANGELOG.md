@@ -10,6 +10,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ---
 
+## [1.0.25] - 2026-12-25
+
+### Changed
+
+- **New app icon (owner's v2 icon suite)**: the adaptive icon now draws a solid `#6033A6` background (`drawable/ic_launcher_background.xml`), the coloured rocket-and-tiles artwork as the foreground (`drawable-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher_foreground.png`, 108/162/216/324/432 px, fitted into the 66 dp safe zone of the 108 dp canvas) and the white glyph as the `<monochrome>` layer (`drawable-*/ic_launcher_monochrome.png`) for Android 13+ themed icons. The legacy `mipmap-*/ic_launcher.png` and `ic_launcher_round.png` (48/72/96/144/192 px) and the store icon (`docs/icon.png`, `fastlane/metadata/android/en-US/images/icon.png`) were regenerated from the same 512 px source. Package name, signing and behaviour are unchanged.
+
+---
+
 ## [1.0.24] - 2026-12-25
 
 ### Fixed
