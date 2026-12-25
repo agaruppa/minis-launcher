@@ -1,6 +1,7 @@
 package io.github.agaruppa.minislauncher.theme
 
 import android.app.Application
+import android.content.Context
 import android.content.res.Configuration
 import android.net.Uri
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -37,6 +38,7 @@ class ThemeExportProviderTest {
     @get:Rule
     val tempFolder = TemporaryFolder()
 
+    /** Typed as the Application: `onConfigurationChanged` is what the provider listens to. */
     private val app: Application = RuntimeEnvironment.getApplication()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -74,9 +76,18 @@ class ThemeExportProviderTest {
         fail("The condition was not met within ${timeoutMs}ms")
     }
 
+    /**
+     * The provider answers `query` from the snapshot its collector parks, never by blocking on
+     * DataStore: let the first emission arrive before reading the row.
+     */
+    private fun awaitTheme(provider: ThemeExportProvider) {
+        await { provider.cachedTheme != null }
+    }
+
     @Test
     fun `query returns the eleven column row`() {
         val provider = provider()
+        awaitTheme(provider)
         val cursor = provider.query(ThemeExportProvider.URI, null, null, null, null)
         assertNotNull(cursor)
         cursor!!
@@ -86,6 +97,30 @@ class ThemeExportProviderTest {
         assertEquals(1, cursor.count)
         assertEquals("vnd.android.cursor.item/v1.theme", provider.getType(ThemeExportProvider.URI))
         provider.shutdown()
+    }
+
+    @Test
+    fun `query never blocks on the preferences and answers a default row first`() {
+        // No onCreate: no collector, no repository, no DataStore — the provider must still answer
+        // a complete row instead of waiting or throwing.
+        val provider = ThemeExportProvider()
+        val cursor = provider.query(ThemeExportProvider.URI, null, null, null, null)
+        assertNotNull(cursor)
+        cursor!!
+        assertEquals(ThemeSnapshot.COLUMNS, cursor.columnNames.toList())
+        assertTrue(cursor.moveToFirst())
+        assertEquals("minis", cursor.getString(cursor.getColumnIndexOrThrow("preset")))
+        assertEquals("auto", cursor.getString(cursor.getColumnIndexOrThrow("textColorMode")))
+        assertTrue(cursor.getString(cursor.getColumnIndexOrThrow("background"))!!.startsWith("#"))
+        cursor.close()
+
+        val font = provider.query(ThemeExportContract.FONT_URI, null, null, null, null)
+        assertNotNull(font)
+        font!!
+        assertTrue(font.moveToFirst())
+        assertEquals("system", font.getString(font.getColumnIndexOrThrow("font_id")))
+        assertEquals("", font.getString(font.getColumnIndexOrThrow("font_hash")))
+        font.close()
     }
 
     @Test

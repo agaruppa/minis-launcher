@@ -70,7 +70,28 @@ class FontExportProviderTest {
             .get()
     }
 
-    private fun row(provider: ThemeExportProvider): Map<String, Any?> {
+    /**
+     * Waits until the provider's font collector has caught up with the repository: the provider
+     * answers `query` from a snapshot the collector parks, so a test must let it arrive instead
+     * of reading the value the previous test left behind.
+     */
+    private fun awaitFont(provider: ThemeExportProvider, repo: PrefsRepository) {
+        val expected = runBlocking {
+            val (preset, name) = repo.readAppFont()
+            resolveExportedFont(app, preset, name) { resId ->
+                FileInputStream(fileForFontResource(resId))
+            }.snapshot
+        }
+        val deadline = System.currentTimeMillis() + 5_000L
+        while (System.currentTimeMillis() < deadline) {
+            if (provider.cachedFont?.snapshot == expected) return
+            Thread.sleep(10)
+        }
+        error("the font collector never reported $expected (still ${provider.cachedFont})")
+    }
+
+    private fun row(provider: ThemeExportProvider, repo: PrefsRepository): Map<String, Any?> {
+        awaitFont(provider, repo)
         val cursor = provider.query(ThemeExportContract.FONT_URI, null, null, null, null)
         assertNotNull(cursor)
         cursor!!
@@ -121,7 +142,7 @@ class FontExportProviderTest {
         val provider = provider(repo)
         runBlocking { repo.setAppFont(AppFontPreset.POPPINS.id) }
 
-        val row = row(provider)
+        val row = row(provider, repo)
         assertEquals("poppins", row["font_id"])
         assertEquals("Poppins", row["font_name"])
         assertEquals(sha256Of(bundledFont("poppins.ttf")), row["font_hash"])
@@ -133,9 +154,10 @@ class FontExportProviderTest {
 
     @Test
     fun `the default font is Inter and its hash matches the bundled file`() {
-        val provider = provider(repository())
+        val repo = repository()
+        val provider = provider(repo)
 
-        val row = row(provider)
+        val row = row(provider, repo)
         assertEquals("inter", row["font_id"])
         assertEquals("Inter", row["font_name"])
         assertEquals(sha256Of(bundledFont("inter.ttf")), row["font_hash"])
@@ -148,10 +170,11 @@ class FontExportProviderTest {
         val provider = provider(repo)
         runBlocking { repo.setAppFont(AppFontPreset.SYSTEM.id) }
 
-        val row = row(provider)
+        val row = row(provider, repo)
         assertEquals("system", row["font_id"])
         assertEquals("System", row["font_name"])
         assertEquals("", row["font_hash"])
+        awaitFont(provider, repo)
         assertThrows(FileNotFoundException::class.java) {
             provider.openFile(ThemeExportContract.FONT_FILE_URI, "r")
         }
@@ -165,7 +188,7 @@ class FontExportProviderTest {
         val file = installCustomFont()
         runBlocking { repo.setAppFont(AppFontPreset.CUSTOM.id, "  My Font.ttf  ") }
 
-        val row = row(provider)
+        val row = row(provider, repo)
         assertEquals("custom", row["font_id"])
         assertEquals("My Font.ttf", row["font_name"])
         assertEquals(sha256Of(file), row["font_hash"])
@@ -179,7 +202,7 @@ class FontExportProviderTest {
         installCustomFont()
         runBlocking { repo.setAppFont(AppFontPreset.CUSTOM.id) }
 
-        val row = row(provider)
+        val row = row(provider, repo)
         assertEquals("custom", row["font_id"])
         assertEquals("custom_clock_font.ttf", row["font_name"])
         provider.shutdown()
@@ -192,10 +215,11 @@ class FontExportProviderTest {
         runBlocking { repo.setAppFont(AppFontPreset.CUSTOM.id, "Gone.ttf") }
         customFontFile(app).delete()
 
-        val row = row(provider)
+        val row = row(provider, repo)
         assertEquals("system", row["font_id"])
         assertEquals("System", row["font_name"])
         assertEquals("", row["font_hash"])
+        awaitFont(provider, repo)
         assertThrows(FileNotFoundException::class.java) {
             provider.openFile(ThemeExportContract.FONT_FILE_URI, "r")
         }
@@ -209,9 +233,10 @@ class FontExportProviderTest {
         customFontFile(app).writeText("not a font at all, just text")
         runBlocking { repo.setAppFont(AppFontPreset.CUSTOM.id, "Broken.ttf") }
 
-        val row = row(provider)
+        val row = row(provider, repo)
         assertEquals("system", row["font_id"])
         assertEquals("", row["font_hash"])
+        awaitFont(provider, repo)
         assertThrows(FileNotFoundException::class.java) {
             provider.openFile(ThemeExportContract.FONT_FILE_URI, "r")
         }
@@ -224,12 +249,13 @@ class FontExportProviderTest {
         val provider = provider(repo)
         runBlocking { repo.setAppFont(AppFontPreset.ATKINSON.id) }
         val expected = sha256Of(bundledFont("atkinson_hyperlegible.ttf"))
+        awaitFont(provider, repo)
 
         val pfd = provider.openFile(ThemeExportContract.FONT_FILE_URI, "r")
         assertNotNull(pfd)
         val bytes = pfd!!.use { sha256(FileInputStream(it.fileDescriptor)) }
         assertEquals(expected, bytes)
-        assertEquals(row(provider)["font_hash"], bytes)
+        assertEquals(row(provider, repo)["font_hash"], bytes)
         assertEquals("font/ttf", provider.getType(ThemeExportContract.FONT_FILE_URI))
         provider.shutdown()
     }
@@ -240,12 +266,13 @@ class FontExportProviderTest {
         val provider = provider(repo)
         val file = installCustomFont("literata.ttf")
         runBlocking { repo.setAppFont(AppFontPreset.CUSTOM.id, "Literata.ttf") }
+        awaitFont(provider, repo)
 
         val pfd = provider.openFile(ThemeExportContract.FONT_FILE_URI, "r")
         assertNotNull(pfd)
         val bytes = pfd!!.use { sha256(FileInputStream(it.fileDescriptor)) }
         assertEquals(sha256Of(file), bytes)
-        assertEquals(row(provider)["font_hash"], bytes)
+        assertEquals(row(provider, repo)["font_hash"], bytes)
         provider.shutdown()
     }
 
@@ -254,6 +281,7 @@ class FontExportProviderTest {
         val repo = repository()
         val provider = provider(repo)
         runBlocking { repo.setAppFont(AppFontPreset.JOST.id) }
+        awaitFont(provider, repo)
 
         listOf("w", "rw", "wt", "rwt", "").forEach { mode ->
             assertThrows(SecurityException::class.java) {

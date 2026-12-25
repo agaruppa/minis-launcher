@@ -1,6 +1,5 @@
 package io.github.agaruppa.minislauncher.theme
 
-import android.app.Application
 import android.content.ComponentCallbacks
 import android.content.ContentProvider
 import android.content.ContentValues
@@ -11,19 +10,23 @@ import android.database.MatrixCursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import io.github.agaruppa.minislauncher.data.repository.PrefsRepository
+import io.github.agaruppa.minislauncher.ui.theme.ColorSchemePreset
+import io.github.agaruppa.minislauncher.ui.theme.CustomColorScheme
+import io.github.agaruppa.minislauncher.ui.theme.TextColorChoice
+import io.github.agaruppa.minislauncher.ui.theme.paletteFor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.io.FileNotFoundException
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Read-only export of the launcher's colours and font for the other apps of the suite
- * (DESIGN.md §8.2).
+ * (`docs/THEME_CONTRACT.md`).
  *
  * The weather app and SysLine are separate packages, so they cannot read the launcher's
  * preferences; they ask this provider instead. Three paths, one authority:
@@ -37,14 +40,25 @@ import java.io.FileNotFoundException
  *
  * Nothing personal — no app names, no wallpaper, no backup data — and no way to write anything
  * back: `insert`, `update` and `delete` all throw, and every mode but `"r"` is refused.
+ *
+ * The provider never blocks a binder thread on DataStore: [onCreate] starts one collector per
+ * exported value, and each collector parks the value it just read in an [AtomicReference] that
+ * `query` and `openFile` answer from. Until the very first emission (the first milliseconds of
+ * the process) the provider answers the defaults below instead of waiting.
  */
 class ThemeExportProvider : ContentProvider() {
 
     private lateinit var repository: PrefsRepository
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var configurationCallbacks: ComponentCallbacks? = null
     private var watcher: Job? = null
     private var fontWatcher: Job? = null
-    private var configurationCallbacks: ComponentCallbacks? = null
+
+    /** The theme the launcher paints right now, as last read by the collector. */
+    private val theme = AtomicReference<ThemeSnapshot?>(null)
+
+    /** The font the launcher paints right now, with the place its bytes come from. */
+    private val font = AtomicReference<ResolvedFont?>(null)
 
     /**
      * Test seam: a unit test may hand in a repository built on a temporary DataStore file, so
@@ -62,25 +76,10 @@ class ThemeExportProvider : ContentProvider() {
     override fun onCreate(): Boolean {
         val context = context ?: return false
         repository = repositoryProvider?.invoke(context) ?: PrefsRepository(context)
-        // Tell readers to read again whenever the theme changes; the query is cheap, so the
-        // provider never caches the row itself. The signature carries the polarity the launcher
-        // paints, so a day/night switch of the system (no preference written) lands here too:
-        // the authority root and `v1/theme` are both notified.
-        watcher = scope.launch {
-            repository.themeSignature.collect {
-                context.contentResolver.notifyChange(ThemeExportContract.ROOT_URI, null)
-                context.contentResolver.notifyChange(URI, null)
-            }
-        }
-        // The same for the font: a preset or an imported file is a change the other apps wait for.
-        fontWatcher = scope.launch {
-            repository.appFont.collect { ThemeExportContract.notifyFontChanged(context.contentResolver) }
-        }
-        // The system flips day/night under a living process, and the provider's own
-        // `resources.configuration` is not guaranteed to carry the new `uiMode` when a reader
-        // asks. The configuration callback is the one place that always sees the switch: it
-        // hands the new mask to the repository, which changes the theme signature (and so fires
-        // `notifyChange`) and the row `query` answers.
+        // A day/night switch under a living process arrives here, not in the preferences: the
+        // provider's own Resources may still say "day", so the mask is pushed into the repository
+        // and the signature (and with it the notification) follows.
+        val app = context.applicationContext ?: context
         val callbacks = object : ComponentCallbacks {
             override fun onConfigurationChanged(newConfig: Configuration) {
                 repository.updateSystemNightMode(newConfig.uiMode)
@@ -89,7 +88,34 @@ class ThemeExportProvider : ContentProvider() {
             override fun onLowMemory() = Unit
         }
         configurationCallbacks = callbacks
-        (context.applicationContext as? Application)?.registerComponentCallbacks(callbacks)
+        runCatching { app.registerComponentCallbacks(callbacks) }
+        // Tell readers to read again whenever the theme changes. The collector reads the row
+        // itself and stores it, so `query` never has to wait for DataStore.
+        watcher = scope.launch {
+            repository.themeSignature.collect {
+                val snapshot = runCatching { repository.readThemeSnapshot() }.getOrNull()
+                if (snapshot != null) {
+                    theme.set(snapshot)
+                    // The row itself and the authority root: a reader that watches everything
+                    // re-reads the palette, one that watches the row reads it again.
+                    context.contentResolver.notifyChange(URI, null)
+                    context.contentResolver.notifyChange(ThemeExportContract.ROOT_URI, null)
+                }
+            }
+        }
+        // The same for the font: a preset or an imported file is a change the other apps wait
+        // for, and the resolved font (row + bytes) is parked for `query` and `openFile`.
+        fontWatcher = scope.launch {
+            repository.appFont.collect { (presetId, customName) ->
+                val resolved = runCatching {
+                    resolveExportedFont(context, presetId, customName, bundledFontOpener)
+                }.getOrNull()
+                if (resolved != null) {
+                    font.set(resolved)
+                    ThemeExportContract.notifyFontChanged(context.contentResolver)
+                }
+            }
+        }
         return true
     }
 
@@ -101,15 +127,13 @@ class ThemeExportProvider : ContentProvider() {
         sortOrder: String?,
     ): Cursor? {
         if (isThemeUri(uri)) {
-            val snapshot = runBlocking { repository.readThemeSnapshot() }
+            val snapshot = theme.get() ?: defaultThemeSnapshot(context)
             return MatrixCursor(ThemeSnapshot.COLUMNS.toTypedArray()).apply {
                 addRow(snapshot.row(System.currentTimeMillis()))
             }
         }
         if (isFontUri(uri)) {
-            val context = context ?: return null
-            val (presetId, customName) = runBlocking { repository.readAppFont() }
-            val snapshot = resolveExportedFont(context, presetId, customName, bundledFontOpener).snapshot
+            val snapshot = font.get()?.snapshot ?: FontSnapshot.SYSTEM
             return MatrixCursor(FontSnapshot.COLUMNS.toTypedArray()).apply {
                 addRow(snapshot.row(System.currentTimeMillis()))
             }
@@ -135,8 +159,8 @@ class ThemeExportProvider : ContentProvider() {
             throw SecurityException("Minis Launcher font export is read-only: mode must be \"r\"")
         }
         val context = context ?: throw FileNotFoundException("No provider context")
-        val (presetId, customName) = runBlocking { repository.readAppFont() }
-        return when (val source = resolveExportedFont(context, presetId, customName, bundledFontOpener).source) {
+        val resolved = font.get() ?: ResolvedFont(FontSnapshot.SYSTEM, FontSource.None)
+        return when (val source = resolved.source) {
             is FontSource.RawResource -> ParcelFileDescriptor.open(
                 exportedResourceFile(context, source.resId),
                 ParcelFileDescriptor.MODE_READ_ONLY,
@@ -166,11 +190,40 @@ class ThemeExportProvider : ContentProvider() {
         throw UnsupportedOperationException("Minis Launcher theme is read-only")
 
     override fun shutdown() {
-        scope.cancel()
         configurationCallbacks?.let { callbacks ->
-            (context?.applicationContext as? Application)?.unregisterComponentCallbacks(callbacks)
+            runCatching { (context?.applicationContext ?: context)?.unregisterComponentCallbacks(callbacks) }
         }
         configurationCallbacks = null
+        scope.cancel()
+    }
+
+    /** The theme as the collector last read it; null until the first emission (tests wait on it). */
+    internal val cachedTheme: ThemeSnapshot?
+        get() = theme.get()
+
+    /** The font as the collector last resolved it; null until the first emission (tests wait on it). */
+    internal val cachedFont: ResolvedFont?
+        get() = font.get()
+
+    /**
+     * What the provider answers before the first collector emission: the default scheme (Minis)
+     * in the system polarity with the automatic ink — the very palette a fresh install paints.
+     * Cheap on purpose: no DataStore, no file reads, no wallpaper call.
+     */
+    private fun defaultThemeSnapshot(context: Context?): ThemeSnapshot {
+        val nightMask = context?.resources?.configuration?.uiMode?.and(Configuration.UI_MODE_NIGHT_MASK)
+        val dark = nightMask == Configuration.UI_MODE_NIGHT_YES
+        val palette = paletteFor(
+            preset = ColorSchemePreset.DEFAULT,
+            custom = CustomColorScheme.DEFAULT,
+            darkTheme = dark,
+        )
+        return ThemeSnapshot(
+            preset = ColorSchemePreset.DEFAULT.id,
+            dark = palette.isDark,
+            palette = palette,
+            textColorMode = TextColorChoice.AUTO.id,
+        )
     }
 
     /** Cache file a bundled preset is copied to, once per process (and once per cache wipe). */
