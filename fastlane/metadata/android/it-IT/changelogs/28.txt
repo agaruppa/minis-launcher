@@ -1,6 +1,5 @@
-• Impostazioni riorganizzate in un hub a 4 categorie con pannello Orologio unificato
-• Traduzione completa in portoghese brasiliano (pt-BR)
-• Scorrimento alfabetico su entrambi i lati e modalità di visualizzazione Preferiti
-• Animazioni di apertura e chiusura app sull'icona (Android 11–16)
-• Raggio angoli uniforme per i widget e scorrimento Home unificato con protezione ai bordi
-• Fix tap sul widget media su Android 14+ e posizione scroll in Ricerca durante la digitazione
+• Le altre app della suite sentono il cambio giorno/notte: la polarità del tema entra nella firma, così Minis Weather e SysLine si ridisegnano senza scrivere impostazioni
+• Meteo: coordinate dal LocationManager di sistema, niente Google Play Services
+• Il provider del tema risponde subito: tema e carattere pronti in anticipo, la query non attende le impostazioni
+• Il preriscaldamento delle icone del drawer attende 0,6 s dopo il primo frame — avvio più fluido
+• Metadati F-Droid in russo (ru-RU)

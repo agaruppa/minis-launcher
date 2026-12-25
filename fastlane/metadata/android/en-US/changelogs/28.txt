@@ -1,6 +1,5 @@
-• Reorganized Settings into a 4-category hub with unified Clock and Inline notification sheets
-• Brazilian Portuguese (pt-BR) translation
-• Alphabet scroll on both sides & Favorites display mode (Default, Icons only, Names only)
-• Smooth icon launch & gesture-return animations on Android 11–16
-• Consistent widget corner radius slider & unified Home scrolling with boundary-swipe protection
-• Fix media widget tap opening the playing app on Android 14+ and Search scroll jump while typing
+• Other apps of the suite hear about the day/night switch: theme polarity is in the theme signature, so Minis Weather and SysLine repaint without a settings write
+• Weather takes coordinates from the system LocationManager: no Google Play Services dependency
+• The theme provider answers at once: the theme and font snapshot is prepared ahead, queries no longer wait for settings
+• Drawer icon warm-up waits 0.6 s after the first frame — a smoother cold start
+• F-Droid metadata in Russian (ru-RU)
