@@ -46,8 +46,12 @@ import io.github.agaruppa.minislauncher.ui.theme.CustomColorScheme
 import io.github.agaruppa.minislauncher.ui.theme.DEFAULT_SCRIM_PERCENT
 import io.github.agaruppa.minislauncher.ui.theme.MAX_SCRIM_PERCENT
 import io.github.agaruppa.minislauncher.ui.theme.MIN_CARD_ACCENT_CONTRAST
+import io.github.agaruppa.minislauncher.ui.theme.MIN_TEXT_COLOR_SAVE_CONTRAST
+import io.github.agaruppa.minislauncher.ui.theme.MIN_TEXT_COLOR_WARN_CONTRAST
 import io.github.agaruppa.minislauncher.ui.theme.OverrideSlot
 import io.github.agaruppa.minislauncher.ui.theme.PaletteOverrides
+import io.github.agaruppa.minislauncher.ui.theme.TextColorChoice
+import io.github.agaruppa.minislauncher.ui.theme.textColorInk
 import io.github.agaruppa.minislauncher.ui.theme.contrastRatio
 import io.github.agaruppa.minislauncher.ui.theme.paletteFor
 import io.github.agaruppa.minislauncher.ui.theme.parseHexColor
@@ -94,6 +98,7 @@ internal fun ColorsSettingsContent(
     onSelectDayScheme: (String) -> Unit,
     onSelectNightScheme: (String) -> Unit,
     onPaletteOverride: (presetId: String, dark: Boolean, slot: OverrideSlot, value: String?) -> Unit,
+    onTextColorChange: (String) -> Unit,
     onClearPaletteOverrides: (presetId: String, dark: Boolean) -> Unit,
     onCustomColorsChange: (background: String, accent: String) -> Unit,
     onWallpaperBackgroundChange: (String) -> Unit,
@@ -119,8 +124,15 @@ internal fun ColorsSettingsContent(
         resolveColorScheme(themeMode, dayPreset, nightPreset, systemDark)
     }
     val previewOverride = overrides.forPreset(resolved.preset.id, resolved.dark)
-    val previewPalette = remember(resolved, custom, previewOverride) {
-        paletteFor(resolved.preset, custom, resolved.dark, null, previewOverride)
+    val previewPalette = remember(resolved, custom, previewOverride, homePrefs.textColor) {
+        paletteFor(
+            preset = resolved.preset,
+            custom = custom,
+            darkTheme = resolved.dark,
+            dynamic = null,
+            overrides = previewOverride,
+            textColor = homePrefs.textColor,
+        )
     }
     // The list edits one polarity at a time; it starts on the polarity that is on screen now.
     var editingDark by remember(resolved.dark) { mutableStateOf(resolved.dark) }
@@ -173,8 +185,15 @@ internal fun ColorsSettingsContent(
         )
         presets.forEach { option ->
             val override = overrides.forPreset(option.id, editingDark)
-            val palette = remember(option, custom, editingDark, override) {
-                paletteFor(option, custom, editingDark, null, override)
+            val palette = remember(option, custom, editingDark, override, homePrefs.textColor) {
+                paletteFor(
+                    preset = option,
+                    custom = custom,
+                    darkTheme = editingDark,
+                    dynamic = null,
+                    overrides = override,
+                    textColor = homePrefs.textColor,
+                )
             }
             val dynamicUnavailable = option == ColorSchemePreset.DYNAMIC &&
                 Build.VERSION.SDK_INT < Build.VERSION_CODES.S
@@ -205,6 +224,13 @@ internal fun ColorsSettingsContent(
         onPaletteOverride = onPaletteOverride,
         onClearPaletteOverrides = onClearPaletteOverrides,
         onCustomColorsChange = onCustomColorsChange,
+    )
+
+    SectionHeader(title = stringResource(R.string.settings_colors_text_title))
+    TextColorSection(
+        stored = homePrefs.textColor,
+        background = previewPalette.background,
+        onPick = onTextColorChange,
     )
 
     SectionHeader(title = stringResource(R.string.settings_colors_desktop_title))
@@ -261,6 +287,100 @@ internal fun ColorsSettingsContent(
     )
 
     ResetAllColorsRow(onClick = onResetAllColors)
+}
+
+/** Swatches offered for the owner's own text colour, next to the free HEX field. */
+private val TextColorSwatches = listOf(
+    "#FFFFFF", "#F3F1F6", "#E0E0E0", "#BDBDBD", "#8A8A8A", "#5C5C5C",
+    "#14121A", "#000000", "#FFD54F", "#7CC4E8", "#FF8A80", "#A5D6A7",
+)
+
+/**
+ * Text colour of the launcher: Auto keeps the ink that comes with the scheme, Light and Dark
+ * force one, "Own" opens the swatches and the HEX field. A colour that would be invisible on
+ * the current background (contrast below [MIN_TEXT_COLOR_SAVE_CONTRAST]) is not saved, and a
+ * weak one is called out under the control.
+ */
+@Composable
+private fun TextColorSection(stored: String, background: Color, onPick: (String) -> Unit) {
+    val mode = TextColorChoice.modeOf(stored)
+    val storedHex = textColorInk(stored)?.toHex()
+    var hexText by remember(stored) { mutableStateOf(storedHex ?: TextColorSwatches.first()) }
+    val pickHex: (String) -> Unit = { value ->
+        hexText = value
+        val picked = parseHexColor(value)
+        if (picked != null && contrastRatio(picked, background) >= MIN_TEXT_COLOR_SAVE_CONTRAST) {
+            onPick(picked.toHex())
+        }
+    }
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp)) {
+        Text(
+            text = stringResource(R.string.settings_colors_text_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            TextColorChoice.entries.forEach { choice ->
+                SegmentButton(
+                    label = stringResource(textColorChoiceLabelRes(choice)),
+                    selected = mode == choice,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    when (choice) {
+                        TextColorChoice.AUTO -> onPick(TextColorChoice.AUTO.id)
+                        TextColorChoice.LIGHT -> onPick(TextColorChoice.LIGHT.id)
+                        TextColorChoice.DARK -> onPick(TextColorChoice.DARK.id)
+                        TextColorChoice.CUSTOM -> {
+                            val picked = parseHexColor(hexText)
+                            if (picked != null &&
+                                contrastRatio(picked, background) >= MIN_TEXT_COLOR_SAVE_CONTRAST
+                            ) {
+                                onPick(picked.toHex())
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (mode == TextColorChoice.CUSTOM) {
+            Spacer(modifier = Modifier.height(4.dp))
+            ColorFieldRow(
+                title = stringResource(R.string.settings_colors_text_custom),
+                swatches = TextColorSwatches,
+                hex = hexText,
+                onHexChange = pickHex,
+                onSwatch = pickHex,
+            )
+        }
+        val ink = textColorInk(stored)
+        val weak = ink != null && contrastRatio(ink, background) < MIN_TEXT_COLOR_WARN_CONTRAST
+        val tooLow = parseHexColor(hexText)?.let { contrastRatio(it, background) }?.let {
+            mode == TextColorChoice.CUSTOM && it < MIN_TEXT_COLOR_SAVE_CONTRAST
+        } ?: false
+        if (weak || tooLow) {
+            Text(
+                text = stringResource(R.string.settings_colors_text_low_contrast),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+    }
+}
+
+private fun textColorChoiceLabelRes(choice: TextColorChoice): Int = when (choice) {
+    TextColorChoice.AUTO -> R.string.text_color_auto
+    TextColorChoice.LIGHT -> R.string.text_color_light
+    TextColorChoice.DARK -> R.string.text_color_dark
+    TextColorChoice.CUSTOM -> R.string.text_color_custom
 }
 
 /** Scheme name with its polarity, e.g. "Graphite · night". */

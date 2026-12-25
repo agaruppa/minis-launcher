@@ -546,7 +546,8 @@ fun isDarkPalette(themeMode: ThemeMode, preset: ColorSchemePreset, systemDark: B
 /**
  * Palette for the stored settings, without any Android dependency: [dynamic] is the Material
  * You palette of the wallpaper, or null when the platform has none (before Android 12);
- * [overrides] are the owner's colour tweaks for this scheme and polarity.
+ * [overrides] are the owner's colour tweaks for this scheme and polarity; [textColor] is the
+ * hand-picked text colour (`auto|light|dark|#RRGGBB`), null and `auto` keep the scheme's own ink.
  */
 fun paletteFor(
     preset: ColorSchemePreset,
@@ -554,6 +555,7 @@ fun paletteFor(
     darkTheme: Boolean,
     dynamic: AppPalette? = null,
     overrides: PaletteOverride? = null,
+    textColor: String? = null,
 ): AppPalette = when (preset) {
     ColorSchemePreset.CUSTOM -> custom.toPalette()
     ColorSchemePreset.DYNAMIC -> dynamic ?: if (darkTheme) {
@@ -562,7 +564,21 @@ fun paletteFor(
         AppPalettes.MinisLight
     }
     else -> if (darkTheme) AppPalettes.dark(preset) else AppPalettes.light(preset)
-}.applyOverrides(overrides)
+}.applyOverrides(overrides).withTextColor(textColor)
+
+/**
+ * The owner's text colour (Settings → Colors → Text) painted over the scheme. `auto` and any
+ * value this build cannot read keep the palette untouched; a colour replaces the ink of the
+ * scheme, and the dimmed ink follows it, so `toMaterialColorScheme()` picks it up everywhere.
+ */
+fun AppPalette.withTextColor(choice: String?): AppPalette {
+    val ink = textColorInk(choice) ?: return this
+    return copy(
+        onSurface = ink,
+        onBackground = ink,
+        onSurfaceVariant = ink.copy(alpha = TEXT_COLOR_DIM_ALPHA),
+    )
+}
 
 /** The scheme and polarity the launcher paints for the stored theme mode. */
 @Immutable
@@ -602,26 +618,33 @@ fun contrastRatio(a: Color, b: Color): Float {
 fun rememberDynamicPalette(darkTheme: Boolean): AppPalette? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
     val context = LocalContext.current
-    return remember(context, darkTheme) {
-        val scheme = if (darkTheme) {
-            dynamicDarkColorScheme(context)
-        } else {
-            dynamicLightColorScheme(context)
-        }
-        AppPalette(
-            isDark = darkTheme,
-            background = scheme.background,
-            surface = scheme.surface,
-            surfaceVariant = scheme.surfaceVariant,
-            primary = scheme.primary,
-            onPrimary = scheme.onPrimary,
-            onBackground = scheme.onBackground,
-            onSurface = scheme.onSurface,
-            onSurfaceVariant = scheme.onSurfaceVariant,
-            outlineVariant = scheme.outlineVariant,
-            danger = scheme.error,
-        )
+    return remember(context, darkTheme) { dynamicPaletteFor(context, darkTheme) }
+}
+
+/**
+ * The same Material You palette outside composition (the theme provider reads it on a binder
+ * thread); null before Android 12.
+ */
+fun dynamicPaletteFor(context: android.content.Context, darkTheme: Boolean): AppPalette? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+    val scheme = if (darkTheme) {
+        dynamicDarkColorScheme(context)
+    } else {
+        dynamicLightColorScheme(context)
     }
+    return AppPalette(
+        isDark = darkTheme,
+        background = scheme.background,
+        surface = scheme.surface,
+        surfaceVariant = scheme.surfaceVariant,
+        primary = scheme.primary,
+        onPrimary = scheme.onPrimary,
+        onBackground = scheme.onBackground,
+        onSurface = scheme.onSurface,
+        onSurfaceVariant = scheme.onSurfaceVariant,
+        outlineVariant = scheme.outlineVariant,
+        danger = scheme.error,
+    )
 }
 
 /** True when the system is in dark mode; kept so previews can follow the phone. */

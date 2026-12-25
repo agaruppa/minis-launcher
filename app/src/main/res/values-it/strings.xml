@@ -584,6 +584,14 @@
     <string name="settings_colors_custom_accent">Colore d\'accento</string>
     <string name="settings_colors_custom_preview">Anteprima del tuo schema</string>
     <string name="settings_colors_custom_invalid">Inserisci un colore come #141318</string>
+    <string name="settings_colors_text_title">Testo</string>
+    <string name="settings_colors_text_desc">Automatico mantiene il colore del testo dello schema; chiaro, scuro o un colore tuo dipinge il testo in tutto il launcher.</string>
+    <string name="settings_colors_text_custom">Colore del testo personale</string>
+    <string name="settings_colors_text_low_contrast">Contrasto basso con lo sfondo</string>
+    <string name="text_color_auto">Auto</string>
+    <string name="text_color_light">Chiaro</string>
+    <string name="text_color_dark">Scuro</string>
+    <string name="text_color_custom">Personale</string>
     <string name="settings_colors_desktop_title">Sfondo della scrivania</string>
     <string name="settings_wallpaper_blur">Sfoca immagine</string>
     <string name="settings_wallpaper_blur_desc">Ammorbidisce l\'immagine dietro le icone</string>

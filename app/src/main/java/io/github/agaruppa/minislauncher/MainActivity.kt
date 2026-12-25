@@ -42,6 +42,7 @@ import io.github.agaruppa.minislauncher.ui.theme.CustomColorScheme
 import io.github.agaruppa.minislauncher.ui.theme.DEFAULT_DESKTOP_COLOR_HEX
 import io.github.agaruppa.minislauncher.ui.theme.OpenLauncherTheme
 import io.github.agaruppa.minislauncher.ui.theme.PaletteOverrides
+import io.github.agaruppa.minislauncher.ui.theme.TextColorChoice
 import io.github.agaruppa.minislauncher.ui.theme.resolveColorScheme
 import io.github.agaruppa.minislauncher.ui.theme.paletteFor
 import io.github.agaruppa.minislauncher.ui.theme.rememberDynamicPalette
@@ -95,6 +96,7 @@ private data class ColorPrefs(
     val colorSchemeDark: String?,
     val customColorScheme: String,
     val paletteOverrides: String,
+    val textColor: String,
     val wallpaperBackground: String,
     val wallpaperColor: String,
     val wallpaperImage: String?,
@@ -106,6 +108,7 @@ private data class ColorPrefs(
             colorSchemeDark = null,
             customColorScheme = CustomColorScheme.DEFAULT.serialize(),
             paletteOverrides = "",
+            textColor = TextColorChoice.AUTO.id,
             wallpaperBackground = WallpaperBackground.SYSTEM.id,
             wallpaperColor = DEFAULT_DESKTOP_COLOR_HEX,
             wallpaperImage = null,
@@ -216,6 +219,7 @@ class MainActivity : ComponentActivity() {
                             colorSchemeDark = prefs.colorSchemeDark,
                             customColorScheme = prefs.customColorScheme,
                             paletteOverrides = prefs.paletteOverrides,
+                            textColor = prefs.textColor,
                             wallpaperBackground = prefs.wallpaperBackground,
                             wallpaperColor = prefs.wallpaperColor,
                             wallpaperImage = prefs.wallpaperImage,
@@ -246,6 +250,7 @@ class MainActivity : ComponentActivity() {
                 paletteDark,
                 dynamicPalette,
                 paletteOverride,
+                colors.textColor,
             ) {
                 paletteFor(
                     preset = colorPreset,
@@ -253,6 +258,7 @@ class MainActivity : ComponentActivity() {
                     darkTheme = paletteDark,
                     dynamic = dynamicPalette,
                     overrides = paletteOverride,
+                    textColor = colors.textColor,
                 )
             }
             // The palette decides the polarity of the whole launcher (Settings, dialogs, sheets).

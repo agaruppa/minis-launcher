@@ -754,6 +754,9 @@ fun SettingsScreen(
                                     prefsRepository.setPaletteOverride(presetId, dark, slot, value)
                                 }
                             },
+                            onTextColorChange = { value ->
+                                scope.launch { prefsRepository.setTextColor(value) }
+                            },
                             onClearPaletteOverrides = { presetId, dark ->
                                 scope.launch {
                                     prefsRepository.clearPaletteOverrides(presetId, dark)

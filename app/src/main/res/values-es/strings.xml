@@ -584,6 +584,14 @@
     <string name="settings_colors_custom_accent">Color de acento</string>
     <string name="settings_colors_custom_preview">Vista previa de tu esquema</string>
     <string name="settings_colors_custom_invalid">Escribe un color como #141318</string>
+    <string name="settings_colors_text_title">Texto</string>
+    <string name="settings_colors_text_desc">Automático mantiene el color de texto de la combinación; claro, oscuro o tu propio color pinta el texto en todo el lanzador.</string>
+    <string name="settings_colors_text_custom">Color de texto propio</string>
+    <string name="settings_colors_text_low_contrast">Poco contraste con el fondo</string>
+    <string name="text_color_auto">Auto</string>
+    <string name="text_color_light">Claro</string>
+    <string name="text_color_dark">Oscuro</string>
+    <string name="text_color_custom">Propio</string>
     <string name="settings_colors_desktop_title">Fondo del escritorio</string>
     <string name="settings_wallpaper_blur">Desenfocar imagen</string>
     <string name="settings_wallpaper_blur_desc">Suaviza la imagen detrás de los iconos</string>

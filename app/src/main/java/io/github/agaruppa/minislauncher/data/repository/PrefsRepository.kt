@@ -1,6 +1,7 @@
 package io.github.agaruppa.minislauncher.data.repository
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.runtime.Immutable
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -60,7 +61,12 @@ import io.github.agaruppa.minislauncher.ui.theme.OverrideSlot
 import io.github.agaruppa.minislauncher.ui.theme.PaletteOverrides
 import io.github.agaruppa.minislauncher.ui.theme.CustomColorScheme
 import io.github.agaruppa.minislauncher.ui.theme.DEFAULT_DESKTOP_COLOR_HEX
+import io.github.agaruppa.minislauncher.ui.theme.TextColorChoice
+import io.github.agaruppa.minislauncher.ui.theme.dynamicPaletteFor
 import io.github.agaruppa.minislauncher.ui.theme.normalizeDesktopColorHex
+import io.github.agaruppa.minislauncher.ui.theme.paletteFor
+import io.github.agaruppa.minislauncher.ui.theme.resolveColorScheme
+import io.github.agaruppa.minislauncher.theme.ThemeSnapshot
 import io.github.agaruppa.minislauncher.util.VibrationStrength
 import io.github.agaruppa.minislauncher.util.WebSearchEngine
 import io.github.agaruppa.minislauncher.util.clampClockSizeSp
@@ -119,6 +125,11 @@ data class HomePrefs(
     val paletteOverrides: String = "",
     /** The owner's own scheme, `#RRGGBB:#AABBCC`; only read when [colorScheme] is "custom". */
     val customColorScheme: String = CustomColorScheme.DEFAULT.serialize(),
+    /**
+     * Text colour (Settings → Colors → Text): `auto`, `light`, `dark` or a `#RRGGBB` value;
+     * `auto` keeps the ink that comes with the scheme.
+     */
+    val textColor: String = TextColorChoice.AUTO.id,
     /** What fills Home behind the content: "system", "color" or "image". */
     val wallpaperBackground: String = WallpaperBackground.DEFAULT.id,
     /** Solid desktop colour, `#RRGGBB`; the default is the Minis dark background. */
@@ -249,9 +260,15 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 @Singleton
 class PrefsRepository internal constructor(
     private val dataStore: DataStore<Preferences>,
+    /**
+     * Kept only for [readThemeSnapshot], which needs the system night mode and the wallpaper's
+     * Material You palette; unit tests build the repository without a context and get the
+     * light-mode answer.
+     */
+    private val appContext: Context? = null,
 ) {
     @Inject
-    constructor(@ApplicationContext context: Context) : this(context.dataStore)
+    constructor(@ApplicationContext context: Context) : this(context.dataStore, context)
 
     companion object Keys {
         val HIDE_STATUS_BAR = booleanPreferencesKey("hide_status_bar")
@@ -283,6 +300,8 @@ class PrefsRepository internal constructor(
         val PALETTE_OVERRIDES = stringPreferencesKey("palette_overrides")
         /** The owner's own colours, `#RRGGBB:#AABBCC` (background first). */
         val CUSTOM_COLOR_SCHEME = stringPreferencesKey("custom_color_scheme")
+        /** Text colour: "auto", "light", "dark" or a `#RRGGBB` value. */
+        val TEXT_COLOR = stringPreferencesKey("text_color")
         /** Desktop background: "system", "color" or "image". */
         val WALLPAPER_BACKGROUND = stringPreferencesKey("wallpaper_background")
         /** Solid desktop colour, `#RRGGBB`. */
@@ -410,6 +429,7 @@ class PrefsRepository internal constructor(
             COLOR_SCHEME_DARK,
             PALETTE_OVERRIDES,
             CUSTOM_COLOR_SCHEME,
+            TEXT_COLOR,
             WALLPAPER_BACKGROUND,
             WALLPAPER_COLOR,
             WALLPAPER_IMAGE,
@@ -562,6 +582,7 @@ class PrefsRepository internal constructor(
             colorSchemeDark = p[COLOR_SCHEME_DARK]?.let { ColorSchemePreset.fromId(it).id },
             paletteOverrides = PaletteOverrides.parse(p[PALETTE_OVERRIDES]).serialize(),
             customColorScheme = CustomColorScheme.parse(p[CUSTOM_COLOR_SCHEME]).serialize(),
+            textColor = TextColorChoice.normalize(p[TEXT_COLOR]) ?: TextColorChoice.AUTO.id,
             wallpaperBackground = WallpaperBackground.fromId(p[WALLPAPER_BACKGROUND]).id,
             wallpaperColor = normalizeDesktopColorHex(p[WALLPAPER_COLOR]) ?: DEFAULT_DESKTOP_COLOR_HEX,
             wallpaperImage = p[WALLPAPER_IMAGE]?.takeIf { it.isNotBlank() },
@@ -774,6 +795,61 @@ class PrefsRepository internal constructor(
     suspend fun setCustomColorScheme(background: String, accent: String) {
         val normalized = CustomColorScheme.normalize("$background:$accent") ?: return
         dataStore.edit { it[CUSTOM_COLOR_SCHEME] = normalized }
+    }
+
+    /**
+     * Text colour of the launcher (Settings → Colors → Text): `auto`, `light`, `dark` or a
+     * `#RRGGBB` value; a value this build cannot read puts the choice back to `auto`.
+     */
+    suspend fun setTextColor(value: String?) {
+        val normalized = TextColorChoice.normalize(value) ?: TextColorChoice.AUTO.id
+        dataStore.edit { it[TEXT_COLOR] = normalized }
+    }
+
+    /**
+     * Changes whenever anything that paints the launcher changes, so the read-only theme
+     * provider can tell the weather app to read the theme again.
+     */
+    val themeSignature: Flow<String> = dataStore.data.map { p ->
+        listOf(THEME_MODE, COLOR_SCHEME, COLOR_SCHEME_DARK, PALETTE_OVERRIDES, CUSTOM_COLOR_SCHEME, TEXT_COLOR)
+            .joinToString("|") { key -> p[key].toString() }
+    }.distinctUntilChanged()
+
+    /**
+     * The theme the launcher paints right now, already resolved to one palette: the theme mode
+     * and the system night mode pick the scheme and the polarity, the owner's overrides and the
+     * text colour are painted on top. Read by the theme provider, never written anywhere.
+     */
+    suspend fun readThemeSnapshot(): ThemeSnapshot {
+        val p = dataStore.data.first()
+        val context = appContext
+        val nightMask = context?.resources?.configuration?.uiMode?.and(Configuration.UI_MODE_NIGHT_MASK)
+        val systemDark = nightMask == Configuration.UI_MODE_NIGHT_YES
+        val dayPreset = ColorSchemePreset.fromId(p[COLOR_SCHEME])
+        // No night scheme stored: the day scheme is used for the night too.
+        val nightPreset = ColorSchemePreset.fromId(p[COLOR_SCHEME_DARK] ?: p[COLOR_SCHEME])
+        val resolved = resolveColorScheme(ThemeMode.fromId(p[THEME_MODE]), dayPreset, nightPreset, systemDark)
+        val override = PaletteOverrides.parse(p[PALETTE_OVERRIDES]).forPreset(resolved.preset.id, resolved.dark)
+        val dynamic = if (resolved.preset == ColorSchemePreset.DYNAMIC && context != null) {
+            dynamicPaletteFor(context, resolved.dark)
+        } else {
+            null
+        }
+        val textColor = TextColorChoice.normalize(p[TEXT_COLOR]) ?: TextColorChoice.AUTO.id
+        val palette = paletteFor(
+            preset = resolved.preset,
+            custom = CustomColorScheme.parse(p[CUSTOM_COLOR_SCHEME]),
+            darkTheme = resolved.dark,
+            dynamic = dynamic,
+            overrides = override,
+            textColor = textColor,
+        )
+        return ThemeSnapshot(
+            preset = resolved.preset.id,
+            dark = resolved.dark,
+            palette = palette,
+            textColorMode = TextColorChoice.modeOf(textColor).id,
+        )
     }
 
     /** Desktop background: system wallpaper, solid colour or a picture. */

@@ -57,6 +57,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Read-only colours for the weather app (DESIGN.md 8.2): query only, no writes,
+             no personal data — the row holds the scheme id and eight colours. -->
+        <provider
+            android:name=".theme.ThemeExportProvider"
+            android:authorities="io.github.agaruppa.minislauncher.theme"
+            android:exported="true" />
+
         <service
             android:name=".service.MediaNotificationListener"
             android:exported="true"

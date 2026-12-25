@@ -52,6 +52,7 @@ import io.github.agaruppa.minislauncher.util.isSafeFileName
 import io.github.agaruppa.minislauncher.ui.theme.ColorSchemePreset
 import io.github.agaruppa.minislauncher.ui.theme.CustomColorScheme
 import io.github.agaruppa.minislauncher.ui.theme.PaletteOverrides
+import io.github.agaruppa.minislauncher.ui.theme.TextColorChoice
 import io.github.agaruppa.minislauncher.ui.theme.normalizeDesktopColorHex
 import io.github.agaruppa.minislauncher.util.VibrationStrength
 import io.github.agaruppa.minislauncher.util.WebSearchEngine
@@ -158,6 +159,7 @@ sealed class BackupSetting(val name: String) {
             Choice(PrefsRepository.CUSTOM_COLOR_SCHEME) { value ->
                 CustomColorScheme.normalize(value)
             },
+            Choice(PrefsRepository.TEXT_COLOR) { value -> TextColorChoice.normalize(value) },
             Choice(PrefsRepository.WALLPAPER_BACKGROUND) { id ->
                 WallpaperBackground.entries.idOrNull(id) { it.id }
             },

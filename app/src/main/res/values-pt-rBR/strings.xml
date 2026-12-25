@@ -585,6 +585,14 @@
     <string name="settings_colors_custom_accent">Cor de destaque</string>
     <string name="settings_colors_custom_preview">Prévia do seu esquema</string>
     <string name="settings_colors_custom_invalid">Digite uma cor como #141318</string>
+    <string name="settings_colors_text_title">Texto</string>
+    <string name="settings_colors_text_desc">Automático mantém a cor do texto do esquema; claro, escuro ou sua própria cor pinta o texto em todo o launcher.</string>
+    <string name="settings_colors_text_custom">Cor de texto própria</string>
+    <string name="settings_colors_text_low_contrast">Pouco contraste com o fundo</string>
+    <string name="text_color_auto">Automático</string>
+    <string name="text_color_light">Claro</string>
+    <string name="text_color_dark">Escuro</string>
+    <string name="text_color_custom">Própria</string>
     <string name="settings_colors_desktop_title">Fundo da área de trabalho</string>
     <string name="settings_wallpaper_blur">Desfocar imagem</string>
     <string name="settings_wallpaper_blur_desc">Suaviza a imagem atrás dos ícones</string>

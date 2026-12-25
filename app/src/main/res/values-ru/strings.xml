@@ -593,6 +593,14 @@
     <string name="settings_colors_custom_accent">Акцентный цвет</string>
     <string name="settings_colors_custom_preview">Предпросмотр вашей схемы</string>
     <string name="settings_colors_custom_invalid">Введите цвет вида #141318</string>
+    <string name="settings_colors_text_title">Текст</string>
+    <string name="settings_colors_text_desc">Авто оставляет цвет текста из схемы; светлый, тёмный или свой цвет красит текст по всему лончеру.</string>
+    <string name="settings_colors_text_custom">Свой цвет текста</string>
+    <string name="settings_colors_text_low_contrast">Низкий контраст с фоном</string>
+    <string name="text_color_auto">Авто</string>
+    <string name="text_color_light">Светлый</string>
+    <string name="text_color_dark">Тёмный</string>
+    <string name="text_color_custom">Свой</string>
     <string name="settings_colors_desktop_title">Фон рабочего стола</string>
     <string name="settings_wallpaper_blur">Размытие картинки</string>
     <string name="settings_wallpaper_blur_desc">Смягчает картинку за иконками</string>

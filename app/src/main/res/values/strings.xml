@@ -577,6 +577,14 @@
     <string name="settings_colors_custom_accent">Accent color</string>
     <string name="settings_colors_custom_preview">Preview of your scheme</string>
     <string name="settings_colors_custom_invalid">Enter a color like #141318</string>
+    <string name="settings_colors_text_title">Text</string>
+    <string name="settings_colors_text_desc">Auto keeps the text colour that comes with the scheme; light, dark or your own colour paints the text everywhere.</string>
+    <string name="settings_colors_text_custom">Own text colour</string>
+    <string name="settings_colors_text_low_contrast">Low contrast with the background</string>
+    <string name="text_color_auto">Auto</string>
+    <string name="text_color_light">Light</string>
+    <string name="text_color_dark">Dark</string>
+    <string name="text_color_custom">Own</string>
     <string name="settings_colors_desktop_title">Desktop background</string>
     <string name="settings_wallpaper_blur">Blur picture</string>
     <string name="settings_wallpaper_blur_desc">Softens the desktop picture behind the icons</string>
