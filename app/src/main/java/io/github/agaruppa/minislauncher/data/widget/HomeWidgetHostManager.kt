@@ -414,6 +414,12 @@ class OpenLauncherAppWidgetHostView(context: Context) : AppWidgetHostView(contex
     private val enforcedRect = Rect()
     private var configuredCornerRadiusDp: Int = WIDGET_CORNER_RADIUS_AUTO
     private var enforcedCornerRadiusPx: Float = 0f
+
+    /**
+     * `true` when the widget of this host view is on [WIDGET_OVERFLOW_ALLOWLIST] and may draw
+     * outside its own bounds. Kept on the view, so a rebind, a resize or a re-attach keeps it.
+     */
+    private var overflowAllowed = false
     private val cornerOutlineProvider = object : ViewOutlineProvider() {
         override fun getOutline(view: View, outline: Outline) {
             if (enforcedRect.isEmpty || enforcedCornerRadiusPx <= 0f) {
@@ -427,6 +433,42 @@ class OpenLauncherAppWidgetHostView(context: Context) : AppWidgetHostView(contex
 
     init {
         enforceRoundedCorners()
+    }
+
+    /** `true` when the widget of this host view may draw outside its own bounds. */
+    val isWidgetOverflowAllowed: Boolean get() = overflowAllowed
+
+    /**
+     * Turns the overflow policy of this widget on or off. The state lives on the host view, so a
+     * rebind ([setAppWidget]/[updateAppWidget]) or a resize ([onLayout]) does not reset it.
+     */
+    fun setWidgetOverflowAllowed(allow: Boolean) {
+        val flagChanged = overflowAllowed != allow
+        overflowAllowed = allow
+        // The ancestor chain is re-walked on every call: the container of the widget may have
+        // changed since the last time, and walking four views is cheaper than tracking that.
+        applyOverflowPolicy()
+        if (flagChanged) enforceRoundedCorners()
+    }
+
+    /**
+     * Re-applies the overflow policy: clipping of the host view and its ancestors, the clip bounds
+     * the platform installs on Android 12+, and the Z order above the neighbours. Idempotent, so it
+     * is safe to call on every layout pass.
+     */
+    internal fun applyOverflowPolicy() {
+        applyWidgetOverflowPolicy(this, overflowAllowed)
+        if (!overflowAllowed) return
+        // Android 12+ AppWidgetHostView clips itself to the widget rect through setClipBounds,
+        // which would cut the overflowing part even with clipChildren off.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && clipBounds != null) {
+            clipBounds = null
+        }
+    }
+
+    override fun setClipBounds(clipBounds: Rect?) {
+        // Ignore clip bounds while the widget may draw outside its own bounds.
+        super.setClipBounds(if (overflowAllowed) null else clipBounds)
     }
 
     fun setCornerRadiusDp(radiusDp: Int) {
@@ -457,7 +499,9 @@ class OpenLauncherAppWidgetHostView(context: Context) : AppWidgetHostView(contex
         val maxRadius = min(enforcedRect.width(), enforcedRect.height()) / 2f
         enforcedCornerRadiusPx = radiusPx.coerceAtMost(maxRadius.coerceAtLeast(0f))
         outlineProvider = cornerOutlineProvider
-        clipToOutline = enforcedCornerRadiusPx > 0f && !enforcedRect.isEmpty
+        // A rounded outline clip would cut the overflowing part of an allowlisted widget, so the
+        // outline provider stays (it shapes the shadow) but the clip is off while overflow is on.
+        clipToOutline = enforcedCornerRadiusPx > 0f && !enforcedRect.isEmpty && !overflowAllowed
         invalidateOutline()
     }
 
@@ -556,20 +600,29 @@ class OpenLauncherAppWidgetHostView(context: Context) : AppWidgetHostView(contex
     override fun setAppWidget(appWidgetId: Int, info: AppWidgetProviderInfo?) {
         super.setAppWidget(appWidgetId, info)
         setPadding(0, 0, 0, 0)
+        applyOverflowPolicy()
         enforceRoundedCorners()
     }
 
     override fun updateAppWidget(remoteViews: RemoteViews?) {
         super.updateAppWidget(remoteViews)
+        applyOverflowPolicy()
         enforceRoundedCorners()
     }
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         super.onLayout(changed, left, top, right, bottom)
+        applyOverflowPolicy()
         enforceRoundedCorners()
     }
 
     override fun performClick(): Boolean = super.performClick()
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        // A new container (another carousel page, a re-attach) must get the overflow policy too.
+        applyOverflowPolicy()
+    }
 
     override fun onDetachedFromWindow() {
         removeCallbacks(longPressRunnable)
@@ -741,6 +794,7 @@ open class HomeWidgetHostManager @Inject constructor(
                     created.setAppWidget(appWidgetId, info)
                 }
                 created.setPadding(0, 0, 0, 0)
+                applyHostViewOverflow(created, info.provider.packageName)
                 viewCache[appWidgetId] = created
             }
         }
@@ -805,6 +859,18 @@ open class HomeWidgetHostManager @Inject constructor(
         val clamped = clampWidgetCornerRadiusDp(radiusDp)
         if (!shouldApplyHostViewCornerRadius(view.appWidgetId, clamped)) return
         (view as? OpenLauncherAppWidgetHostView)?.setCornerRadiusDp(clamped)
+    }
+
+    /**
+     * Applies the overflow policy of the widget ([widgetAllowsOverflow]). Idempotent: the host view
+     * keeps the flag and only re-walks its (at most four) ancestors, so it is safe to call on every
+     * recomposition, rebind and resize.
+     */
+    open fun applyHostViewOverflow(view: AppWidgetHostView, packageName: String? = null) {
+        val resolved = packageName ?: view.appWidgetInfo?.provider?.packageName
+        (view as? OpenLauncherAppWidgetHostView)?.setWidgetOverflowAllowed(
+            widgetAllowsOverflow(resolved),
+        )
     }
 
     open fun applyHostViewTheme(view: AppWidgetHostView, monochrome: Boolean) {

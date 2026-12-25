@@ -1,0 +1,4 @@
+• The Minis Weather widget may now draw outside its own box: the big glyph that sticks out is no longer cut off, and it paints above the neighbouring cells
+• Only that package is allowlisted; every other widget is still clipped as before
+• The exception survives a rebind, a resize and a widget re-attach
+• On Android 12+ the widget's clip bounds no longer cut the overflowing part

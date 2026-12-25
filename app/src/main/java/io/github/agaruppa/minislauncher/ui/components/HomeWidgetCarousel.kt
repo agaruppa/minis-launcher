@@ -398,6 +398,9 @@ private class WidgetHostSync(private val hostManager: HomeWidgetHostManager) {
         if (this.cornerRadiusDp != cornerRadiusDp) {
             hostManager.applyHostViewCornerRadius(view, cornerRadiusDp)
         }
+        // The overflow policy follows the provider package and the host view keeps it, so a
+        // rebind or a resize does not reset it; this sync only runs when something changed.
+        hostManager.applyHostViewOverflow(view, info.provider.packageName)
         if (widthDp > 0 && (this.widthDp != widthDp || this.heightDp != heightDp)) {
             hostManager.updateHostViewSize(
                 view = view,

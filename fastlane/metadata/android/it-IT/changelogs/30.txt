@@ -1,0 +1,4 @@
+• Il widget meteo Minis Weather può ora disegnare fuori dai propri limiti: il glifo grande che sporge non viene più tagliato e passa sopra le celle vicine
+• L'eccezione vale solo per questo pacchetto; gli altri widget restano ritagliati come prima
+• L'eccezione sopravvive a ridisegno, cambio di dimensione e riaggancio del widget
+• Su Android 12+ i limiti di ritaglio del widget non tagliano più la parte sporgente

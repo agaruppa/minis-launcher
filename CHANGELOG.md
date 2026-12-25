@@ -10,6 +10,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ---
 
+## [1.0.29] - 2026-12-25
+
+### Added
+
+- **The Minis Weather widget may now draw outside its own box**: the big weather glyph that sticks out of the widget was cut off at the widget edge, because every widget is clipped by its host view. For the packages in `WIDGET_OVERFLOW_ALLOWLIST` (`io.github.agaruppa.minisweather`, one constant in `data/widget/WidgetOverflowPolicy.kt`) the host view and its ancestors up to the widget container now get `clipChildren = false` / `clipToPadding = false` (`applyWidgetOverflowPolicy`), plus a 1 px `translationZ` so the overflowing part paints above the neighbouring cells. Every other package keeps the stock clipping, byte for byte.
+
+### Fixed
+
+- **The overflow flag survives a rebind, a resize and a re-attach**: it lives on `OpenLauncherAppWidgetHostView` and is re-applied in `setAppWidget`, `updateAppWidget`, `onLayout` and `onAttachedToWindow`, so a new container (another carousel page) joins the chain instead of silently clipping again.
+- **Android 12+ clip bounds no longer cut the widget**: `setClipBounds` is ignored (always `null`) while overflow is allowed, and the walk stops before the Compose root view.
+
+### Changed
+
+- **While overflow is allowed the host view keeps its rounded outline provider but not `clipToOutline`**: an outline clip would cut the overflowing part, so the rounding of the widget card is whatever the widget itself paints; the outline still shapes the shadow. All other widgets keep the rounded outline clip exactly as before (`applyHostViewCornerRadius` is untouched).
+
+### Tests
+
+- `WidgetOverflowPolicyTest` (8 tests): the allowlist accepts only the exact package, the flags are applied to the host view and the whole container chain and restored for other packages, the walk stops at the Compose root, the depth limit covers the interop wrappers, the host view keeps the flag through `setAppWidget`/`layout` and drops `clipToOutline` while overflow is on, `clipBounds` is null on API 35, and `applyHostViewOverflow` allows the weather widget while clipping every other package.
+
+---
+
 ## [1.0.28] - 2026-12-25
 
 ### Fixed
