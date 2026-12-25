@@ -122,7 +122,7 @@ jobs:
           from pathlib import Path
 
           cfg = {
-              "repo_url": "https://bonfiglioalessio.github.io/openLauncher/fdroid/repo",
+              "repo_url": "https://agaruppa.github.io/fdroid/repo",
               "repo_name": "Minis Launcher F-Droid Repo",
               "repo_icon": "icon.png",
               "repo_description": "Official F-Droid repository for Minis Launcher.",
@@ -183,7 +183,7 @@ jobs:
           cp fastlane/metadata/android/en-US/images/icon.png /tmp/public/icon.png
           cp docs/privacy-policy.html /tmp/public/privacy-policy.html
           /tmp/fdroid-venv/bin/python fdroid/generate_landing_page.py \
-            --repo-url "https://bonfiglioalessio.github.io/openLauncher/fdroid/repo" \
+            --repo-url "https://agaruppa.github.io/fdroid/repo" \
             --fingerprint "${{ steps.signing.outputs.fingerprint }}" \
             --obtainium-url "https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.agaruppa.minislauncher%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fagaruppa%2Fminis-launcher%22%2C%22author%22%3A%22agaruppa%22%2C%22name%22%3A%22Minis%20Launcher%22%7D" \
             --latest-version "${{ steps.releases.outputs.latest_version }}" \

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the static GitHub Pages landing page and QR code for OpenLauncher."""
+"""Generate the static GitHub Pages landing page and QR code for Minis Launcher."""
 
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ def render_html(
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>OpenLauncher — F-Droid &amp; Obtainium</title>
+  <title>Minis Launcher — F-Droid &amp; Obtainium</title>
   <link rel="icon" type="image/png" href="icon.png" />
   <style>
     :root {{
@@ -243,10 +243,10 @@ def render_html(
 <body>
   <main>
     <header class="hero">
-      <img src="icon.png" alt="OpenLauncher icon" />
+      <img src="icon.png" alt="Minis Launcher icon" />
       <div class="hero-meta">
         <div class="title-row">
-          <h1>OpenLauncher</h1>
+          <h1>Minis Launcher</h1>
           <span class="version-pill">{esc_version}</span>
         </div>
         <p class="subtitle">Minimalist, fast Niagara-inspired Android launcher built with Kotlin &amp; Jetpack Compose.</p>
@@ -255,10 +255,10 @@ def render_html(
 
     <section class="card">
       <h2>F-Droid Repository (F-Droid / Droid-ify / Neo Store)</h2>
-      <p>Add the official OpenLauncher F-Droid repository on your phone to install and receive signed automatic updates.</p>
+      <p>Add the official Minis Launcher F-Droid repository on your phone to install and receive signed automatic updates.</p>
       <a class="cta" href="{esc_fdroid_link}">Add to F-Droid</a>
       <div class="qr-wrap">
-        <img src="qr.svg" alt="QR code to add the OpenLauncher F-Droid repository" />
+        <img src="qr.svg" alt="QR code to add the Minis Launcher F-Droid repository" />
       </div>
       <div class="field">
         <span class="field-label">Repository URL</span>
@@ -278,15 +278,15 @@ def render_html(
 
     <section class="card">
       <h2>Obtainium</h2>
-      <p>Track and update OpenLauncher straight from GitHub Releases inside Obtainium.</p>
+      <p>Track and update Minis Launcher straight from GitHub Releases inside Obtainium.</p>
       <a class="cta" href="{esc_obtainium_url}">Get it on Obtainium</a>
     </section>
 
     <footer>
-      <a href="https://github.com/bonfiglioalessio/openLauncher/releases">GitHub Releases</a>
-      <a href="https://github.com/bonfiglioalessio/openLauncher">Source Code</a>
+      <a href="https://github.com/agaruppa/minis-launcher/releases">GitHub Releases</a>
+      <a href="https://github.com/agaruppa/minis-launcher">Source Code</a>
       <a href="privacy-policy.html">Privacy Policy</a>
-      <a href="https://github.com/bonfiglioalessio/openLauncher/blob/main/LICENSE">GPL-3.0 License</a>
+      <a href="https://github.com/agaruppa/minis-launcher/blob/main/LICENSE">GPL-3.0 License</a>
     </footer>
   </main>
 
