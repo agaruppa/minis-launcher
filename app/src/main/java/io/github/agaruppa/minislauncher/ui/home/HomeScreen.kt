@@ -699,8 +699,10 @@ fun HomeScreen(
             }
             // The Home icons above are what the first frame paints, so they are warmed at once.
             // The full drawer warm-up waits a little: on a cold start it used to run while the
-            // first composition was still on the main thread and stretched the launch. The delay
-            // is measured from the first frame of the effect; the cache logic is untouched.
+            // first composition was still on the main thread and stretched the launch. The 600 ms
+            // delay is counted from the moment this IO effect starts, i.e. after the Home icons
+            // above are warmed, and it runs again every time prewarmTick restarts the effect; the
+            // cache logic is untouched.
             delay(PREWARM_DRAWER_DELAY_MS)
             val allDrawerApps = appIndex.flatRows.mapNotNull {
                 when (it) {

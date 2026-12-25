@@ -123,9 +123,9 @@ jobs:
 
           cfg = {
               "repo_url": "https://bonfiglioalessio.github.io/openLauncher/fdroid/repo",
-              "repo_name": "OpenLauncher F-Droid Repo",
+              "repo_name": "Minis Launcher F-Droid Repo",
               "repo_icon": "icon.png",
-              "repo_description": "Official F-Droid repository for OpenLauncher.",
+              "repo_description": "Official F-Droid repository for Minis Launcher.",
               "archive_older": 0,
               "keystore": "/tmp/fdroid-keystore.p12",
               "keystorepass": os.environ["FDROID_KEYSTORE_PASSWORD"],
@@ -185,7 +185,7 @@ jobs:
           /tmp/fdroid-venv/bin/python fdroid/generate_landing_page.py \
             --repo-url "https://bonfiglioalessio.github.io/openLauncher/fdroid/repo" \
             --fingerprint "${{ steps.signing.outputs.fingerprint }}" \
-            --obtainium-url "https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.agaruppa.minislauncher%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fbonfiglioalessio%2FopenLauncher%22%2C%22author%22%3A%22bonfiglioalessio%22%2C%22name%22%3A%22OpenLauncher%22%7D" \
+            --obtainium-url "https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.agaruppa.minislauncher%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fagaruppa%2Fminis-launcher%22%2C%22author%22%3A%22agaruppa%22%2C%22name%22%3A%22Minis%20Launcher%22%7D" \
             --latest-version "${{ steps.releases.outputs.latest_version }}" \
             --output-dir /tmp/public
           touch /tmp/public/.nojekyll

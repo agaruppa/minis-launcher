@@ -4,7 +4,7 @@
 # connected device or emulator, and the build loop here is headless. Class rules (L...;) mark
 # every method of the class as hot, which is what matters for the cold-start path:
 # Application -> MainActivity -> HomeScreen -> clock/widget carousel -> app list -> icon cache.
-Lio/github/agaruppa/minislauncher/OpenLauncherApp;
+Lio/github/agaruppa/minislauncher/MinisLauncherApp;
 Lio/github/agaruppa/minislauncher/MainActivity;
 Lio/github/agaruppa/minislauncher/ui/home/HomeScreenKt;
 Lio/github/agaruppa/minislauncher/ui/home/HomeViewModel;
