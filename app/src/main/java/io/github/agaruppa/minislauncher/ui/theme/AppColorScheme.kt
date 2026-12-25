@@ -105,17 +105,27 @@ data class AppPalette(
         get() = cardContainerOverride
             ?: if (isDark) lerp(surface, primary, 0.10f) else lerp(surface, primary, 0.08f)
 
-    fun toMaterialColorScheme(): ColorScheme {
+    /**
+     * The Material scheme of the palette, with every ink re-checked against the surface it is
+     * painted on, so Settings, dialogs and Material widgets never get ink that vanished after an
+     * owner override or a hand-picked text colour.
+     */
+    fun toMaterialColorScheme(): ColorScheme = withReadableInk().materialColorScheme()
+
+    private fun materialColorScheme(): ColorScheme {
+        // error doubles as a content colour (destructive labels on surfaces), so it has to read
+        // there; onError then pairs with the error fill it ended up with.
+        val errorInk = readableInkOn(listOf(surface), danger)
         val base = if (isDark) {
             darkColorScheme(
                 primary = primary,
                 onPrimary = onPrimary,
                 primaryContainer = surfaceVariant,
-                onPrimaryContainer = onSurface,
+                onPrimaryContainer = readableInkOn(listOf(surfaceVariant), onSurface),
                 secondary = primary,
                 onSecondary = onPrimary,
                 secondaryContainer = surfaceVariant,
-                onSecondaryContainer = onSurface,
+                onSecondaryContainer = readableInkOn(listOf(surfaceVariant), onSurface),
                 tertiary = primary,
                 onTertiary = onPrimary,
                 background = background,
@@ -131,19 +141,22 @@ data class AppPalette(
                 surfaceContainerHighest = surfaceVariant,
                 outline = onSurfaceVariant,
                 outlineVariant = outlineVariant,
-                error = danger,
-                onError = if (danger.luminance() > 0.5f) Color(0xFF3B0908) else Color.White,
+                error = errorInk,
+                onError = readableInkOn(
+                    backgrounds = listOf(errorInk),
+                    preferred = if (errorInk.luminance() > 0.5f) Color(0xFF3B0908) else Color.White,
+                ),
             )
         } else {
             lightColorScheme(
                 primary = primary,
                 onPrimary = onPrimary,
                 primaryContainer = surfaceVariant,
-                onPrimaryContainer = onSurface,
+                onPrimaryContainer = readableInkOn(listOf(surfaceVariant), onSurface),
                 secondary = primary,
                 onSecondary = onPrimary,
                 secondaryContainer = surfaceVariant,
-                onSecondaryContainer = onSurface,
+                onSecondaryContainer = readableInkOn(listOf(surfaceVariant), onSurface),
                 tertiary = primary,
                 onTertiary = onPrimary,
                 background = background,
@@ -159,8 +172,11 @@ data class AppPalette(
                 surfaceContainerHighest = surfaceVariant,
                 outline = onSurfaceVariant,
                 outlineVariant = outlineVariant,
-                error = danger,
-                onError = if (danger.luminance() > 0.5f) Color(0xFF3B0908) else Color.White,
+                error = errorInk,
+                onError = readableInkOn(
+                    backgrounds = listOf(errorInk),
+                    preferred = if (errorInk.luminance() > 0.5f) Color(0xFF3B0908) else Color.White,
+                ),
             )
         }
         return base
@@ -168,17 +184,65 @@ data class AppPalette(
 
     fun toSheetColors(): SheetColors {
         val card = cardContainer
+        // The sheet container is translucent on dark palettes: judge the ink on what the eye
+        // sees, i.e. the container painted over the window background.
+        val opaqueContainer = sheetContainer.compositeOverOpaque(if (isDark) background else surfaceVariant)
+        val wellAlpha = if (isDark) 0.25f else 0.06f
+        val wellTint = Color.Black.copy(alpha = wellAlpha)
+        val wellColor = wellTint.compositeOverOpaque(opaqueContainer)
+        // An override may leave the window background and the surface in opposite polarities; a
+        // dialog opened from a sheet follows the sheet, so both surfaces keep one polarity.
+        val dialogSurface = if ((opaqueContainer.luminance() < 0.5f) == (sheetSurface.luminance() < 0.5f)) {
+            sheetSurface
+        } else if (opaqueContainer.luminance() < 0.5f) {
+            lerp(opaqueContainer, Color.White, 0.07f)
+        } else {
+            lerp(opaqueContainer, Color.Black, 0.04f)
+        }
+        // One ink paints the container, the dialog surface and the recessed well, so it has to
+        // read on all three. An owner's background, accent or text colour can leave the scheme's
+        // own ink invisible (a light ink on a light sheet, a dark ink on a dark one): fall back
+        // to the built-in ink that does read instead of painting text nobody can see.
+        val ink = readableInkOn(
+            backgrounds = listOf(opaqueContainer, dialogSurface),
+            preferred = onSurface,
+        )
+        // On a mid-tone background the recessed well can be darker than any ink can survive: keep
+        // the recess only as deep as the ink still reads on it.
+        val safeWellTint = if (contrastRatio(ink, wellColor) >= MIN_TEXT_CONTRAST) {
+            wellTint
+        } else {
+            var alpha = wellAlpha
+            while (alpha > 0f && contrastRatio(ink, Color.Black.copy(alpha = alpha).compositeOverOpaque(opaqueContainer)) < MIN_TEXT_CONTRAST) {
+                alpha -= 0.01f
+            }
+            Color.Black.copy(alpha = alpha.coerceAtLeast(0f))
+        }
+        // Pills and buttons are filled with [ink], so their content pairs with that fill and not
+        // with the accent: [SheetColors.onInk] must always contrast [SheetColors.ink].
+        val onInk = inkOn(ink)
         // A light card inside a dark scheme (or the other way round) gets ink that reads on it.
-        val cardInk = if (card.luminance() > 0.5f) Color(0xFF161618) else onSurface
-        val cardAccent = if (contrastRatio(primary, card) >= MIN_CARD_ACCENT_CONTRAST) primary else cardInk
+        val cardInk = readableInkOn(backgrounds = listOf(card), preferred = onSurface)
+        val cardAccent = if (minContrast(listOf(card), primary) >= MIN_CARD_ACCENT_CONTRAST) {
+            primary
+        } else {
+            cardInk
+        }
+        // Labels and links painted in the accent sit on the sheet surfaces: keep the accent while
+        // it reads there, otherwise the ink that does.
+        val accent = readableInkOn(listOf(opaqueContainer, dialogSurface), primary)
+        // Destructive labels are text too: a mid-tone scheme that cannot carry red at 4.5 drops
+        // the red for a readable ink rather than painting a warning nobody can read.
+        val safeDanger = readableInkOn(listOf(opaqueContainer, dialogSurface), danger)
         return SheetColors(
             isLight = !isDark,
             container = sheetContainer,
-            surface = sheetSurface,
-            ink = onSurface,
-            onInk = onPrimary,
-            well = if (isDark) Color.Black.copy(alpha = 0.25f) else Color.Black.copy(alpha = 0.06f),
-            danger = danger,
+            surface = dialogSurface,
+            ink = ink,
+            onInk = onInk,
+            accent = accent,
+            well = safeWellTint,
+            danger = safeDanger,
             cardContainer = card,
             cardInk = cardInk,
             cardAccent = cardAccent,
@@ -510,7 +574,7 @@ fun paletteFromColors(background: Color, accent: Color): AppPalette {
     } else {
         lerp(background, Color.Black, 0.10f)
     }
-    val onPrimary = if (accent.luminance() > 0.5f) Color(0xFF16131C) else Color.White
+    val onPrimary = inkOn(accent)
     val danger = if (dark) Color(0xFFFFB4AB) else Color(0xFFB3261E)
     return AppPalette(
         isDark = dark,
@@ -524,7 +588,7 @@ fun paletteFromColors(background: Color, accent: Color): AppPalette {
         onSurfaceVariant = lerp(ink, background, 0.35f),
         outlineVariant = ink.copy(alpha = 0.16f),
         danger = danger,
-    )
+    ).withReadableInk()
 }
 
 /**
@@ -604,13 +668,109 @@ fun resolveColorScheme(
 }
 
 /** Smallest contrast ratio at which the accent still reads as a folder-card title. */
-const val MIN_CARD_ACCENT_CONTRAST: Float = 2.0f
+const val MIN_CARD_ACCENT_CONTRAST: Float = 4.5f
 
 /** WCAG contrast ratio of two opaque colours. */
 fun contrastRatio(a: Color, b: Color): Float {
     val la = a.luminance() + 0.05f
     val lb = b.luminance() + 0.05f
     return if (la > lb) la / lb else lb / la
+}
+
+/** Smallest contrast at which body text still reads on its background (WCAG AA). */
+const val MIN_TEXT_CONTRAST: Float = 4.5f
+
+/** Smallest contrast for icons, large text and accent ink (WCAG AA non-text). */
+const val MIN_ICON_CONTRAST: Float = 3.0f
+
+/** Light ink the launcher falls back to when a background needs light content. */
+internal val LightInkFallback = Color(0xFFF3F1F6)
+
+/** Dark ink the launcher falls back to when a background needs dark content. */
+internal val DarkInkFallback = Color(0xFF14121A)
+
+/**
+ * [this] painted over the opaque [background], as an opaque colour. Needed because Compose
+ * ignores alpha when it computes [luminance], while the eye sees the blended colour.
+ */
+fun Color.compositeOverOpaque(background: Color): Color {
+    val a = alpha.coerceIn(0f, 1f)
+    return Color(
+        red = red * a + background.red * (1f - a),
+        green = green * a + background.green * (1f - a),
+        blue = blue * a + background.blue * (1f - a),
+        alpha = 1f,
+    )
+}
+
+/** Lowest contrast [colour] reaches against any of [backgrounds]. */
+fun minContrast(backgrounds: List<Color>, colour: Color): Float =
+    backgrounds.minOf { contrastRatio(colour.compositeOverOpaque(it), it) }
+
+/**
+ * Content colour that reads on every one of [backgrounds]: [preferred] while it keeps at least
+ * [minContrast] on all of them, otherwise the built-in light or dark ink that scores best.
+ *
+ * This is the single guard behind [SheetColors.onInk], [SheetColors.ink], [SheetColors.cardInk]
+ * and the Material inks: whatever the scheme, the polarity, an owner override or a hand-picked
+ * text colour did to the palette, a filled pill and the text on it never end up the same colour.
+ * One of pure light or pure dark always reaches a contrast of about 4.6, so the fallback always
+ * finds a readable ink.
+ */
+fun readableInkOn(
+    backgrounds: List<Color>,
+    preferred: Color,
+    minContrast: Float = MIN_TEXT_CONTRAST,
+): Color {
+    // A mid-tone fill (the graphite accent, a grey background) can miss 4.5 against both brand
+    // inks; pure black or pure white then reaches it, so they are the last resort.
+    val candidates = listOf(preferred, DarkInkFallback, LightInkFallback, Color.Black, Color.White)
+    candidates.firstOrNull { minContrast(backgrounds, it) >= minContrast }?.let { return it }
+    return candidates.maxByOrNull { minContrast(backgrounds, it) } ?: preferred
+}
+
+/** Content colour for a filled control (a pill, a button, a badge) of [fill]. */
+fun inkOn(fill: Color): Color = readableInkOn(
+    backgrounds = listOf(fill),
+    preferred = if (fill.luminance() > 0.5f) DarkInkFallback else LightInkFallback,
+)
+
+/**
+ * The palette with every ink re-checked against the surface it is painted on. `auto` palettes
+ * and the built-in schemes already pass and come back unchanged; a palette whose ink was set by
+ * hand (or by an override that moved a surface) gets the built-in ink that reads instead of one
+ * that vanished into its own background.
+ */
+fun AppPalette.withReadableInk(): AppPalette {
+    // Material paints the surface ink on the surface and on surfaceVariant (primaryContainer,
+    // surfaceContainerHigh, the filled text fields), and the background ink on the window
+    // background. An override may move one of them to the other polarity, so each ink is judged
+    // against the surfaces it is really painted on, never against a mix of the two.
+    val surfaceGroup = if ((surface.luminance() < 0.5f) == (surfaceVariant.luminance() < 0.5f)) {
+        listOf(surface, surfaceVariant)
+    } else {
+        listOf(surface)
+    }
+    val onBg = readableInkOn(listOf(background), onBackground)
+    val onSf = readableInkOn(surfaceGroup, onSurface)
+    val variantSeen = onSurfaceVariant.compositeOverOpaque(surfaceVariant)
+    val variantInk = if (minContrast(surfaceGroup, variantSeen) >= MIN_TEXT_CONTRAST) {
+        onSurfaceVariant
+    } else {
+        readableInkOn(surfaceGroup, onSf)
+    }
+    val primaryInk = readableInkOn(listOf(primary), onPrimary)
+    if (onBg == onBackground && onSf == onSurface && variantInk == onSurfaceVariant &&
+        primaryInk == onPrimary
+    ) {
+        return this
+    }
+    return copy(
+        onBackground = onBg,
+        onSurface = onSf,
+        onSurfaceVariant = variantInk,
+        onPrimary = primaryInk,
+    )
 }
 
 /** Material You palette of the wallpaper as an [AppPalette], or null before Android 12. */

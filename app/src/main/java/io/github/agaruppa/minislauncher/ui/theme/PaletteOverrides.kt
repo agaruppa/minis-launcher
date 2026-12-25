@@ -2,6 +2,7 @@ package io.github.agaruppa.minislauncher.ui.theme
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 
 /** One colour slot of a scheme the owner can override in Settings → Colors. */
@@ -170,10 +171,29 @@ fun AppPalette.applyOverrides(o: PaletteOverride?): AppPalette {
     if (o == null || o.isEmpty) return this
     var p = this
     o.background?.let { bg ->
-        p = p.copy(background = bg, onBackground = readableInk(p.onBackground, bg))
+        // The surfaces follow the new background, so the window, the sheets and the dialogs stay
+        // in one polarity and a single ink can read on all of them.
+        val dark = bg.luminance() < 0.5f
+        val surface = if (dark) lerp(bg, Color.White, 0.07f) else lerp(bg, Color.Black, 0.04f)
+        val variant = if (dark) lerp(bg, Color.White, 0.13f) else lerp(bg, Color.Black, 0.10f)
+        p = p.copy(
+            background = bg,
+            surface = surface,
+            surfaceVariant = variant,
+            onBackground = readableInk(p.onBackground, bg),
+            onSurface = readableInk(p.onSurface, surface),
+        )
     }
     o.surface?.let { s ->
-        p = p.copy(surface = s, onSurface = readableInk(p.onSurface, s))
+        // Same for the variant surface: an override must not leave surface and surfaceVariant in
+        // opposite polarities, where no ink at all could read on both.
+        val dark = s.luminance() < 0.5f
+        val variant = if (dark == (p.surfaceVariant.luminance() < 0.5f)) {
+            p.surfaceVariant
+        } else {
+            if (dark) lerp(s, Color.White, 0.13f) else lerp(s, Color.Black, 0.10f)
+        }
+        p = p.copy(surface = s, surfaceVariant = variant, onSurface = readableInk(p.onSurface, s))
     }
     o.accent?.let { a ->
         p = p.copy(primary = a, onPrimary = inkOn(a))
@@ -187,14 +207,9 @@ fun AppPalette.applyOverrides(o: PaletteOverride?): AppPalette {
     return p
 }
 
-/** Keeps [ink] when it stays readable on [background], otherwise switches to dark or light ink. */
-internal fun readableInk(ink: Color, background: Color): Color {
-    val bgLight = background.luminance() > 0.5f
-    val inkLight = ink.luminance() > 0.5f
-    if (bgLight == inkLight) return if (bgLight) Color(0xFF161618) else Color(0xFFF2F2F5)
-    return ink
-}
-
-/** Ink placed on a filled pill of [color]. */
-internal fun inkOn(color: Color): Color =
-    if (color.luminance() > 0.5f) Color(0xFF161618) else Color.White
+/**
+ * Keeps [ink] while it reaches [MIN_TEXT_CONTRAST] on [background], otherwise switches to the
+ * built-in dark or light ink that does (the same guard every other token goes through).
+ */
+internal fun readableInk(ink: Color, background: Color): Color =
+    readableInkOn(backgrounds = listOf(background), preferred = ink)

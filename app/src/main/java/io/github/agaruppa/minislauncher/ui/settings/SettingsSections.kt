@@ -31,6 +31,7 @@ import io.github.agaruppa.minislauncher.data.model.MIN_TEXT_SCALE_PERCENT
 import io.github.agaruppa.minislauncher.data.model.WidgetCarouselHeight
 import io.github.agaruppa.minislauncher.data.repository.HomePrefs
 import io.github.agaruppa.minislauncher.ui.home.widgetHeightLabelRes
+import io.github.agaruppa.minislauncher.ui.theme.SheetAccent
 import io.github.agaruppa.minislauncher.util.BottomBarMode
 import io.github.agaruppa.minislauncher.util.ClockFormat
 import io.github.agaruppa.minislauncher.util.ClockStyle
@@ -989,7 +990,7 @@ internal fun SettingsFooter() {
         Text(
             text = stringResource(R.string.settings_footer_repo),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.primary,
+            color = SheetAccent,
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .clickable {
@@ -1007,7 +1008,7 @@ internal fun SettingsFooter() {
         Text(
             text = stringResource(R.string.settings_footer_privacy),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.primary,
+            color = SheetAccent,
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .clickable {

@@ -50,6 +50,7 @@ import io.github.agaruppa.minislauncher.ui.theme.MIN_TEXT_COLOR_SAVE_CONTRAST
 import io.github.agaruppa.minislauncher.ui.theme.MIN_TEXT_COLOR_WARN_CONTRAST
 import io.github.agaruppa.minislauncher.ui.theme.OverrideSlot
 import io.github.agaruppa.minislauncher.ui.theme.PaletteOverrides
+import io.github.agaruppa.minislauncher.ui.theme.SheetAccent
 import io.github.agaruppa.minislauncher.ui.theme.TextColorChoice
 import io.github.agaruppa.minislauncher.ui.theme.textColorInk
 import io.github.agaruppa.minislauncher.ui.theme.contrastRatio
@@ -578,7 +579,7 @@ private fun SchemeTuning(
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (modified) {
-                    MaterialTheme.colorScheme.primary
+                    SheetAccent
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
@@ -591,7 +592,7 @@ private fun SchemeTuning(
                     polarityLabel(dark),
                 ),
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+                color = SheetAccent,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .clickable { onClearPaletteOverrides(preset.id, dark) }
@@ -706,7 +707,7 @@ private fun OverrideColorRow(
                 Text(
                     text = "✕",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = SheetAccent,
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
                         .clickable { onPick(null) }
@@ -767,7 +768,7 @@ private fun OverrideScrimRow(value: Int, modified: Boolean, onPick: (String?) ->
         Text(
             text = "✕",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.primary,
+            color = SheetAccent,
             modifier = Modifier
                 .padding(horizontal = 4.dp)
                 .clip(RoundedCornerShape(8.dp))
@@ -816,7 +817,7 @@ private fun SchemeRow(
             Text(
                 text = stringResource(R.string.settings_colors_scheme_modified),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
+                color = SheetAccent,
             )
             Spacer(modifier = Modifier.width(6.dp))
         }

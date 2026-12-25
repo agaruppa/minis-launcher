@@ -10,6 +10,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ---
 
+## [1.0.24] - 2026-12-25
+
+### Fixed
+
+- **Text and icons on pills, buttons and every other themed surface are always readable**: the content colour of a filled control was taken from the palette's `onPrimary` while the control itself was filled with the palette's ink, so the two could end up the same colour — a white pill with white text in the "Home widgets" sheet, a dark pill with dark text after picking a dark text colour. The sheet ink, the content of filled pills, the folder-card ink and accent, the accent labels and the destructive ink are now all derived through one contrast guard (`readableInkOn`), and the Material scheme re-checks `onSurface`, `onBackground`, `onSurfaceVariant`, `onPrimary`, `onError`, `onPrimaryContainer` and `onSecondaryContainer` against the surfaces they are painted on. It holds for every preset (Minis, Graphite, Midnight, OLED, Warm, Cool, dynamic, custom), both polarities and every text colour mode: a text colour that cannot read on the scheme it lands on (a light ink on a light scheme, a dark ink on a dark one) is kept in the palette for the theme export but never painted. A background or surface override now carries its surfaces with it, so the window, the sheets and the dialogs keep one polarity; on a mid-tone background the recessed well keeps only as much depth as the ink can still read on.
+- **Theme export unchanged**: `ThemeSnapshot` / `ContentProvider` `io.github.agaruppa.minislauncher.theme` still reports the eleven columns with the colours the owner picked, verbatim.
+
+### Added
+
+- Contrast matrix unit test (`ThemeContrastMatrixTest`): every preset × dark/light × text colour mode (auto, light, dark, custom light, custom dark, custom mid), custom background/accent pairs and palette overrides, asserting at least 4.5:1 for text and 3:1 for icons on each painted pair.
+
+---
+
 ## [1.0.23] - 2026-12-24
 
 ### Fixed

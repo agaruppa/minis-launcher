@@ -20,8 +20,10 @@ data class SheetColors(
     val surface: Color,
     /** Primary content: text, icons, outlines and translucent overlays via `.copy(alpha)`. */
     val ink: Color,
-    /** Content placed on an [ink]-filled pill or button. */
+    /** Content placed on an [ink]-filled pill or button; always contrasts [ink]. */
     val onInk: Color,
+    /** Accent ink for labels, links and small marks drawn on the sheet surfaces. */
+    val accent: Color,
     /** Recessed well behind previews (e.g. widget previews). */
     val well: Color,
     /** Destructive action accent. */
@@ -45,3 +47,7 @@ val SheetInk: Color
 /** Shorthand for [SheetColors.onInk] of the current theme. */
 val SheetOnInk: Color
     @Composable @ReadOnlyComposable get() = LocalSheetColors.current.onInk
+
+/** Shorthand for [SheetColors.accent] of the current theme. */
+val SheetAccent: Color
+    @Composable @ReadOnlyComposable get() = LocalSheetColors.current.accent
