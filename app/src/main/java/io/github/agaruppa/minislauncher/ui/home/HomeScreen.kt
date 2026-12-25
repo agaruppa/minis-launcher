@@ -207,6 +207,9 @@ import kotlin.math.roundToInt
 /** Tag of the snap-to-row trace: `adb logcat -s MinisSnap`. */
 private const val SNAP_LOG_TAG = "MinisSnap"
 
+/** How long the drawer icon warm-up waits after the first frame, in milliseconds. */
+private const val PREWARM_DRAWER_DELAY_MS = 600L
+
 @Composable
 fun HomeScreen(
     onNavigateToSettings: () -> Unit,
@@ -694,7 +697,11 @@ fun HomeScreen(
                     iconOverrideId = resolved.iconOverrideId,
                 )
             }
-            delay(250)
+            // The Home icons above are what the first frame paints, so they are warmed at once.
+            // The full drawer warm-up waits a little: on a cold start it used to run while the
+            // first composition was still on the main thread and stretched the launch. The delay
+            // is measured from the first frame of the effect; the cache logic is untouched.
+            delay(PREWARM_DRAWER_DELAY_MS)
             val allDrawerApps = appIndex.flatRows.mapNotNull {
                 when (it) {
                     is AlphabetListRow.App -> it.app
