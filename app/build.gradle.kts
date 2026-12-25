@@ -26,8 +26,8 @@ android {
         applicationId = "io.github.agaruppa.minislauncher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 27
-        versionName = "1.0.26"
+        versionCode = 28
+        versionName = "1.0.27"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

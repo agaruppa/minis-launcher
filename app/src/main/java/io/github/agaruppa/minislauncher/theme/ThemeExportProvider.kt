@@ -1,8 +1,11 @@
 package io.github.agaruppa.minislauncher.theme
 
+import android.app.Application
+import android.content.ComponentCallbacks
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
+import android.content.res.Configuration
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
@@ -41,6 +44,7 @@ class ThemeExportProvider : ContentProvider() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var watcher: Job? = null
     private var fontWatcher: Job? = null
+    private var configurationCallbacks: ComponentCallbacks? = null
 
     /**
      * Test seam: a unit test may hand in a repository built on a temporary DataStore file, so
@@ -59,14 +63,33 @@ class ThemeExportProvider : ContentProvider() {
         val context = context ?: return false
         repository = repositoryProvider?.invoke(context) ?: PrefsRepository(context)
         // Tell readers to read again whenever the theme changes; the query is cheap, so the
-        // provider never caches the row itself.
+        // provider never caches the row itself. The signature carries the polarity the launcher
+        // paints, so a day/night switch of the system (no preference written) lands here too:
+        // the authority root and `v1/theme` are both notified.
         watcher = scope.launch {
-            repository.themeSignature.collect { context.contentResolver.notifyChange(URI, null) }
+            repository.themeSignature.collect {
+                context.contentResolver.notifyChange(ThemeExportContract.ROOT_URI, null)
+                context.contentResolver.notifyChange(URI, null)
+            }
         }
         // The same for the font: a preset or an imported file is a change the other apps wait for.
         fontWatcher = scope.launch {
             repository.appFont.collect { ThemeExportContract.notifyFontChanged(context.contentResolver) }
         }
+        // The system flips day/night under a living process, and the provider's own
+        // `resources.configuration` is not guaranteed to carry the new `uiMode` when a reader
+        // asks. The configuration callback is the one place that always sees the switch: it
+        // hands the new mask to the repository, which changes the theme signature (and so fires
+        // `notifyChange`) and the row `query` answers.
+        val callbacks = object : ComponentCallbacks {
+            override fun onConfigurationChanged(newConfig: Configuration) {
+                repository.updateSystemNightMode(newConfig.uiMode)
+            }
+
+            override fun onLowMemory() = Unit
+        }
+        configurationCallbacks = callbacks
+        (context.applicationContext as? Application)?.registerComponentCallbacks(callbacks)
         return true
     }
 
@@ -144,6 +167,10 @@ class ThemeExportProvider : ContentProvider() {
 
     override fun shutdown() {
         scope.cancel()
+        configurationCallbacks?.let { callbacks ->
+            (context?.applicationContext as? Application)?.unregisterComponentCallbacks(callbacks)
+        }
+        configurationCallbacks = null
     }
 
     /** Cache file a bundled preset is copied to, once per process (and once per cache wipe). */

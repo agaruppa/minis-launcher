@@ -1,5 +1,6 @@
 package io.github.agaruppa.minislauncher.data.repository
 
+import android.content.res.Configuration
 import androidx.compose.ui.graphics.Color
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import io.github.agaruppa.minislauncher.theme.ThemeSnapshot
@@ -112,6 +113,59 @@ class ThemeSnapshotRepositoryTest {
             assertEquals("#AABBCC", repo.homePrefs.first().textColor)
             val after = repo.themeSignature.first()
             assertNotEquals(before, after)
+        }
+
+    @Test
+    fun `the resolved polarity follows the theme mode`() {
+        assertFalse(resolvedNightPolarity(ThemeMode.SYSTEM, Configuration.UI_MODE_NIGHT_NO))
+        assertTrue(resolvedNightPolarity(ThemeMode.SYSTEM, Configuration.UI_MODE_NIGHT_YES))
+        assertFalse(resolvedNightPolarity(ThemeMode.LIGHT, Configuration.UI_MODE_NIGHT_YES))
+        assertTrue(resolvedNightPolarity(ThemeMode.DARK, Configuration.UI_MODE_NIGHT_NO))
+    }
+
+    @Test
+    fun `a day to night switch changes the signature and the snapshot in system mode`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            // The default mode is "system": the day/night decision is the system's, not the
+            // owner's, and no preference is written when the phone flips.
+            val day = repo.themeSignature.first()
+            assertFalse(repo.readThemeSnapshot().dark)
+            assertEquals(0, repo.readThemeSnapshot().row(updatedAt = 1L)[1])
+
+            // What the provider's ComponentCallbacks hands in on the system's night switch.
+            repo.updateSystemNightMode(Configuration.UI_MODE_NIGHT_YES)
+            val night = repo.themeSignature.first()
+            assertNotEquals(day, night)
+            assertTrue(repo.readThemeSnapshot().dark)
+            assertEquals(1, repo.readThemeSnapshot().row(updatedAt = 1L)[1])
+
+            // And back to day: the signature returns to what it was, so the readers hear it too.
+            repo.updateSystemNightMode(Configuration.UI_MODE_NIGHT_NO)
+            assertEquals(day, repo.themeSignature.first())
+            assertFalse(repo.readThemeSnapshot().dark)
+        }
+
+    @Test
+    fun `a fixed theme mode ignores the system night`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            repo.setThemeMode(ThemeMode.LIGHT)
+            val light = repo.themeSignature.first()
+            repo.updateSystemNightMode(Configuration.UI_MODE_NIGHT_YES)
+            // Light stays light at night, so nothing is emitted for a reader to re-read.
+            assertEquals(light, repo.themeSignature.first())
+            assertFalse(repo.readThemeSnapshot().dark)
+
+            repo.setThemeMode(ThemeMode.DARK)
+            val dark = repo.themeSignature.first()
+            assertNotEquals(light, dark)
+            repo.updateSystemNightMode(Configuration.UI_MODE_NIGHT_NO)
+            // Dark stays dark in the day.
+            assertEquals(dark, repo.themeSignature.first())
+            assertTrue(repo.readThemeSnapshot().dark)
         }
 
     @Test

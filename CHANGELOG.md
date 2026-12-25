@@ -10,6 +10,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ---
 
+## [1.0.27] - 2026-12-25
+
+### Fixed
+
+- **The other apps of the suite now hear about the phone's own day/night switch**: with the theme mode on "follow the system" (`ThemeMode.SYSTEM`, the default) the launcher paints the night palette when Android turns night on, but nothing was written to the preferences, so the theme signature the read-only provider watches never changed and `notifyChange` never fired — Minis Weather (which caches the palette for 12 hours) and SysLine kept painting yesterday's colours. The polarity the launcher paints is now part of the signature (`resolvedNightPolarity(themeMode, uiMode)`): under `system` it follows the system night, under `light` and `dark` it stays fixed, so a fixed mode does not fire a notification nobody needs.
+- **The night flag is taken from the configuration callback, not from a possibly stale `Resources`**: a launcher process that lives through a day/night switch is not guaranteed to hand a fresh `resources.configuration` to a reader, so `ThemeExportProvider` registers a `ComponentCallbacks` on the application and pushes `newConfig.uiMode` into the repository (`updateSystemNightMode`). Both the signature (and with it `notifyChange`) and `readThemeSnapshot` — the eleven-column row on `v1/theme` — read that flag, so a reader that queries right after the switch already gets the night palette.
+- **`notifyChange` on the authority root as well as `v1/theme`**: a theme change now notifies `content://io.github.agaruppa.minislauncher.theme` and `content://io.github.agaruppa.minislauncher.theme/v1/theme`, the same way the font change already notifies its own paths.
+
+### Tests
+
+- `ThemeSnapshotRepositoryTest`: the resolved polarity for every theme mode; a day→night→day switch in `system` mode changes the signature and the `dark` column of the snapshot and comes back to the very same signature; a fixed mode (`light`/`dark`) ignores the system night in both the signature and the snapshot.
+- `ThemeExportProviderTest`: the provider answers `query`, refuses every write, and a real `Application.onConfigurationChanged` night switch (no preference written) makes it `notifyChange` the root and `v1/theme` and serve the night `dark = 1` row, with the morning switch as a change of its own.
+
+---
+
 ## [1.0.26] - 2026-12-25
 
 ### Added

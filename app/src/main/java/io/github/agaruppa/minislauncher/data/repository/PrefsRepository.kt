@@ -85,6 +85,10 @@ import io.github.agaruppa.minislauncher.util.clampNiagaraButtonOffsetYDp
 import io.github.agaruppa.minislauncher.util.normalizeButtonUrl
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -255,6 +259,22 @@ data class HomePrefs(
     val drawerTextScale: Float
         get() = if (separateTextSizes) textScaleForAreaSp(drawerTextSizeSp) else textSizeScale
 }
+
+/**
+ * The polarity the launcher paints for [themeMode] under the system night mask [uiMode]:
+ * `system` (the default, also called `auto`) follows the system night, `light` stays light and
+ * `dark` stays dark. The one place the day/night decision is made, so the theme signature, the
+ * theme snapshot and the notification cannot disagree.
+ */
+fun resolvedNightPolarity(themeMode: ThemeMode, uiMode: Int): Boolean = when (themeMode) {
+    ThemeMode.DARK -> true
+    ThemeMode.LIGHT -> false
+    ThemeMode.SYSTEM -> (uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+}
+
+/** `UI_MODE_NIGHT_MASK` of a context's configuration; light when there is no context at all. */
+private fun Context.nightMask(): Int =
+    resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "openlauncher_prefs")
 
@@ -821,12 +841,48 @@ class PrefsRepository internal constructor(
     }
 
     /**
+     * System night mode this process last saw, as a `UI_MODE_NIGHT_MASK` value.
+     *
+     * A launcher process that lives through a day/night switch is not guaranteed to hand out a
+     * fresh `resources.configuration` to a reader, so the mask is kept here and pushed in from
+     * the theme provider's `ComponentCallbacks.onConfigurationChanged`
+     * ([updateSystemNightMode]). It starts from the configuration the process was built with.
+     */
+    private val systemNightMask = MutableStateFlow(appContext?.nightMask() ?: Configuration.UI_MODE_NIGHT_NO)
+
+    /** The system night mask this process last saw; see [systemNightMask]. */
+    val systemNightMode: StateFlow<Int> = systemNightMask.asStateFlow()
+
+    /**
+     * The theme provider's hook into the system configuration: a day/night switch under a living
+     * process arrives here, the signature below changes with it and the readers are notified.
+     */
+    fun updateSystemNightMode(uiMode: Int) {
+        systemNightMask.value = uiMode and Configuration.UI_MODE_NIGHT_MASK
+    }
+
+    /**
      * Changes whenever anything that paints the launcher changes, so the read-only theme
      * provider can tell the weather app to read the theme again.
+     *
+     * The polarity the launcher paints right now is part of the signature: under `system` (the
+     * default) a switch from day to night changes the palette without a single preference being
+     * written, and a reader that caches the palette (Minis Weather keeps it for 12 hours) would
+     * otherwise never hear about it. With a fixed mode (`light` or `dark`) the system night is
+     * ignored, so it does not fire a notification nobody needs.
      */
-    val themeSignature: Flow<String> = dataStore.data.map { p ->
-        listOf(THEME_MODE, COLOR_SCHEME, COLOR_SCHEME_DARK, PALETTE_OVERRIDES, CUSTOM_COLOR_SCHEME, TEXT_COLOR)
-            .joinToString("|") { key -> p[key].toString() }
+    val themeSignature: Flow<String> = combine(dataStore.data, systemNightMask) { p, nightMask ->
+        val mode = ThemeMode.fromId(p[THEME_MODE])
+        listOf(
+            p[THEME_MODE].toString(),
+            // The polarity the launcher paints right now: system night for `system`, fixed otherwise.
+            resolvedNightPolarity(mode, nightMask).toString(),
+            p[COLOR_SCHEME].toString(),
+            p[COLOR_SCHEME_DARK].toString(),
+            p[PALETTE_OVERRIDES].toString(),
+            p[CUSTOM_COLOR_SCHEME].toString(),
+            p[TEXT_COLOR].toString(),
+        ).joinToString("|")
     }.distinctUntilChanged()
 
     /**
@@ -837,8 +893,10 @@ class PrefsRepository internal constructor(
     suspend fun readThemeSnapshot(): ThemeSnapshot {
         val p = dataStore.data.first()
         val context = appContext
-        val nightMask = context?.resources?.configuration?.uiMode?.and(Configuration.UI_MODE_NIGHT_MASK)
-        val systemDark = nightMask == Configuration.UI_MODE_NIGHT_YES
+        // The night mask this process last saw (see [systemNightMask]), not a fresh read of
+        // `resources.configuration`: the provider's own Resources may still carry yesterday's
+        // uiMode after a day/night switch.
+        val systemDark = resolvedNightPolarity(ThemeMode.fromId(p[THEME_MODE]), systemNightMask.value)
         val dayPreset = ColorSchemePreset.fromId(p[COLOR_SCHEME])
         // No night scheme stored: the day scheme is used for the night too.
         val nightPreset = ColorSchemePreset.fromId(p[COLOR_SCHEME_DARK] ?: p[COLOR_SCHEME])
