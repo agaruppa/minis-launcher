@@ -112,10 +112,17 @@ class LauncherBackupRepository @Inject constructor(
                 folderFallbackName = folderFallbackName,
             )
             val plan = planRestore(backup, target)
+            // Promote the restored font before DataStore emits UI_FONT/CLOCK_FONT_PRESET
+            // so collectors immediately load the restored file instead of a stale one.
+            pendingFont?.let { temp -> promoteFont(temp) }
             prefsRepository.replaceValues(RESTORED_PREF_KEYS, plan.prefValues)
             homeFolderRepository.replaceHomeLayout(plan.favorites, plan.folders, plan.shortcuts)
             plan.todos?.let { todoTaskDao.replaceAll(it) }
-            pendingFont?.let { temp -> promoteFont(temp) }
+            runCatching {
+                io.github.agaruppa.minislauncher.theme.ThemeExportContract.notifyFontChanged(
+                    context.contentResolver,
+                )
+            }
             plan
         }
 
@@ -129,14 +136,24 @@ class LauncherBackupRepository @Inject constructor(
     }.onFailure { AppLogger.w(TAG, "Backup font read failed", it) }.getOrNull()
 
     /** Writes the decoded font to a temp file and proves Android can load it; null when it cannot. */
-    private fun validateFontData(base64: String): File? = runCatching {
-        val bytes = Base64.getMimeDecoder().decode(base64)
-        if (bytes.isEmpty() || bytes.size > MAX_BACKUP_FONT_BYTES) return@runCatching null
-        val temp = File(context.filesDir, "${customFontFile(context).name}.restore")
-        temp.outputStream().use { it.write(bytes) }
-        Typeface.createFromFile(temp).style
-        temp.takeIf { it.length() > 0L }
-    }.onFailure { AppLogger.w(TAG, "Backup font is not usable", it) }.getOrNull()
+    private fun validateFontData(base64: String): File? {
+        var temp: File? = null
+        return runCatching {
+            val bytes = Base64.getMimeDecoder().decode(base64)
+            if (bytes.isEmpty() || bytes.size > MAX_BACKUP_FONT_BYTES) return@runCatching null
+            val candidate = File(context.filesDir, "${customFontFile(context).name}.restore")
+            temp = candidate
+            candidate.outputStream().use { it.write(bytes) }
+            Typeface.createFromFile(candidate).style
+            candidate.takeIf { it.length() > 0L } ?: run {
+                candidate.delete()
+                null
+            }
+        }.onFailure {
+            temp?.delete()
+            AppLogger.w(TAG, "Backup font is not usable", it)
+        }.getOrNull()
+    }
 
     private fun promoteFont(temp: File) {
         val target = customFontFile(context)

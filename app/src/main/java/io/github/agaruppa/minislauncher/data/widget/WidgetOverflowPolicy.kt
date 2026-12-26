@@ -46,9 +46,9 @@ internal const val WIDGET_OVERFLOW_MAX_ANCESTORS = 3
 
 private const val COMPOSE_ROOT_CLASS_SUFFIX = "AndroidComposeView"
 
-/** `true` for the Compose host view (`AndroidComposeView`), where the ancestor walk stops. */
+/** `true` for the Compose host view (`AndroidComposeView`) or Activity content root, where the ancestor walk stops. */
 internal fun isComposeRootView(view: View): Boolean =
-    view.javaClass.name.endsWith(COMPOSE_ROOT_CLASS_SUFFIX)
+    view.id == android.R.id.content || view.javaClass.name.endsWith(COMPOSE_ROOT_CLASS_SUFFIX)
 
 /**
  * Applies the overflow policy to [hostView] and to its ancestor chain.

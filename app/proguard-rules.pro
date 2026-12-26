@@ -9,5 +9,5 @@
 -keep class io.github.agaruppa.minislauncher.data.model.FolderApp { *; }
 -keep class io.github.agaruppa.minislauncher.data.model.HomeShortcut { *; }
 
-# Reflection used for StatusBarManager.expandNotificationsPanel
--dontwarn android.app.StatusBarManager
+# Keep Compose root view class name for WidgetOverflowPolicy.isComposeRootView
+-keepnames class androidx.compose.ui.platform.AndroidComposeView

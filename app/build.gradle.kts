@@ -26,8 +26,8 @@ android {
         applicationId = "io.github.agaruppa.minislauncher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 31
-        versionName = "1.0.30"
+        versionCode = 32
+        versionName = "1.0.31"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -139,7 +139,7 @@ dependencies {
 
     // Baseline profile: installs app/src/main/baseline-prof.txt so Home, the app list and the
     // icon cache are AOT-compiled on first run instead of being JIT-ed on every cold start.
-    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
+    implementation(libs.profileinstaller)
 
     // Hilt
     implementation(libs.hilt.android)

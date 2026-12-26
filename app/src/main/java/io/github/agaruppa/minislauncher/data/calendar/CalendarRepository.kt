@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 import java.util.TimeZone
@@ -36,11 +38,12 @@ class CalendarRepository @Inject constructor(
     private val _events = MutableStateFlow<List<CalendarEvent>>(emptyList())
     val events: StateFlow<List<CalendarEvent>> = _events.asStateFlow()
 
-    @Volatile
-    private var windowStartMillis: Long = 0L
+    private data class WindowRange(val startMillis: Long, val endMillis: Long)
+
+    private val refreshMutex = Mutex()
 
     @Volatile
-    private var windowEndMillis: Long = 0L
+    private var window: WindowRange? = null
 
     private var observerRegistered = false
     private val contentObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
@@ -53,6 +56,7 @@ class CalendarRepository @Inject constructor(
         ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) ==
             PackageManager.PERMISSION_GRANTED
 
+    @Synchronized
     fun startObserving() {
         val granted = checkPermission()
         _hasPermission.value = granted
@@ -69,6 +73,7 @@ class CalendarRepository @Inject constructor(
         scope.launch { refreshInternal() }
     }
 
+    @Synchronized
     fun stopObserving() {
         if (observerRegistered) {
             runCatching { context.contentResolver.unregisterContentObserver(contentObserver) }
@@ -86,31 +91,39 @@ class CalendarRepository @Inject constructor(
             _events.value = emptyList()
             return@withContext
         }
-        if (windowStartMillis == 0L || startMillis < windowStartMillis || endMillis > windowEndMillis) {
+        val current = window
+        if (current == null || startMillis < current.startMillis || endMillis > current.endMillis) {
             val todayStart = ScheduleTime.startOfDayMillis(System.currentTimeMillis())
             val defaultStart = todayStart - DEFAULT_DAYS_BACK * DAY_MS
             val defaultEnd = todayStart + DEFAULT_DAYS_AHEAD * DAY_MS
-            windowStartMillis = minOf(defaultStart, startMillis - 15 * DAY_MS)
-            windowEndMillis = maxOf(defaultEnd, endMillis + 15 * DAY_MS)
+            val nextStart = minOf(defaultStart, startMillis - 15 * DAY_MS, current?.startMillis ?: Long.MAX_VALUE)
+            val nextEnd = maxOf(defaultEnd, endMillis + 15 * DAY_MS, current?.endMillis ?: Long.MIN_VALUE)
+            window = WindowRange(nextStart, nextEnd)
             refreshInternal()
         }
     }
 
-    private fun refreshInternal() {
+    private suspend fun refreshInternal() = refreshMutex.withLock {
         val granted = checkPermission()
         _hasPermission.value = granted
         if (!granted) {
             _events.value = emptyList()
-            return
+            return@withLock
         }
 
-        if (windowStartMillis == 0L || windowEndMillis <= windowStartMillis) {
-            val todayStart = ScheduleTime.startOfDayMillis(System.currentTimeMillis())
-            windowStartMillis = todayStart - DEFAULT_DAYS_BACK * DAY_MS
-            windowEndMillis = todayStart + DEFAULT_DAYS_AHEAD * DAY_MS
+        val current = window.let { existing ->
+            if (existing == null || existing.endMillis <= existing.startMillis) {
+                val todayStart = ScheduleTime.startOfDayMillis(System.currentTimeMillis())
+                WindowRange(
+                    startMillis = todayStart - DEFAULT_DAYS_BACK * DAY_MS,
+                    endMillis = todayStart + DEFAULT_DAYS_AHEAD * DAY_MS,
+                ).also { window = it }
+            } else {
+                existing
+            }
         }
 
-        val loaded = queryInstances(windowStartMillis, windowEndMillis)
+        val loaded = queryInstances(current.startMillis, current.endMillis)
         _events.value = loaded
     }
 

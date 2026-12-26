@@ -225,25 +225,29 @@ class HomeShortcutRepository @Inject constructor(
         // Private Space data is never persisted.
         if (serial in appRepository.privateProfileSerials()) return@withContext PinShortcutResult.PRIVATE_SPACE
         pinSyncMutex.withLock {
-            // Store the row before accepting, so a pinned-set sync never sees the new pin without it.
-            val added = homeFolderRepository.addHomeShortcut(
-                HomeShortcut(
-                    position = 0,
-                    packageName = info.`package`,
-                    shortcutId = info.id,
-                    label = info.displayLabel().orEmpty(),
-                    userHandleString = serial.toString(),
+            // Keep the DB write + request.accept() atomic even if the calling Activity is
+            // destroyed mid-request (e.g. configuration change on PinShortcutActivity).
+            withContext(kotlinx.coroutines.NonCancellable) {
+                // Store the row before accepting, so a pinned-set sync never sees the new pin without it.
+                val added = homeFolderRepository.addHomeShortcut(
+                    HomeShortcut(
+                        position = 0,
+                        packageName = info.`package`,
+                        shortcutId = info.id,
+                        label = info.displayLabel().orEmpty(),
+                        userHandleString = serial.toString(),
+                    )
                 )
-            )
-            if (!added) return@withLock PinShortcutResult.ALREADY_ON_HOME
-            val accepted = runCatching { request.accept() }
-                .onFailure { AppLogger.e(TAG, "accept pin request failed: ${info.`package`}", it) }
-                .getOrDefault(false)
-            if (!accepted) {
-                homeFolderRepository.removeHomeShortcut(info.`package`, info.id, serial.toString())
-                return@withLock PinShortcutResult.FAILED
+                if (!added) return@withContext PinShortcutResult.ALREADY_ON_HOME
+                val accepted = runCatching { request.accept() }
+                    .onFailure { AppLogger.e(TAG, "accept pin request failed: ${info.`package`}", it) }
+                    .getOrDefault(false)
+                if (!accepted) {
+                    homeFolderRepository.removeHomeShortcut(info.`package`, info.id, serial.toString())
+                    return@withContext PinShortcutResult.FAILED
+                }
+                PinShortcutResult.ADDED
             }
-            PinShortcutResult.ADDED
         }
     }
 

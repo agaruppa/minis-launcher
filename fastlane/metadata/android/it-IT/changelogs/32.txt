@@ -1,0 +1,4 @@
+• Corretti controllo R8 per overflow dei widget, click accidentali al tocco prolungato e filtro notifiche Private Space
+• Corretti selezione testo Chiaro/Scuro, aggiornamento immediato dello sfondo personalizzato con EXIF e polarità degli override
+• Corretti aggiornamento swipe-up in Home, padding su schermi compatti, scorrimento menu app, annullamento drag e CrashHandler OOM
+• Serializzati aggiornamenti app/calendario e migliorata stabilità meteo, media e backup

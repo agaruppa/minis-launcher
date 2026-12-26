@@ -4,10 +4,14 @@ import android.app.Notification
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.LauncherApps
 import android.content.res.Resources
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.PowerManager
+import android.os.Process
+import android.os.UserHandle
 import android.os.UserManager
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
@@ -97,18 +101,36 @@ class MediaNotificationListener : NotificationListenerService() {
         syncHandler.removeCallbacks(syncRunnable)
         appLabelCache.clear()
         localizedResourcesCache = null
+        NotificationPreviewStore.registerRefreshHook(null)
+        NotificationPreviewStore.registerDismissHook(null)
         syncThread.quitSafely()
         super.onDestroy()
     }
 
-    private fun resolveAppLabel(pkg: String): String {
-        appLabelCache[pkg]?.let { return it }
+    private fun isPrivateSpaceProfile(launcherApps: LauncherApps?, user: UserHandle): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return false
+        val userType = runCatching { launcherApps?.getLauncherUserInfo(user)?.userType }.getOrNull()
+        return userType == USER_TYPE_PROFILE_PRIVATE
+    }
+
+    private fun resolveAppLabel(
+        launcherApps: LauncherApps?,
+        pkg: String,
+        user: UserHandle,
+        serial: Long,
+    ): String {
+        val cacheKey = "$pkg|$serial"
+        appLabelCache[cacheKey]?.let { return it }
         val resolved = runCatching {
-            val ai = packageManager.getApplicationInfo(pkg, 0)
-            packageManager.getApplicationLabel(ai).toString()
-        }.getOrElse { pkg }
-        appLabelCache[pkg] = resolved
-        return resolved
+            val ai = launcherApps?.getApplicationInfo(pkg, 0, user)
+                ?: if (user == Process.myUserHandle()) packageManager.getApplicationInfo(pkg, 0) else null
+            ai?.let { packageManager.getApplicationLabel(it).toString() }?.takeIf { it.isNotBlank() }
+        }.getOrNull()
+        if (resolved != null) {
+            appLabelCache[cacheKey] = resolved
+            return resolved
+        }
+        return pkg
     }
 
     private fun syncActiveNotifications() {
@@ -124,7 +146,10 @@ class MediaNotificationListener : NotificationListenerService() {
         if (powerManager != null && !powerManager.isInteractive) return
         val active = runCatching { activeNotifications }.getOrNull().orEmpty()
         val userManager = getSystemService(Context.USER_SERVICE) as? UserManager
-        val rawList = active.map { sbn ->
+        val launcherApps = getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
+        val rawList = active.mapNotNull { sbn ->
+            // Private Space notifications are never surfaced or persisted outside Private Space.
+            if (isPrivateSpaceProfile(launcherApps, sbn.user)) return@mapNotNull null
             val notif = sbn.notification
             val serial = userManager?.getSerialNumberForUser(sbn.user)?.takeIf { it >= 0L } ?: 0L
             val extras = if (detailsEnabled) notif.extras else null
@@ -140,7 +165,7 @@ class MediaNotificationListener : NotificationListenerService() {
                 category = notif.category,
                 postTime = sbn.postTime,
                 key = sbn.key.orEmpty(),
-                appLabel = if (detailsEnabled) resolveAppLabel(sbn.packageName) else "",
+                appLabel = if (detailsEnabled) resolveAppLabel(launcherApps, sbn.packageName, sbn.user, serial) else "",
             )
         }
         if (badgesEnabled) {
@@ -170,6 +195,7 @@ class MediaNotificationListener : NotificationListenerService() {
 
     companion object {
         private const val SYNC_DEBOUNCE_MS = 150L
+        private const val USER_TYPE_PROFILE_PRIVATE = "android.os.usertype.profile.PRIVATE"
 
         fun componentName(context: Context): ComponentName =
             ComponentName(context, MediaNotificationListener::class.java)

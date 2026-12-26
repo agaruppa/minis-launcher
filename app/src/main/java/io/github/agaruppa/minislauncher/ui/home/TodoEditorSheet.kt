@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -209,6 +210,7 @@ fun TodoEditorSheet(
 
     Column(
         modifier = modifier
+            .imePadding()
             .padding(horizontal = 20.dp, vertical = 6.dp)
             .verticalScroll(rememberScrollState()),
     ) {
@@ -429,7 +431,7 @@ fun TodoEditorSheet(
                     onClick = {
                         manualHour = null
                         manualMinute = 0
-                        manualAllDay = manualDateStartMillis != null
+                        manualAllDay = false
                     },
                 )
             }

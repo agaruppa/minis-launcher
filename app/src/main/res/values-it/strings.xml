@@ -217,7 +217,7 @@
     <string name="recents_unavailable_body">Serve il servizio di accessibilità</string>
     <string name="recents_unavailable_open_settings">Apri impostazioni</string>
     <string name="recents_unavailable_search">Cerca</string>
-    <string name="accessibility_lock_screen_desc">Usato esclusivamente per bloccare lo schermo al doppio tocco sullo sfondo vuoto in Home. Minis Launcher non legge mai contenuti o input.</string>
+    <string name="accessibility_lock_screen_desc">Usato esclusivamente per bloccare lo schermo al doppio tocco e per aprire le app recenti con lo scorrimento verso l\'alto. Minis Launcher non legge mai contenuti o input.</string>
     <string name="accessibility_disclosure_title">Informativa sul servizio di accessibilità</string>
     <string name="accessibility_disclosure_body">Minis Launcher utilizza l\'API AccessibilityService di Android esclusivamente per bloccare lo schermo quando fai doppio tocco sullo sfondo vuoto in Home (GLOBAL_ACTION_LOCK_SCREEN).\n\nMinis Launcher non legge mai contenuti dello schermo, digitazioni o dati personali, non raccoglie né condivide alcuna informazione e non ha accesso a Internet.</string>
     <string name="accessibility_disclosure_accept">Continua</string>

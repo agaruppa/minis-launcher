@@ -857,6 +857,7 @@ fun HomeScreen(
     // not armed: Recents / Search keeps firing on the same flick it always did, and the list
     // never pulls away first.
     val swipeUpActionEnabled by rememberUpdatedState(swipeUpAction != HomeSwipeUpAction.None)
+    val currentOnSwipeUp by rememberUpdatedState(onSwipeUp)
     val homeNestedScroll = remember(homeSwipeController, homeListState, homeRubberBand) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -910,7 +911,7 @@ fun HomeScreen(
                         when (direction) {
                             // Swipe up follows the "Swipe up on Home" setting; Recents needs the
                             // accessibility service, so without it the owner is told why.
-                            SwipeDirection.UP -> onSwipeUp()
+                            SwipeDirection.UP -> currentOnSwipeUp()
                             // A downward pull belongs to the launcher: the list is stretched and
                             // springs back, the fling is swallowed and the shade is not asked
                             // for. The gesture that opens the shade starts at the status bar
@@ -1047,7 +1048,7 @@ fun HomeScreen(
                                     // the panel from anywhere on Home the moment the list stopped
                                     // scrolling. Upward is the configured swipe-up action.
                                     if (totalDy <= 0f) {
-                                        onSwipeUp()
+                                        currentOnSwipeUp()
                                     }
                                 } else {
                                     val direction = if (totalDx > 0f) {
@@ -1114,7 +1115,7 @@ fun HomeScreen(
             )
             // No bottom overlay on screen (nothing shown, or the owner turned every piece off):
             // drop the last measured height so a hidden overlay stops reserving room.
-            val hasBottomOverlay = homePrefs.showMediaWidget || showChipsBar || showBottomBar
+            val hasBottomOverlay = showMedia || showChipsInBottomBar || showBottomBar
             LaunchedEffect(hasBottomOverlay) {
                 if (!hasBottomOverlay) bottomOverlayHeightPx = 0
             }
@@ -1254,7 +1255,8 @@ fun HomeScreen(
             // and a real long list (overhang past the tolerance) keeps the whole step and its
             // scrolling. The step is measured against the untrimmed viewport, so both inputs are
             // independent of the trim and the answer is the same on every measuring pass.
-            val contentTopPaddingBaseDp = containerHeightDp * topSpacerFraction - safeTopDp
+            val contentTopPaddingBaseDp = (containerHeightDp * topSpacerFraction - safeTopDp)
+                .coerceAtLeast(0.dp)
             val listFitTrimTargetPx = homeListFitTrimPx(
                 viewportHeightPx = listViewportHeightPx - listFitTrimAppliedPx,
                 contentHeightPx = homeListContentHeightPx,
@@ -1265,7 +1267,7 @@ fun HomeScreen(
                 with(density) { listFitTrimTargetPx.toDp() },
                 (contentTopPaddingBaseDp - 16.dp).coerceAtLeast(0.dp),
             )
-            val contentTopPaddingDp = contentTopPaddingBaseDp - listFitTrimDp
+            val contentTopPaddingDp = (contentTopPaddingBaseDp - listFitTrimDp).coerceAtLeast(0.dp)
             val listFitTrimNowPx = with(density) { listFitTrimDp.roundToPx() }
             SideEffect {
                 if (listFitTrimNowPx != listFitTrimAppliedPx) {
@@ -1739,7 +1741,7 @@ fun HomeScreen(
                 }
             }
 
-            if (homePrefs.showMediaWidget || showChipsBar || showBottomBar) {
+            if (hasBottomOverlay) {
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -1807,9 +1809,12 @@ fun HomeScreen(
                 val hasSwipeTarget = niagaraSwipeApp != null || niagaraSwipeUrl != null
                 if (hasTapTarget || hasSwipeTarget) {
                     // Clears the media widget, the quick chips and the bottom bar, like the list does.
+                    val showChipsAtBottom = homePrefs.showQuickChips &&
+                        resolvedQuickChips.isNotEmpty() &&
+                        QuickChipsPosition.fromId(homePrefs.quickChipsPosition) == QuickChipsPosition.BOTTOM
                     val niagaraButtonBottomPad = 20.dp +
                         (if (homePrefs.showMediaWidget && mediaState != null) 84.dp else 0.dp) +
-                        (if (homePrefs.showQuickChips && resolvedQuickChips.isNotEmpty()) 48.dp else 0.dp) +
+                        (if (showChipsAtBottom) 48.dp else 0.dp) +
                         (if (bottomBarMode != BottomBarMode.NONE) 68.dp else 0.dp)
                     // Opens one bound target: a link when set, otherwise the app; false when neither.
                     val openTarget: (AppInfo?, String?) -> Boolean = { app, url ->
@@ -1897,8 +1902,8 @@ fun HomeScreen(
                     onReturnHome = { viewModel.returnHome() },
                     onOpenSearch = { viewModel.openSearch() },
                     onSetPrivateSpaceLocked = { locked -> viewModel.setPrivateSpaceLocked(locked) },
-                    onOpenPrivateSpaceSettings = {
-                        context.startSystemIntentSender(viewModel.privateSpaceSettingsIntent())
+                    onOpenPrivateSpaceSettings = remember(context, viewModel) {
+                        { context.startSystemIntentSender(viewModel.privateSpaceSettingsIntent()) }
                     },
                 )
             }

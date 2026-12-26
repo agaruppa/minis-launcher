@@ -15,9 +15,14 @@ import io.github.agaruppa.minislauncher.service.MediaNotificationListener
 import io.github.agaruppa.minislauncher.util.AppLauncher
 import io.github.agaruppa.minislauncher.util.pendingIntentStartOptions
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.roundToInt
@@ -85,6 +90,8 @@ class MediaPlaybackMonitor @Inject constructor(
     private val _playbackState = MutableStateFlow<MediaPlaybackState?>(null)
     val playbackState: StateFlow<MediaPlaybackState?> = _playbackState.asStateFlow()
 
+    private val artworkScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var artworkJob: Job? = null
     private val trackedControllers = mutableListOf<Pair<MediaController, MediaController.Callback>>()
     private var activeController: MediaController? = null
     private var isListening = false
@@ -115,6 +122,8 @@ class MediaPlaybackMonitor @Inject constructor(
     }
 
     fun stop() {
+        artworkJob?.cancel()
+        artworkJob = null
         clearControllerCallbacks()
         if (isListening) {
             runCatching { sessionManager?.removeOnActiveSessionsChangedListener(sessionsListener) }
@@ -175,24 +184,36 @@ class MediaPlaybackMonitor @Inject constructor(
         for (controller in controllers) {
             val cb = object : MediaController.Callback() {
                 override fun onPlaybackStateChanged(state: PlaybackState?) {
-                    refreshFromControllers(controllers, forceArtworkRefresh = false)
+                    refreshFromControllers(currentTrackedControllers(), forceArtworkRefresh = false)
                 }
 
                 override fun onMetadataChanged(metadata: MediaMetadata?) {
-                    refreshFromControllers(controllers, forceArtworkRefresh = true)
+                    refreshFromControllers(currentTrackedControllers(), forceArtworkRefresh = true)
                 }
 
                 override fun onSessionDestroyed() {
-                    refreshFromControllers(
-                        controllers.filter { it.sessionToken != controller.sessionToken },
-                        forceArtworkRefresh = false,
-                    )
+                    removeTrackedController(controller)
+                    refreshFromControllers(currentTrackedControllers(), forceArtworkRefresh = false)
                 }
             }
             controller.registerCallback(cb, mainHandler)
             trackedControllers.add(controller to cb)
         }
-        refreshFromControllers(controllers, forceArtworkRefresh = false)
+        refreshFromControllers(currentTrackedControllers(), forceArtworkRefresh = false)
+    }
+
+    private fun currentTrackedControllers(): List<MediaController> =
+        trackedControllers.map { it.first }
+
+    private fun removeTrackedController(controller: MediaController) {
+        val iter = trackedControllers.iterator()
+        while (iter.hasNext()) {
+            val (tracked, cb) = iter.next()
+            if (tracked.sessionToken == controller.sessionToken) {
+                runCatching { tracked.unregisterCallback(cb) }
+                iter.remove()
+            }
+        }
     }
 
     private fun refreshFromControllers(
@@ -221,32 +242,46 @@ class MediaPlaybackMonitor @Inject constructor(
         val artist = extractArtist(metadata)
 
         val artKey = ArtworkCacheKey(chosen.packageName, title, artist)
-        val artwork = if (
-            shouldReuseCachedArtwork(
-                forceRefresh = forceArtworkRefresh,
-                previousKey = cachedArtworkKey,
-                currentKey = artKey,
-                hasCachedArtwork = cachedArtwork != null,
-            )
-        ) {
-            cachedArtwork
-        } else {
-            val rawArt = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
-                ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
-                ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
-            val scaled = rawArt?.let { downscaleArtwork(it, maxSizePx = 160).asImageBitmap() }
-            cachedArtworkKey = artKey
-            cachedArtwork = scaled
-            scaled
-        }
+        val reuseCached = shouldReuseCachedArtwork(
+            forceRefresh = forceArtworkRefresh,
+            previousKey = cachedArtworkKey,
+            currentKey = artKey,
+            hasCachedArtwork = cachedArtwork != null,
+        )
+        val initialArtwork = if (reuseCached) cachedArtwork else null
 
         _playbackState.value = MediaPlaybackState(
             packageName = chosen.packageName,
             title = title,
             artist = artist,
             isPlaying = state == PlaybackState.STATE_PLAYING || state == PlaybackState.STATE_BUFFERING,
-            artwork = artwork,
+            artwork = initialArtwork,
         )
+
+        if (!reuseCached) {
+            artworkJob?.cancel()
+            val rawArt = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+                ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
+                ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+            if (rawArt == null) {
+                cachedArtworkKey = artKey
+                cachedArtwork = null
+            } else {
+                artworkJob = artworkScope.launch {
+                    val scaled = runCatching {
+                        downscaleArtwork(rawArt, maxSizePx = 160).asImageBitmap()
+                    }.getOrNull()
+                    mainHandler.post {
+                        val current = _playbackState.value ?: return@post
+                        if (ArtworkCacheKey(current.packageName, current.title, current.artist) == artKey) {
+                            cachedArtworkKey = artKey
+                            cachedArtwork = scaled
+                            _playbackState.value = current.copy(artwork = scaled)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private fun extractTitle(metadata: MediaMetadata?): String =

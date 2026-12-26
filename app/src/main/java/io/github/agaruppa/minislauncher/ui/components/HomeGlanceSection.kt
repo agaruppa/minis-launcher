@@ -253,7 +253,7 @@ private fun UpcomingGlanceCard(
                     )
                     is UpcomingGlanceItem.Event -> Icon(
                         painter = painterResource(R.drawable.ic_open_in_new),
-                        contentDescription = null,
+                        contentDescription = item.event.title,
                         tint = OverlayInkDim,
                         modifier = Modifier.size(16.dp),
                     )
@@ -334,8 +334,8 @@ private fun TodoGlanceCard(
                 }
                 Box(
                     modifier = Modifier
-                        .size(24.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(10.dp))
                         .background(OverlayInk.copy(alpha = 0.08f))
                         .clickable(onClick = onAddTask),
                     contentAlignment = Alignment.Center,

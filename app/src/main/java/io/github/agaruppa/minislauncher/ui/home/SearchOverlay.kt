@@ -178,6 +178,7 @@ fun SearchOverlay(
                 val atTop = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
                 if (atTop && source == NestedScrollSource.UserInput && available.y > 0f) {
                     if (listSwipeTracker.onDelta(available.y) == SwipeDirection.DOWN) {
+                        listSwipeTracker.reset()
                         keyboardController?.hide()
                         onClose()
                         return available
@@ -344,15 +345,18 @@ fun SearchOverlay(
                         )
                     }
                     if (query.isNotEmpty()) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Icon(
-                            painter = painterResource(R.drawable.ic_close),
-                            contentDescription = null,
-                            tint = HomeTextColorDim,
-                            modifier = Modifier
-                                .size(20.dp)
-                                .clickable { onQueryChange("") },
-                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        androidx.compose.material3.IconButton(
+                            onClick = { onQueryChange("") },
+                            modifier = Modifier.size(36.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_close),
+                                contentDescription = stringResource(R.string.action_cancel),
+                                tint = HomeTextColorDim,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     }
                 }
             }

@@ -98,12 +98,13 @@ fun MediaPlayerWidget(
         Spacer(modifier = Modifier.width(12.dp))
 
         Column(modifier = Modifier.weight(1f)) {
+            val textShadow = io.github.agaruppa.minislauncher.ui.theme.LocalOverlayText.current.shadow
             Text(
                 text = state.title,
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontSize = 15.sp,
                     lineHeight = 19.sp,
-                    shadow = WallpaperTextShadow,
+                    shadow = textShadow,
                 ),
                 fontWeight = FontWeight.SemiBold,
                 color = OverlayInk,
@@ -117,7 +118,7 @@ fun MediaPlayerWidget(
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontSize = 13.sp,
                         lineHeight = 17.sp,
-                        shadow = WallpaperTextShadow,
+                        shadow = textShadow,
                     ),
                     color = OverlayInkDim,
                     maxLines = 1,

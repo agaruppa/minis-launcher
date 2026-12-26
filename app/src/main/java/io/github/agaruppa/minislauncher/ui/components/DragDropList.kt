@@ -62,10 +62,10 @@ class DragDropListState(
         draggingItemInitialOffset = item.offset
     }
 
-    fun onDragInterrupted() {
+    fun onDragInterrupted(commitDrop: Boolean = true) {
         val index = draggingItemIndex
         val dropTarget = hoveredDropTargetIndex
-        if (index != null && dropTarget != null) {
+        if (commitDrop && index != null && dropTarget != null) {
             onDropOnTarget(index, dropTarget)
         } else if (index != null) {
             previousIndexOfDraggedItem = index
@@ -157,8 +157,8 @@ fun Modifier.dragHandle(dragDropListState: DragDropListState, index: Int): Modif
                 change.consume()
                 dragDropListState.onDrag(dragAmount.y)
             },
-            onDragEnd = { dragDropListState.onDragInterrupted() },
-            onDragCancel = { dragDropListState.onDragInterrupted() },
+            onDragEnd = { dragDropListState.onDragInterrupted(commitDrop = true) },
+            onDragCancel = { dragDropListState.onDragInterrupted(commitDrop = false) },
         )
     }
 }

@@ -1,0 +1,4 @@
+• Fixed widget overflow R8 check, widget long-press click leak, and Private Space notification filtering
+• Fixed Light/Dark text color selection, instant custom wallpaper refresh with EXIF orientation, and palette override polarity
+• Fixed Home swipe-up updates, compact-window padding, scrollable app action sheet, drag-cancel safety, and crash handler OOM handling
+• Serialized app/calendar refreshes, improved weather/media reliability, and hardened manifest & CI

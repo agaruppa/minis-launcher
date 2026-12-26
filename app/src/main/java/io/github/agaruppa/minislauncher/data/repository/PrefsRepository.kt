@@ -1028,14 +1028,29 @@ class PrefsRepository internal constructor(
 
     /** App the Niagara Button opens on a tap; null or blank clears the binding. */
     suspend fun setNiagaraButtonAppKey(appKey: String?) {
-        setOptionalAppKey(NIAGARA_BUTTON_APP_KEY, appKey)
-        if (!appKey.isNullOrBlank()) clearNiagaraLink(swipe = false)
+        setNiagaraAppKey(NIAGARA_BUTTON_APP_KEY, appKey, swipe = false)
     }
 
     /** App the Niagara Button opens on a swipe up; null or blank clears the binding. */
     suspend fun setNiagaraButtonSwipeAppKey(appKey: String?) {
-        setOptionalAppKey(NIAGARA_BUTTON_SWIPE_APP_KEY, appKey)
-        if (!appKey.isNullOrBlank()) clearNiagaraLink(swipe = true)
+        setNiagaraAppKey(NIAGARA_BUTTON_SWIPE_APP_KEY, appKey, swipe = true)
+    }
+
+    private suspend fun setNiagaraAppKey(
+        key: Preferences.Key<String>,
+        appKey: String?,
+        swipe: Boolean,
+    ) {
+        val trimmed = appKey?.trim().orEmpty()
+        dataStore.edit { prefs ->
+            if (trimmed.isEmpty()) {
+                prefs.remove(key)
+            } else {
+                prefs[key] = trimmed
+                prefs.remove(if (swipe) NIAGARA_BUTTON_SWIPE_URL else NIAGARA_BUTTON_URL)
+                prefs.remove(if (swipe) NIAGARA_BUTTON_SWIPE_URL_LABEL else NIAGARA_BUTTON_URL_LABEL)
+            }
+        }
     }
 
     /**

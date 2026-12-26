@@ -10,6 +10,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ---
 
+## [1.0.31] - 2026-12-26
+
+### Fixed
+
+- **R8 & widget stability**: kept `AndroidComposeView` name for `WidgetOverflowPolicy` in release builds, prevented widget long-press from leaking clicks to underlying widgets, and avoided redundant outline invalidation on every widget layout pass.
+- **Private Space & data safety**: filtered Private Space notifications out of Notification Hub and previews, serialized `AppRepository.refreshApps()` and `CalendarRepository` refreshes, fixed `WeatherRepository` cancellation throttling and unbounded HTTP reads, fixed `MediaPlaybackMonitor` destroyed sessions and offloaded artwork scaling, fixed backup font-restore ordering, and scoped `AppLauncher` fallback to the primary profile.
+- **Home UI, Settings & themes**: fixed Light/Dark text color selection in Settings, immediate refresh + EXIF orientation for custom desktop wallpapers, `isDark` propagation in `PaletteOverrides`, stale `onSwipeUp` closure, negative top padding clamp in compact windows, `AppActionModal` scrolling, `TodoEditorSheet` "None" time chip, `DragDropList` cancel drop, `NotificationHubOverlay` stuck cards, `EditQuickChipsSheet` duplicate/bounds safety, `CrashHandler` `Throwable`/OOM handling, and `IconPackManager` stream leaks.
+- **CI, Manifest & locales**: unified JDK 21 in PR checks, added `lintDebug` and `assembleRelease` parity, enabled `usesCleartextTraffic="false"` and `dataExtractionRules`, keyed exported font cache by content hash, and updated Accessibility descriptions in ES/IT/PT-BR.
+
+---
+
+## [1.0.30] - 2026-12-26
+
+### Changed
+
+- **Updated app icon to the unified Minis App Suite style**: refreshed adaptive foreground, monochrome, and legacy mipmap launcher icons to match the Minis App Suite visual identity.
+
+---
+
 ## [1.0.29] - 2026-12-25
 
 ### Added

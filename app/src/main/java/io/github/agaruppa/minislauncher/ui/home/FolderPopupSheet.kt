@@ -103,7 +103,9 @@ fun FolderPopupSheet(
     var expandedAppKeys by remember(folder.id) { mutableStateOf(emptySet<String>()) }
     var showingPicker by remember(folder.id) { mutableStateOf(false) }
     // Rename draft lives here so both the header "Done" and the edit body's Back save it.
-    var draftName by remember(folder.id) { mutableStateOf(folder.name.take(MAX_FOLDER_NAME_LENGTH)) }
+    var draftName by remember(folder.id, folder.name, editing) {
+        mutableStateOf(folder.name.take(MAX_FOLDER_NAME_LENGTH))
+    }
 
     fun finishEditing() {
         val trimmed = draftName.trim()
@@ -432,9 +434,9 @@ private fun FolderCardEditBody(
                             contentDescription = stringResource(R.string.action_reorder),
                             tint = SheetInk.copy(alpha = 0.6f),
                             modifier = Modifier
-                                .size(28.dp)
-                                .padding(4.dp)
-                                .dragHandle(dragDropState, index),
+                                .size(36.dp)
+                                .dragHandle(dragDropState, index)
+                                .padding(8.dp),
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         val hasWorkUser = resolved?.isWorkProfile == true ||

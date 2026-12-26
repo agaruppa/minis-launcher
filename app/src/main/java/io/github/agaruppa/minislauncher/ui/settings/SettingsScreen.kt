@@ -404,7 +404,7 @@ fun SettingsScreen(
     // Niagara Button targets are either an app or a link, never both: show whichever is bound.
     val formatNiagaraTargetLabel: (String?, String?, String?) -> String = { url, urlLabel, appKey ->
         if (!url.isNullOrBlank()) {
-            context.getString(
+            resources.getString(
                 R.string.settings_niagara_button_link_value,
                 buttonUrlLabel(url, urlLabel),
             )
@@ -445,7 +445,7 @@ fun SettingsScreen(
     }
 
     var showExportBackup by remember { mutableStateOf(false) }
-    var exportIncludeTodos by remember { mutableStateOf(false) }
+    var exportIncludeTodos by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var pendingRestore by remember { mutableStateOf<LauncherBackup?>(null) }
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json"),
@@ -532,7 +532,9 @@ fun SettingsScreen(
 
     // Restore system bars while inside Settings, with icons that contrast with its themed
     // background; on leave, hand back Home's wallpaper-driven icon color.
-    val lightSettingsBackground = LocalSheetColors.current.isLight
+    val lightSettingsBackground = with(MaterialTheme.colorScheme.background) {
+        (0.2126f * red + 0.7152f * green + 0.0722f * blue) > 0.5f
+    }
     val homeDarkText = LocalHomeDarkText.current
     DisposableEffect(lightSettingsBackground, homeDarkText) {
         val window = (context as? Activity)?.window
@@ -766,7 +768,6 @@ fun SettingsScreen(
                             onCustomColorsChange = { background, accent ->
                                 scope.launch {
                                     prefsRepository.setCustomColorScheme(background, accent)
-                                    prefsRepository.setColorScheme(ColorSchemePreset.CUSTOM.id)
                                 }
                             },
                             onWallpaperBackgroundChange = { id ->
@@ -777,13 +778,19 @@ fun SettingsScreen(
                             },
                             onWallpaperImagePicked = { uri ->
                                 scope.launch {
+                                    val previousName = homePrefs.wallpaperImage
                                     val name = withContext(Dispatchers.IO) {
                                         WallpaperImageStore.import(context, uri)
                                     }
                                     if (name != null) {
                                         prefsRepository.setWallpaperImage(name)
+                                        if (previousName != null && previousName != name) {
+                                            withContext(Dispatchers.IO) {
+                                                WallpaperImageStore.clear(context, previousName)
+                                            }
+                                        }
                                     } else {
-                                        context.showToast(context.getString(R.string.settings_wallpaper_image_failed))
+                                        context.showToast(resources.getString(R.string.settings_wallpaper_image_failed))
                                     }
                                 }
                             },

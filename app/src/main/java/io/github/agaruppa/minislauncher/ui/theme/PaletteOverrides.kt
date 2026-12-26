@@ -177,6 +177,7 @@ fun AppPalette.applyOverrides(o: PaletteOverride?): AppPalette {
         val surface = if (dark) lerp(bg, Color.White, 0.07f) else lerp(bg, Color.Black, 0.04f)
         val variant = if (dark) lerp(bg, Color.White, 0.13f) else lerp(bg, Color.Black, 0.10f)
         p = p.copy(
+            isDark = dark,
             background = bg,
             surface = surface,
             surfaceVariant = variant,

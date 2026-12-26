@@ -412,6 +412,7 @@ class OpenLauncherAppWidgetHostView(context: Context) : AppWidgetHostView(contex
     var onLongPressWidget: (() -> Unit)? = null
 
     private val enforcedRect = Rect()
+    private val scratchRect = Rect()
     private var configuredCornerRadiusDp: Int = WIDGET_CORNER_RADIUS_AUTO
     private var enforcedCornerRadiusPx: Float = 0f
 
@@ -495,13 +496,21 @@ class OpenLauncherAppWidgetHostView(context: Context) : AppWidgetHostView(contex
             return
         }
         val target = findWidgetBackgroundView(this)
-        computeWidgetRoundedRect(this, target, enforcedRect)
-        val maxRadius = min(enforcedRect.width(), enforcedRect.height()) / 2f
-        enforcedCornerRadiusPx = radiusPx.coerceAtMost(maxRadius.coerceAtLeast(0f))
+        computeWidgetRoundedRect(this, target, scratchRect)
+        val maxRadius = min(scratchRect.width(), scratchRect.height()) / 2f
+        val nextRadiusPx = radiusPx.coerceAtMost(maxRadius.coerceAtLeast(0f))
+        val nextClip = nextRadiusPx > 0f && !scratchRect.isEmpty && !overflowAllowed
+        val changed = enforcedRect != scratchRect ||
+            enforcedCornerRadiusPx != nextRadiusPx ||
+            outlineProvider !== cornerOutlineProvider ||
+            clipToOutline != nextClip
+        if (!changed) return
+        enforcedRect.set(scratchRect)
+        enforcedCornerRadiusPx = nextRadiusPx
         outlineProvider = cornerOutlineProvider
         // A rounded outline clip would cut the overflowing part of an allowlisted widget, so the
         // outline provider stays (it shapes the shadow) but the clip is off while overflow is on.
-        clipToOutline = enforcedCornerRadiusPx > 0f && !enforcedRect.isEmpty && !overflowAllowed
+        clipToOutline = nextClip
         invalidateOutline()
     }
 

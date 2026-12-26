@@ -177,13 +177,17 @@ object IconPackManager {
     @Suppress("DiscouragedApi")
     private fun readDrawableXml(res: Resources, packPackage: String): List<String> {
         val xmlResId = res.getIdentifier("drawable", "xml", packPackage)
-        val parser: XmlPullParser = if (xmlResId != 0) {
-            res.getXml(xmlResId)
+        return if (xmlResId != 0) {
+            res.getXml(xmlResId).use { parser -> parseDrawableXml(parser) }
         } else {
             val input = runCatching { res.assets.open("drawable.xml") }.getOrNull() ?: return emptyList()
-            XmlPullParserFactory.newInstance().newPullParser().apply { setInput(input, "UTF-8") }
+            input.use { stream ->
+                val parser = XmlPullParserFactory.newInstance().newPullParser().apply {
+                    setInput(stream, "UTF-8")
+                }
+                parseDrawableXml(parser)
+            }
         }
-        return parseDrawableXml(parser)
     }
 
     @Suppress("DEPRECATION")

@@ -262,6 +262,7 @@ fun TimelineOverlay(
                 .background(TimelineCardBg)
                 .border(1.dp, TimelineCardBorder, RoundedCornerShape(18.dp))
                 .pointerInput(isMonthMode, displayedYear, displayedMonth, selectedDayStartMillis) {
+                    val swipeThresholdPx = 48.dp.toPx()
                     var totalDx = 0f
                     var switched = false
                     detectHorizontalDragGestures(
@@ -272,7 +273,7 @@ fun TimelineOverlay(
                         onHorizontalDrag = { change, dragAmount ->
                             if (switched) return@detectHorizontalDragGestures
                             totalDx += dragAmount
-                            if (kotlin.math.abs(totalDx) > 90f) {
+                            if (kotlin.math.abs(totalDx) > swipeThresholdPx) {
                                 switched = true
                                 change.consume()
                                 shiftPeriod(if (totalDx < 0f) 1 else -1)

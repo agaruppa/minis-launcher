@@ -70,8 +70,8 @@ jobs:
             echo "No release signing secrets set; using default debug keystore fallback"
           fi
 
-      - name: Run unit tests & build release APK & AAB
-        run: ./gradlew --no-daemon -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2 :app:testDebugUnitTest :app:assembleRelease :app:bundleRelease ${{ steps.signing.outputs.gradle_args }}
+      - name: Run unit tests, lint & build release APK & AAB
+        run: ./gradlew --no-daemon -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2 :app:testDebugUnitTest :app:lintDebug :app:assembleRelease :app:bundleRelease ${{ steps.signing.outputs.gradle_args }}
 
       - name: Package versioned APK, AAB & SHA-256 checksums
         run: |

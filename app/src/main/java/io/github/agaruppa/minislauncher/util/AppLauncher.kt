@@ -115,8 +115,9 @@ object AppLauncher {
                         transition?.options,
                     )
                     true
-                } else {
-                    // Fallback: use PackageManager
+                } else if (userHandle == android.os.Process.myUserHandle()) {
+                    // Fallback: use PackageManager only for the primary profile so paused Work
+                    // Profile or locked Private Space apps never accidentally launch the personal copy.
                     val intent = context.packageManager.getLaunchIntentForPackage(packageName)
                     if (intent != null) {
                         context.startActivity(intent, transition?.options)
@@ -124,6 +125,8 @@ object AppLauncher {
                     } else {
                         false
                     }
+                } else {
+                    false
                 }
             }
         } catch (e: Exception) {

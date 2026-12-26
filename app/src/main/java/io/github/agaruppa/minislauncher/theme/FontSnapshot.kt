@@ -1,5 +1,6 @@
 package io.github.agaruppa.minislauncher.theme
 
+import android.annotation.SuppressLint
 import android.content.Context
 import androidx.annotation.FontRes
 import androidx.compose.runtime.Immutable
@@ -114,6 +115,7 @@ fun resolveExportedFont(
 }
 
 /** sha256 of a bundled font, cached for the life of the process (the bytes never change). */
+@SuppressLint("ResourceType")
 private fun resourceFontHash(context: Context, @FontRes resId: Int, openBundled: BundledFontOpener?): String {
     hashCache["res:$resId"]?.let { return it }
     val hash = runCatching {

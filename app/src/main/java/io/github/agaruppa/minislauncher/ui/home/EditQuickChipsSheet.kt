@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -91,7 +92,11 @@ fun EditQuickChipsSheet(
         },
     )
 
-    Column(modifier = modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+    Column(
+        modifier = modifier
+            .imePadding()
+            .padding(horizontal = 20.dp, vertical = 6.dp),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -213,9 +218,9 @@ fun EditQuickChipsSheet(
                             contentDescription = stringResource(R.string.action_reorder),
                             tint = SheetInk.copy(alpha = 0.6f),
                             modifier = Modifier
-                                .size(28.dp)
-                                .padding(4.dp)
-                                .dragHandle(dragDropState, index),
+                                .size(36.dp)
+                                .dragHandle(dragDropState, index)
+                                .padding(8.dp),
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         when (chip) {
@@ -251,7 +256,7 @@ fun EditQuickChipsSheet(
                             }
                         }
                         IconButton(
-                            onClick = { editList.removeAt(index) },
+                            onClick = { editList.removeAll { it.storageKey == chip.storageKey } },
                             modifier = Modifier.size(32.dp),
                         ) {
                             Icon(
@@ -290,7 +295,12 @@ fun EditQuickChipsSheet(
                             .clip(shape)
                             .background(SheetInk.copy(alpha = 0.08f))
                             .border(1.dp, SheetInk.copy(alpha = 0.16f), shape)
-                            .clickable { editList.add(QuickChip.Action(action)) }
+                            .clickable {
+                                val chip = QuickChip.Action(action)
+                                if (editList.none { it.storageKey == chip.storageKey }) {
+                                    editList.add(chip)
+                                }
+                            }
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -362,7 +372,12 @@ fun EditQuickChipsSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(10.dp))
-                        .clickable { editList.add(QuickChip.App(app.appKey)) }
+                        .clickable {
+                            val chip = QuickChip.App(app.appKey)
+                            if (editList.none { it.storageKey == chip.storageKey }) {
+                                editList.add(chip)
+                            }
+                        }
                         .padding(vertical = 8.dp, horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

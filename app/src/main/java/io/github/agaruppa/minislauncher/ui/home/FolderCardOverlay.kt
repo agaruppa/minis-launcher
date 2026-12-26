@@ -19,10 +19,12 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
@@ -267,9 +269,14 @@ fun BoxScope.FolderCardOverlay(
     val closeLabel = stringResource(R.string.sheet_close_cd)
     val gapPx = with(density) { FolderCardGap.toPx() }
     val marginPx = with(density) { FolderCardMargin.toPx() }
-    val topInsetPx = WindowInsets.statusBars.getTop(density).toFloat() +
-        WindowInsets.displayCutout.getTop(density).toFloat()
-    val bottomInsetPx = WindowInsets.navigationBars.getBottom(density).toFloat()
+    val topInsetPx = WindowInsets.statusBars
+        .union(WindowInsets.displayCutout)
+        .getTop(density)
+        .toFloat()
+    val bottomInsetPx = WindowInsets.navigationBars
+        .union(WindowInsets.ime)
+        .getBottom(density)
+        .toFloat()
 
     Box(
         modifier = Modifier

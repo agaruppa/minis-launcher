@@ -20,6 +20,8 @@
     <application
         android:name=".MinisLauncherApp"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:usesCleartextTraffic="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
@@ -57,7 +59,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Read-only colours AND font for the other apps of the suite (DESIGN.md 8.2):
+        <!-- Read-only colours AND font for the other apps of the suite (docs/THEME_CONTRACT.md):
              v1/theme (eleven colour columns), v1/font (font id, name, sha256) and
              v1/font/file (the TTF itself through openFile()). Query and openFile only, no
              writes, no personal data. Exported without a permission, as it always was. -->

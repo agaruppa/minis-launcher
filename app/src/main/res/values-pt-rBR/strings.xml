@@ -218,7 +218,7 @@
     <string name="recents_unavailable_body">Requer o serviço de acessibilidade</string>
     <string name="recents_unavailable_open_settings">Abrir configurações</string>
     <string name="recents_unavailable_search">Buscar</string>
-    <string name="accessibility_lock_screen_desc">Usado somente para bloquear a tela quando você toca duas vezes em um espaço vazio da tela inicial. O Minis Launcher nunca lê o conteúdo da tela nem o que você digita.</string>
+    <string name="accessibility_lock_screen_desc">Usado somente para bloquear a tela ao tocar duas vezes e para abrir os aplicativos recentes ao deslizar para cima. O Minis Launcher nunca lê o conteúdo da tela nem o que você digita.</string>
     <string name="accessibility_disclosure_title">Aviso sobre o serviço de acessibilidade</string>
     <string name="accessibility_disclosure_body">O Minis Launcher usa a API AccessibilityService do Android exclusivamente para bloquear sua tela quando você toca duas vezes em um espaço vazio da tela inicial (GLOBAL_ACTION_LOCK_SCREEN).\n\nO Minis Launcher não lê o conteúdo da tela, o que você digita nem dados pessoais, não coleta nem compartilha nenhuma informação e não tem acesso à internet.</string>
     <string name="accessibility_disclosure_accept">Continuar</string>

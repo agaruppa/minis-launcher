@@ -713,12 +713,15 @@ private fun PrivateSpaceHeader(
         return
     }
 
+    val currentOnOpenSettings by androidx.compose.runtime.rememberUpdatedState(onOpenSettings)
     ProfileSectionHeader(
         iconRes = R.drawable.ic_lock_open,
         title = title,
         modifier = modifier
-            .pointerInput(onOpenSettings) {
-                if (onOpenSettings != null) detectTapGestures(onLongPress = { onOpenSettings() })
+            .pointerInput(onOpenSettings != null) {
+                if (onOpenSettings != null) {
+                    detectTapGestures(onLongPress = { currentOnOpenSettings?.invoke() })
+                }
             }
             .then(headerSemantics),
     )

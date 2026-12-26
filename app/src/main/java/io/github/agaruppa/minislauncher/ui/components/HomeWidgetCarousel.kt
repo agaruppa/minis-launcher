@@ -176,6 +176,13 @@ fun HomeWidgetCarousel(
                         ) {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             latestOpenWidgetManager()
+                            // Consume remaining pointer events until release so the child
+                            // AppWidgetHostView receives ACTION_CANCEL instead of ACTION_UP.
+                            while (true) {
+                                val event = awaitPointerEvent(pass = PointerEventPass.Initial)
+                                event.changes.forEach { it.consume() }
+                                if (event.changes.none { it.pressed }) break
+                            }
                         }
                     }
                 },

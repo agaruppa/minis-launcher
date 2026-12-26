@@ -9,6 +9,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -194,7 +195,7 @@ fun rememberHomeRowMagnifierModifier(
     radiusPx: Float,
     maxScale: Float = HOME_ROW_MAGNIFY_MAX_SCALE,
 ): Modifier {
-    val strength by animateFloatAsState(
+    val strengthState = animateFloatAsState(
         targetValue = if (magnifier.pressed) 1f else 0f,
         animationSpec = spring(
             stiffness = Spring.StiffnessMediumLow,
@@ -206,25 +207,27 @@ fun rememberHomeRowMagnifierModifier(
         magnifier.attachRow(slot)
         onDispose { magnifier.detachRow(slot) }
     }
-    return Modifier
-        .onGloballyPositioned { coordinates ->
-            slot.centerY = coordinates.boundsInRoot().center.y
-        }
-        .graphicsLayer {
-            val eased = strength
-            val finger = magnifier.fingerY
-            val target = if (eased <= 0.001f) {
-                1f
-            } else {
-                computeHomeRowMagnifyScale(
-                    rowCenterY = slot.centerY,
-                    fingerY = finger,
-                    radiusPx = radiusPx,
-                    maxScale = maxScale,
-                )
+    return remember(magnifier, slot, radiusPx, maxScale, strengthState) {
+        Modifier
+            .onGloballyPositioned { coordinates ->
+                slot.centerY = coordinates.boundsInRoot().center.y
             }
-            val scale = 1f + (target - 1f) * eased
-            scaleX = scale
-            scaleY = scale
-        }
+            .graphicsLayer {
+                val eased = strengthState.value
+                val finger = magnifier.fingerY
+                val target = if (eased <= 0.001f) {
+                    1f
+                } else {
+                    computeHomeRowMagnifyScale(
+                        rowCenterY = slot.centerY,
+                        fingerY = finger,
+                        radiusPx = radiusPx,
+                        maxScale = maxScale,
+                    )
+                }
+                val scale = 1f + (target - 1f) * eased
+                scaleX = scale
+                scaleY = scale
+            }
+    }
 }

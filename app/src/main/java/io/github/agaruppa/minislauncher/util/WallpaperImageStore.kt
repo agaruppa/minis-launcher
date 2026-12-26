@@ -1,9 +1,10 @@
 package io.github.agaruppa.minislauncher.util
 
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import android.provider.OpenableColumns
 import java.io.File
@@ -35,14 +36,14 @@ object WallpaperImageStore {
     fun exists(context: Context, name: String? = STORED_NAME): Boolean = file(context, name) != null
 
     /**
-     * Copies [uri] into private storage, replacing the previous picture. The persistable
-     * permission is taken as well when the picker granted one, so the source stays readable
-     * for this session. Returns the stored file name, or null when the copy failed.
+     * Copies [uri] into private storage under a unique filename so replacing an existing picture
+     * produces a new preference value and triggers immediate reload on Home.
+     * Returns the stored file name, or null when the copy failed.
      */
     fun import(context: Context, uri: Uri): String? {
-        takePersistablePermission(context, uri)
-        val target = File(dir(context), FILE_NAME)
-        val temp = File(dir(context), "$FILE_NAME.tmp")
+        val nextName = "desktop_${System.currentTimeMillis()}.jpg"
+        val target = File(dir(context), nextName)
+        val temp = File(dir(context), "$nextName.tmp")
         return try {
             val input = context.contentResolver.openInputStream(uri) ?: return null
             input.use { source ->
@@ -73,13 +74,12 @@ object WallpaperImageStore {
                 temp.delete()
                 return null
             }
-            if (target.exists()) target.delete()
             if (!temp.renameTo(target)) {
                 temp.delete()
                 return null
             }
-            STORED_NAME
-        } catch (_: Exception) {
+            nextName
+        } catch (_: Throwable) {
             temp.delete()
             null
         }
@@ -124,22 +124,42 @@ object WallpaperImageStore {
                 inSampleSize = sample.coerceAtLeast(1)
                 inPreferredConfig = Bitmap.Config.ARGB_8888
             }
-            BitmapFactory.decodeFile(source.absolutePath, options)
-        } catch (_: Exception) {
+            val decoded = BitmapFactory.decodeFile(source.absolutePath, options) ?: return null
+            applyExifOrientation(source, decoded)
+        } catch (_: Throwable) {
             null
         }
     }
 
-    private fun takePersistablePermission(context: Context, uri: Uri) {
-        try {
-            context.contentResolver.takePersistableUriPermission(
-                uri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+    private fun applyExifOrientation(file: File, bitmap: Bitmap): Bitmap {
+        val orientation = runCatching {
+            ExifInterface(file.absolutePath).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL,
             )
-        } catch (_: SecurityException) {
-            // The picker did not grant a persistable permission; the copy above is what counts.
-        } catch (_: Exception) {
+        }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> {
+                matrix.postRotate(90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_TRANSVERSE -> {
+                matrix.postRotate(270f)
+                matrix.postScale(-1f, 1f)
+            }
+            else -> return bitmap
         }
+        return runCatching {
+            val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+            if (rotated !== bitmap) bitmap.recycle()
+            rotated
+        }.getOrDefault(bitmap)
     }
 }
 

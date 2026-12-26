@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import androidx.core.os.CancellationSignal
@@ -43,6 +44,7 @@ object WeatherRepository {
     private const val REFRESH_THROTTLE_MS = 10 * 60_000L
     private const val CURRENT_LOCATION_TIMEOUT_MS = 8_000L
     private const val HTTP_TIMEOUT_MS = 10_000
+    private const val MAX_RESPONSE_BYTES = 128 * 1024
 
     /**
      * Providers asked for a fix, cheapest first. The order, the freshness rule and the choice
@@ -53,7 +55,7 @@ object WeatherRepository {
     private val mutex = Mutex()
 
     @Volatile
-    private var lastAttemptMs = 0L
+    private var lastAttemptElapsedMs = -1L
 
     fun hasLocationPermission(context: Context): Boolean {
         val coarse = ContextCompat.checkSelfPermission(
@@ -84,26 +86,30 @@ object WeatherRepository {
         val app = context.applicationContext
         val start = System.currentTimeMillis()
         val cachedNow = cached(app)
-        if (!force && cachedNow != null && start - cachedNow.fetchedAtMillis < CACHE_TTL_MS) return cachedNow
+        if (!force && cachedNow != null && (start - cachedNow.fetchedAtMillis) in 0L until CACHE_TTL_MS) {
+            return cachedNow
+        }
         if (!hasLocationPermission(app)) return cachedNow
         return mutex.withLock {
             val now = System.currentTimeMillis()
             val cachedLocked = cached(app)
-            if (!force && cachedLocked != null && now - cachedLocked.fetchedAtMillis < CACHE_TTL_MS) {
+            if (!force && cachedLocked != null && (now - cachedLocked.fetchedAtMillis) in 0L until CACHE_TTL_MS) {
                 return@withLock cachedLocked
             }
-            if (!force && now - lastAttemptMs < REFRESH_THROTTLE_MS) return@withLock cachedLocked
-            lastAttemptMs = now
+            val elapsedNow = SystemClock.elapsedRealtime()
+            if (!force && lastAttemptElapsedMs >= 0L && elapsedNow - lastAttemptElapsedMs < REFRESH_THROTTLE_MS) {
+                return@withLock cachedLocked
+            }
             try {
-                val fix = withContext(Dispatchers.IO) { resolveLocation(app) } ?: return@withLock cachedLocked
-                val key = locationKey(fix.first, fix.second)
-                val prefs = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                if (!force && key == prefs.getString(KEY_LOCATION, null) &&
-                    cachedLocked != null && now - cachedLocked.fetchedAtMillis < CACHE_TTL_MS
-                ) {
+                val fix = withContext(Dispatchers.IO) { resolveLocation(app) }
+                if (fix == null) {
+                    lastAttemptElapsedMs = SystemClock.elapsedRealtime()
                     return@withLock cachedLocked
                 }
+                val key = locationKey(fix.first, fix.second)
+                val prefs = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 val body = withContext(Dispatchers.IO) { fetch(fix.first, fix.second) }
+                lastAttemptElapsedMs = SystemClock.elapsedRealtime()
                 val snapshot = WeatherParser.parse(body, System.currentTimeMillis())
                     ?: return@withLock cachedLocked
                 prefs.edit()
@@ -115,6 +121,7 @@ object WeatherRepository {
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (_: Throwable) {
+                lastAttemptElapsedMs = SystemClock.elapsedRealtime()
                 cachedLocked
             }
         }
@@ -208,7 +215,19 @@ object WeatherRepository {
         try {
             val code = connection.responseCode
             if (code !in 200..299) throw IOException("Open-Meteo HTTP $code")
-            return connection.inputStream.bufferedReader().use { it.readText() }
+            return connection.inputStream.use { stream ->
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(8 * 1024)
+                while (true) {
+                    val read = stream.read(buf)
+                    if (read < 0) break
+                    if (out.size() + read > MAX_RESPONSE_BYTES) {
+                        throw IOException("Open-Meteo response exceeded $MAX_RESPONSE_BYTES bytes")
+                    }
+                    out.write(buf, 0, read)
+                }
+                out.toString(Charsets.UTF_8.name())
+            }
         } finally {
             runCatching { connection.disconnect() }
         }

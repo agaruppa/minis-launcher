@@ -125,12 +125,17 @@ internal fun ColorsSettingsContent(
         resolveColorScheme(themeMode, dayPreset, nightPreset, systemDark)
     }
     val previewOverride = overrides.forPreset(resolved.preset.id, resolved.dark)
-    val previewPalette = remember(resolved, custom, previewOverride, homePrefs.textColor) {
+    val previewDynamic = if (resolved.preset == ColorSchemePreset.DYNAMIC) {
+        io.github.agaruppa.minislauncher.ui.theme.rememberDynamicPalette(resolved.dark)
+    } else {
+        null
+    }
+    val previewPalette = remember(resolved, custom, previewDynamic, previewOverride, homePrefs.textColor) {
         paletteFor(
             preset = resolved.preset,
             custom = custom,
             darkTheme = resolved.dark,
-            dynamic = null,
+            dynamic = previewDynamic,
             overrides = previewOverride,
             textColor = homePrefs.textColor,
         )
@@ -186,12 +191,17 @@ internal fun ColorsSettingsContent(
         )
         presets.forEach { option ->
             val override = overrides.forPreset(option.id, editingDark)
-            val palette = remember(option, custom, editingDark, override, homePrefs.textColor) {
+            val dynamicForOption = if (option == ColorSchemePreset.DYNAMIC) {
+                io.github.agaruppa.minislauncher.ui.theme.rememberDynamicPalette(editingDark)
+            } else {
+                null
+            }
+            val palette = remember(option, custom, editingDark, dynamicForOption, override, homePrefs.textColor) {
                 paletteFor(
                     preset = option,
                     custom = custom,
                     darkTheme = editingDark,
-                    dynamic = null,
+                    dynamic = dynamicForOption,
                     overrides = override,
                     textColor = homePrefs.textColor,
                 )
@@ -310,14 +320,15 @@ private fun TextColorSection(stored: String, background: Color, onPick: (String)
     var hexText by remember(stored) { mutableStateOf(storedHex ?: TextColorSwatches.first()) }
     // Set when the last pick was refused, so the warning appears instead of a silent no-op.
     var refused by remember(stored) { mutableStateOf(false) }
-    val pickInk: (Color) -> Unit = { ink ->
+    val pickChoice: (Color, String) -> Unit = { ink, storedValue ->
         if (contrastRatio(ink, background) >= MIN_TEXT_COLOR_SAVE_CONTRAST) {
             refused = false
-            onPick(ink.toHex())
+            onPick(storedValue)
         } else {
             refused = true
         }
     }
+    val pickInk: (Color) -> Unit = { ink -> pickChoice(ink, ink.toHex()) }
     val pickHex: (String) -> Unit = { value ->
         hexText = value
         parseHexColor(value)?.let(pickInk)
@@ -349,9 +360,13 @@ private fun TextColorSection(stored: String, background: Color, onPick: (String)
                             onPick(TextColorChoice.AUTO.id)
                         }
                         TextColorChoice.LIGHT ->
-                            textColorInk(TextColorChoice.LIGHT.id)?.let(pickInk)
+                            textColorInk(TextColorChoice.LIGHT.id)?.let { ink ->
+                                pickChoice(ink, TextColorChoice.LIGHT.id)
+                            }
                         TextColorChoice.DARK ->
-                            textColorInk(TextColorChoice.DARK.id)?.let(pickInk)
+                            textColorInk(TextColorChoice.DARK.id)?.let { ink ->
+                                pickChoice(ink, TextColorChoice.DARK.id)
+                            }
                         TextColorChoice.CUSTOM -> parseHexColor(hexText)?.let(pickInk)
                     }
                 }

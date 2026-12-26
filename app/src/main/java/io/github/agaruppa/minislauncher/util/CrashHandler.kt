@@ -5,6 +5,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 
 private const val MAX_LOG_BYTES = 64 * 1024 // 64 KB
 
@@ -20,27 +21,35 @@ class CrashHandler(
     private val defaultHandler: Thread.UncaughtExceptionHandler?,
 ) : Thread.UncaughtExceptionHandler {
 
+    private val handling = AtomicBoolean(false)
+
     override fun uncaughtException(t: Thread, e: Throwable) {
         try {
-            val file = File(context.filesDir, "crash_log.txt")
-            val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
-            val entry = buildString {
-                append("=== $timestamp [${t.name}] ===\n")
-                append(e.stackTraceToString())
-                append("\n")
+            if (handling.compareAndSet(false, true)) {
+                val file = File(context.filesDir, "crash_log.txt")
+                val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
+                val body = if (e is OutOfMemoryError) {
+                    "OutOfMemoryError: ${e.message.orEmpty()}\n"
+                } else {
+                    e.stackTraceToString() + "\n"
+                }
+                file.appendText("=== $timestamp [${t.name}] ===\n$body")
+                if (e !is OutOfMemoryError) {
+                    trimLog(file)
+                }
             }
-            file.appendText(entry)
-            trimLog(file)
-        } catch (_: Exception) {
-            // Never let the crash handler itself crash
+        } catch (_: Throwable) {
+            // Never let the crash handler itself crash or suppress defaultHandler
+        } finally {
+            defaultHandler?.uncaughtException(t, e)
         }
-        defaultHandler?.uncaughtException(t, e)
     }
 
     private fun trimLog(file: File) {
-        if (file.length() <= MAX_LOG_BYTES) return
-        val content = file.readText()
-        // Keep only the last MAX_LOG_BYTES characters
-        file.writeText(content.takeLast(MAX_LOG_BYTES))
+        val length = file.length()
+        if (length <= MAX_LOG_BYTES) return
+        val bytes = file.readBytes()
+        val start = (bytes.size - MAX_LOG_BYTES).coerceAtLeast(0)
+        file.writeBytes(bytes.copyOfRange(start, bytes.size))
     }
 }

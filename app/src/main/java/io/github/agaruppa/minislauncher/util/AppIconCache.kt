@@ -71,8 +71,8 @@ object AppIconCache {
     @Volatile
     private var builtInOutlineEnabled: Boolean = false
 
-    @Volatile
-    private var packGeneration: Int = 0
+    private val packGenerationCounter = java.util.concurrent.atomic.AtomicInteger(0)
+    private val packGeneration: Int get() = packGenerationCounter.get()
 
     private val cache = object : LruCache<String, ImageBitmap>(MAX_SIZE_KB) {
         override fun sizeOf(key: String, value: ImageBitmap): Int = iconBitmapSizeKb(value)
@@ -82,7 +82,7 @@ object AppIconCache {
         if (builtInOutlineEnabled || activeIconPack?.packageName != pack?.packageName) {
             builtInOutlineEnabled = false
             activeIconPack = pack
-            packGeneration++
+            packGenerationCounter.incrementAndGet()
             cache.evictAll()
         }
     }
@@ -91,7 +91,7 @@ object AppIconCache {
         if (!builtInOutlineEnabled || activeIconPack != null) {
             builtInOutlineEnabled = true
             activeIconPack = null
-            packGeneration++
+            packGenerationCounter.incrementAndGet()
             cache.evictAll()
         }
     }
@@ -530,19 +530,14 @@ object AppIconCache {
      * Set when the system told us Home is visible again (TRIM_MEMORY_UI_VISIBLE): the cache was
      * trimmed while we were away, so the icons have to be warmed up again in the background.
      */
-    @Volatile
-    private var prewarmRequested: Boolean = false
+    private val prewarmRequested = java.util.concurrent.atomic.AtomicBoolean(false)
 
     fun requestPrewarm() {
-        prewarmRequested = true
+        prewarmRequested.set(true)
     }
 
     /** True once after [requestPrewarm]; the caller then runs [prewarmAll] off the main thread. */
-    fun consumePrewarmRequest(): Boolean {
-        if (!prewarmRequested) return false
-        prewarmRequested = false
-        return true
-    }
+    fun consumePrewarmRequest(): Boolean = prewarmRequested.getAndSet(false)
 
     fun clear() {
         cache.evictAll()

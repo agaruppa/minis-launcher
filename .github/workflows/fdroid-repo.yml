@@ -165,7 +165,7 @@ jobs:
           assert pkg.get("versions"), "versions empty"
 
           meta = pkg["metadata"]
-          for locale in ("en-US", "it-IT"):
+          for locale in ("en-US", "it-IT", "ru-RU"):
               assert meta.get("summary", {}).get(locale), f"missing summary for {locale}"
               assert meta.get("description", {}).get(locale), f"missing description for {locale}"
 

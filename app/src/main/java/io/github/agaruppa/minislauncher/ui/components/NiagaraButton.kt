@@ -20,7 +20,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -64,20 +67,27 @@ fun NiagaraButton(
             .shadow(elevation = 6.dp, shape = CircleShape, clip = false)
             .clip(CircleShape)
             .background(palette.primary)
-            .then(
+            .semantics {
+                role = Role.Button
                 if (contentDescription != null) {
-                    Modifier.semantics { this.contentDescription = contentDescription }
-                } else {
-                    Modifier
+                    this.contentDescription = contentDescription
                 }
-            )
+                onClick {
+                    currentOnTap()
+                    true
+                }
+            }
             .pointerInput(hasSwipeTarget, swipeUpThresholdPx) {
+                val touchSlop = viewConfiguration.touchSlop
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     down.consume()
+                    val startPos = down.position
                     var totalDy = 0f
+                    var movedBeyondSlop = false
                     var firedSwipe = false
                     var released = false
+                    var withinBounds = true
                     while (true) {
                         val event = awaitPointerEvent()
                         val change = event.changes.firstOrNull { it.id == down.id }
@@ -87,19 +97,26 @@ fun NiagaraButton(
                         }
                         if (change.pressed) {
                             totalDy += change.position.y - change.previousPosition.y
+                            if ((change.position - startPos).getDistance() > touchSlop) {
+                                movedBeyondSlop = true
+                            }
+                            withinBounds = change.position.x in 0f..this.size.width.toFloat() &&
+                                change.position.y in 0f..this.size.height.toFloat()
                         }
                         change.consume()
                         if (!firedSwipe && totalDy <= -swipeUpThresholdPx) {
                             firedSwipe = true
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            if (hasSwipeTarget) currentOnSwipeUp()
+                            if (hasSwipeTarget) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                currentOnSwipeUp()
+                            }
                         }
                         if (!change.pressed) {
                             released = true
                             break
                         }
                     }
-                    if (released && !firedSwipe) {
+                    if (released && !firedSwipe && (!movedBeyondSlop || withinBounds)) {
                         currentOnTap()
                     }
                 }

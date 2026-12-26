@@ -1,7 +1,7 @@
 # AGENTS.md — Minis Launcher engineering guide
 
 Short, factual guide for coding agents. Everything here was checked against the tree at
-version **1.0.29 (versionCode 30)**. For the user-facing story read [`README.md`](README.md)
+version **1.0.31 (versionCode 32)**. For the user-facing story read [`README.md`](README.md)
 (and [`README.ru.md`](README.ru.md)); for the theme/font export contract read
 [`docs/THEME_CONTRACT.md`](docs/THEME_CONTRACT.md); for the history read [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -12,7 +12,7 @@ version **1.0.29 (versionCode 30)**. For the user-facing story read [`README.md`
 - **App name**: Minis Launcher (`app/src/main/res/values/strings.xml`).
 - **Application ID**: `io.github.agaruppa.minislauncher`. Keep it stable across releases: installs
   update in place and the device's default launcher and Notification Access grant survive.
-- **Version**: `versionName` / `versionCode` live in `app/build.gradle.kts` (today `1.0.29` / `30`).
+- **Version**: `versionName` / `versionCode` live in `app/build.gradle.kts` (today `1.0.31` / `32`).
 - **Language of the UI copy**: `res/values/strings.xml` (English), `values-it`, `values-es`,
   `values-pt-rBR`, `values-ru`. Adding a language means a new `values-<tag>/strings.xml` with the
   same keys, `language_supported` set to `true`, and the locale in `localeFilters`
@@ -67,7 +67,7 @@ or on an x86_64 builder; `assembleRelease` builds fine on either.
 
 Results: `app/build/outputs/apk/release/app-release.apk`, `app/build/test-results/testDebugUnitTest/`.
 Signing: `key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) — never commit
-it, never copy its values into a report; without it the release build falls back to the debug key.
+it, never copy its values into a report; without it the release build is unsigned unless `-PdebugSignRelease=true` is passed.
 Release APK at 1.0.29 (versionCode 30): **5 605 968 bytes (5.6 MB)**, sha256 `b4451ebd8d759ba47706625b916257bc72973020ae16ee5d39d069ed1ee64fce`, one `classes.dex`, no `com.google.android.gms` in it.
 
 ## 4. Source layout

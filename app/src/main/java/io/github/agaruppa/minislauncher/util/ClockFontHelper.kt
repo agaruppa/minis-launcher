@@ -23,7 +23,7 @@ enum class ClockFontPreset(val id: String, val label: String) {
     WORK_SANS("work_sans", "Work Sans"),
     SERIF("serif", "Serif"),
     MONO("mono", "Monospace"),
-    CUSTOM("custom", "Personalizzato"),
+    CUSTOM("custom", "Custom"),
 
     /**
      * The clock follows the launcher-wide font ([AppFontPreset], stored as `ui_font`). Kept last
@@ -98,6 +98,7 @@ private data class CachedCustomFont(
     val path: String,
     val lastModified: Long,
     val length: Long,
+    val typeface: Typeface,
     val fontFamily: FontFamily,
 )
 
@@ -117,7 +118,7 @@ suspend fun importCustomFont(context: Context, uri: Uri): Result<String> = withC
                 null
             }
         }
-    }.getOrNull()?.takeIf { it.isNotBlank() } ?: "font_personalizzato.ttf"
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: "custom_font.ttf"
 
     val tempFile = File(context.filesDir, "${CUSTOM_FONT_FILENAME}.tmp")
     runCatching {
@@ -157,6 +158,7 @@ suspend fun importCustomFont(context: Context, uri: Uri): Result<String> = withC
                 path = target.absolutePath,
                 lastModified = target.lastModified(),
                 length = target.length(),
+                typeface = typeface,
                 fontFamily = FontFamily(typeface),
             )
         }
@@ -198,7 +200,7 @@ fun resolveClockFontSpec(context: Context, presetId: String?): ClockFontSpec {
                 if (customTypeface != null) {
                     val family = FontFamily(customTypeface)
                     synchronized(customFontLock) {
-                        cachedCustomFont = CachedCustomFont(path, lastModified, length, family)
+                        cachedCustomFont = CachedCustomFont(path, lastModified, length, customTypeface, family)
                     }
                     return ClockFontSpec(family, FontWeight.Normal)
                 }
@@ -239,11 +241,28 @@ fun resolveClockOutlineTypeface(context: Context, presetId: String?): Typeface {
         ClockFontPreset.MONO -> Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
         ClockFontPreset.CUSTOM -> {
             val file = customFontFile(context)
-            if (file.isFile && file.length() in 1L..MAX_CUSTOM_FONT_BYTES) {
-                runCatching { Typeface.createFromFile(file) }.getOrNull() ?: fallbackBold
+            val length = if (file.isFile) file.length() else 0L
+            if (length in 1L..MAX_CUSTOM_FONT_BYTES) {
+                val lastModified = file.lastModified()
+                val path = file.absolutePath
+                val cached = synchronized(customFontLock) {
+                    cachedCustomFont?.takeIf {
+                        it.path == path && it.lastModified == lastModified && it.length == length
+                    }
+                }
+                if (cached != null) return cached.typeface
+                val customTypeface = runCatching { Typeface.createFromFile(file) }.getOrNull()
+                if (customTypeface != null) {
+                    val family = FontFamily(customTypeface)
+                    synchronized(customFontLock) {
+                        cachedCustomFont = CachedCustomFont(path, lastModified, length, customTypeface, family)
+                    }
+                    return customTypeface
+                }
             } else {
-                fallbackBold
+                synchronized(customFontLock) { cachedCustomFont = null }
             }
+            fallbackBold
         }
         // App font ids are handled above; a raw "inherit" keeps the historical Josefin Bold.
         ClockFontPreset.INHERIT -> fallbackBold

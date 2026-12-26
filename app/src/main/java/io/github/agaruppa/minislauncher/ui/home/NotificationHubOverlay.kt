@@ -367,34 +367,41 @@ private fun HubNotificationCard(
                     var totalDx = 0f
                     var totalDy = 0f
                     var locked = false
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id }
-                            ?: event.changes.firstOrNull()
-                            ?: break
-                        if (!change.pressed || change.isConsumed) break
-                        val d = change.positionChange()
-                        totalDx += d.x
-                        totalDy += d.y
-                        if (!locked) {
-                            val absX = abs(totalDx)
-                            val absY = abs(totalDy)
-                            if (maxOf(absX, absY) >= touchSlop) {
-                                if (absY >= absX || totalDx <= 0f) break
-                                if (absX > absY * 1.3f) locked = true
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id }
+                                ?: event.changes.firstOrNull()
+                                ?: break
+                            if (!change.pressed || change.isConsumed) break
+                            val d = change.positionChange()
+                            totalDx += d.x
+                            totalDy += d.y
+                            if (!locked) {
+                                val absX = abs(totalDx)
+                                val absY = abs(totalDy)
+                                if (maxOf(absX, absY) >= touchSlop) {
+                                    if (absY >= absX || totalDx <= 0f) break
+                                    if (absX > absY * 1.3f) locked = true
+                                }
+                            }
+                            if (locked) {
+                                change.consume()
+                                val clamped = totalDx.coerceAtLeast(0f)
+                                scope.launch { offsetX.snapTo(clamped) }
                             }
                         }
                         if (locked) {
-                            change.consume()
-                            val clamped = totalDx.coerceAtLeast(0f)
-                            scope.launch { offsetX.snapTo(clamped) }
+                            if (totalDx >= dismissThresholdPx) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onDismiss()
+                            }
+                            // Always settle back to 0f: if the notification is dismissed the item
+                            // leaves composition; if it is ongoing/non-dismissible it won't stick.
+                            scope.launch { offsetX.animateTo(0f, tween(180)) }
                         }
-                    }
-                    if (locked) {
-                        if (offsetX.value >= dismissThresholdPx) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onDismiss()
-                        } else {
+                    } finally {
+                        if (locked && offsetX.value != 0f) {
                             scope.launch { offsetX.animateTo(0f, tween(180)) }
                         }
                     }

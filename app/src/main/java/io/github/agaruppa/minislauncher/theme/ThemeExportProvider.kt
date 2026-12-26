@@ -162,7 +162,7 @@ class ThemeExportProvider : ContentProvider() {
         val resolved = font.get() ?: ResolvedFont(FontSnapshot.SYSTEM, FontSource.None)
         return when (val source = resolved.source) {
             is FontSource.RawResource -> ParcelFileDescriptor.open(
-                exportedResourceFile(context, source.resId),
+                exportedResourceFile(context, source.resId, resolved.snapshot.fontHash),
                 ParcelFileDescriptor.MODE_READ_ONLY,
             )
             is FontSource.LocalFile -> ParcelFileDescriptor.open(
@@ -226,13 +226,14 @@ class ThemeExportProvider : ContentProvider() {
         )
     }
 
-    /** Cache file a bundled preset is copied to, once per process (and once per cache wipe). */
+    /** Cache file a bundled preset is copied to, keyed by content hash so APK updates never serve stale bytes. */
     @Synchronized
-    private fun exportedResourceFile(context: Context, resId: Int): File {
+    private fun exportedResourceFile(context: Context, resId: Int, fontHash: String): File {
         val dir = File(context.cacheDir, "font-export").apply { mkdirs() }
-        val target = File(dir, "font_$resId.ttf")
+        val key = fontHash.takeIf { it.isNotBlank() } ?: "res_$resId"
+        val target = File(dir, "font_$key.ttf")
         if (target.isFile && target.length() > 0L) return target
-        val temp = File(dir, "font_$resId.ttf.tmp")
+        val temp = File(dir, "font_$key.ttf.tmp")
         val stream = bundledFontOpener?.invoke(resId) ?: context.resources.openRawResource(resId)
         stream.use { input ->
             temp.outputStream().use { output -> input.copyTo(output) }
