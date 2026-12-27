@@ -471,7 +471,7 @@ fun AlphabetOverlay(
                                     toggleEnabled = canExpandRows,
                                     onClick = { onAppClick(appItem) },
                                     onLongClick = { onAppLongClick(appItem) },
-                                    onSwipeAction = { onAppLongClick(appItem) },
+                                    onSwipeAction = null,
                                     swipeDirection = if (leftHandMode) -1f else 1f,
                                 )
                             } else {
@@ -479,7 +479,7 @@ fun AlphabetOverlay(
                                     app = appItem,
                                     onClick = { onAppClick(appItem) },
                                     onLongClick = { onAppLongClick(appItem) },
-                                    onSwipeAction = { onAppLongClick(appItem) },
+                                    onSwipeAction = null,
                                     swipeDirection = if (leftHandMode) -1f else 1f,
                                 )
                             }

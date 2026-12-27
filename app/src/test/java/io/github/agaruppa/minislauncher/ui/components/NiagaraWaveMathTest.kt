@@ -239,7 +239,7 @@ class NiagaraWaveMathTest {
         assertEquals(380f, rightHand.railHeightDp, 0.001f)
         assertEquals(13f, rightHand.letterFontSizeDp, 0.001f)
         assertEquals(14f, rightHand.letterLineHeightDp, 0.001f)
-        assertEquals(44f, rightHand.hitWidthDp, 0.001f)
+        assertEquals(28f, rightHand.hitWidthDp, 0.001f)
         assertEquals(50f, rightHand.bubbleOuterSizeDp, 0.001f)
         assertEquals(48f, rightHand.bubbleInnerSizeDp, 0.001f)
         assertEquals(23f, rightHand.bubbleFontSizeDp, 0.001f)
@@ -250,7 +250,7 @@ class NiagaraWaveMathTest {
             systemFontScale = 1.0f,
             leftHandMode = true,
         )
-        assertEquals(36f, leftHand.hitWidthDp, 0.001f)
+        assertEquals(28f, leftHand.hitWidthDp, 0.001f)
     }
 
     @Test
@@ -264,7 +264,7 @@ class NiagaraWaveMathTest {
         assertEquals(800f * 0.74f, tallScreen.railHeightDp, 0.001f)
         val tallSlotDp = tallScreen.railHeightDp / 28f
         assertTrue(tallScreen.letterLineHeightDp <= tallSlotDp + 0.001f)
-        assertTrue(tallScreen.letterWidthDp + 12f <= tallScreen.hitWidthDp + 0.001f)
+        assertTrue(tallScreen.letterWidthDp + 6f <= tallScreen.hitWidthDp + 0.001f)
         assertEquals(50f * 1.35f, tallScreen.bubbleOuterSizeDp, 0.001f)
         assertEquals(23f * 1.35f, tallScreen.bubbleFontSizeDp, 0.001f)
 
@@ -276,7 +276,7 @@ class NiagaraWaveMathTest {
         )
         val compactSlotDp = compactScreen.railHeightDp / 28f
         assertTrue(compactScreen.letterLineHeightDp <= compactSlotDp + 0.001f)
-        assertTrue(compactScreen.letterWidthDp + 12f <= compactScreen.hitWidthDp + 0.001f)
+        assertTrue(compactScreen.letterWidthDp + 6f <= compactScreen.hitWidthDp + 0.001f)
     }
 
     @Test

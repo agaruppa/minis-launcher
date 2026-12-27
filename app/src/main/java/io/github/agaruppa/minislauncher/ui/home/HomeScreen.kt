@@ -818,7 +818,7 @@ fun HomeScreen(
             HomeSwipeAction.Default -> Unit
         }
     }
-    val swipeThresholdPx = with(density) { 40.dp.toPx() }
+    val swipeThresholdPx = with(density) { 64.dp.toPx() }
     // Height of the strip at the very top of the screen that belongs to the system: the shade
     // gesture starts there and the launcher never consumes a drag that began inside it. Below
     // the strip every downward drag is the launcher's own - it is consumed and nothing asks
@@ -829,10 +829,10 @@ fun HomeScreen(
             density = this.density,
         )
     }
-    val staticPullThresholdPx = with(density) { 48.dp.toPx() }
-    val scrollablePullThresholdPx = with(density) { 80.dp.toPx() }
-    val flingVelocityThresholdPx = with(density) { 1500.dp.toPx() }
-    val minFlickPullPx = with(density) { 12.dp.toPx() }
+    val staticPullThresholdPx = with(density) { 64.dp.toPx() }
+    val scrollablePullThresholdPx = with(density) { 96.dp.toPx() }
+    val flingVelocityThresholdPx = with(density) { 1800.dp.toPx() }
+    val minFlickPullPx = with(density) { 32.dp.toPx() }
     val homeSwipeController = remember(
         staticPullThresholdPx,
         scrollablePullThresholdPx,
@@ -1032,16 +1032,18 @@ fun HomeScreen(
                             totalDy += dragAmount.y
                             val absX = abs(totalDx)
                             val absY = abs(totalDy)
-                            if (maxOf(absX, absY) >= swipeThresholdPx) {
+                            val isClearVertical = absY >= swipeThresholdPx && absY > absX * 1.5f
+                            val isClearHorizontal = absX >= swipeThresholdPx && absX > absY * 1.5f
+                            if (isClearVertical || isClearHorizontal) {
                                 triggered = true
-                                if (absY >= absX && totalDy > 0f && startedInSystemEdge) {
+                                if (isClearVertical && totalDy > 0f && startedInSystemEdge) {
                                     // A downward drag that began on the status bar strip is the
                                     // system's: nothing is consumed here, so the standard
                                     // pull-down from the top edge still opens the shade.
                                     return@detectDragGestures
                                 }
                                 change.consume()
-                                if (absY >= absX) {
+                                if (isClearVertical) {
                                     // A downward drag below the strip is the launcher's own: it
                                     // was consumed above and the list rubber band answers it. The
                                     // shade is never asked for from here - asking for it opened
@@ -1586,6 +1588,22 @@ fun HomeScreen(
                         }
                     }
                 } else {
+                    val rowSwipeDir = if (homePrefs.leftHandMode) {
+                        HorizontalSwipeDirection.LEFT
+                    } else {
+                        HorizontalSwipeDirection.RIGHT
+                    }
+                    val homeActionInRowSwipeDir = resolveHomeSwipeAction(
+                        direction = rowSwipeDir,
+                        configured = HomeSwipeAction.fromStorageValue(
+                            if (rowSwipeDir == HorizontalSwipeDirection.RIGHT) homePrefs.swipeRightAction
+                            else homePrefs.swipeLeftAction,
+                        ),
+                        leftHandMode = homePrefs.leftHandMode,
+                    )
+                    // Don't let per-row swipe nudge hijack the user's configured Home horizontal swipe.
+                    val allowRowSwipeNudge = homeActionInRowSwipeDir == HomeSwipeAction.None ||
+                        homeActionInRowSwipeDir == HomeSwipeAction.Default
                     items(
                         items = homeEntries,
                         key = { it.stableKey },
@@ -1660,7 +1678,7 @@ fun HomeScreen(
                                     showLabel = homePrefs.showFavoriteLabels,
                                     onClick = onRowClick,
                                     onLongClick = onRowLongClick,
-                                    onSwipeAction = onRowSwipeAction,
+                                    onSwipeAction = if (allowRowSwipeNudge) onRowSwipeAction else null,
                                     swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
                                     rowVerticalPadding = homeRowPadding,
                                     rowMinHeight = homeTextRowMinHeight,
@@ -1698,7 +1716,7 @@ fun HomeScreen(
                                     onBounds = onFolderBounds,
                                     onClick = onFolderClick,
                                     onLongClick = onFolderLongClick,
-                                    onSwipeAction = onFolderSwipeAction,
+                                    onSwipeAction = if (allowRowSwipeNudge) onFolderSwipeAction else null,
                                     swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
                                     rowVerticalPadding = homeRowPadding,
                                     rowMinHeight = homeTextRowMinHeight,
@@ -1726,7 +1744,7 @@ fun HomeScreen(
                                     showLabel = homePrefs.showFavoriteLabels,
                                     onClick = onShortcutClick,
                                     onLongClick = onShortcutLongClick,
-                                    onSwipeAction = onShortcutSwipeAction,
+                                    onSwipeAction = if (allowRowSwipeNudge) onShortcutSwipeAction else null,
                                     swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
                                     rowVerticalPadding = homeRowPadding,
                                     rowMinHeight = homeTextRowMinHeight,

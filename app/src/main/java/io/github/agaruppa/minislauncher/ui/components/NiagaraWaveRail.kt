@@ -336,8 +336,8 @@ fun computeRailMetrics(
     val letterLineHeightDp = (letterFontSizeDp + 1f).coerceAtMost(slotHeightDp.coerceAtLeast(letterFontSizeDp))
     val letterWidthDp = (letterFontSizeDp * 1.55f).coerceIn(22f, 28f)
 
-    val baseHitWidthDp = if (leftHandMode) 36f else 44f
-    val hitWidthDp = maxOf(baseHitWidthDp, letterWidthDp + 14f)
+    val baseHitWidthDp = 28f
+    val hitWidthDp = maxOf(baseHitWidthDp, letterWidthDp + 6f)
 
     val bubbleScale = heightScale
     return RailMetrics(
@@ -415,7 +415,9 @@ fun NiagaraWaveRail(
     val badgeGapPx = with(density) { 38.dp.toPx() } + arcDepthPx
     val badgeHalfPx = with(density) { (metrics.bubbleOuterSizeDp * 0.5f).dp.toPx() }
     val badgeEdgeMarginPx = with(density) { 56.dp.toPx() }
-    val dragStartSlopPx = with(density) { 6.dp.toPx() }
+    val visibleDragStartSlopPx = with(density) { 10.dp.toPx() }
+    val hiddenDragStartSlopPx = with(density) { 14.dp.toPx() }
+    val hiddenEdgeMarginPx = with(density) { 24.dp.toPx() }
 
     val compactHeightDp = metrics.railHeightDp.dp
     val defaultRailHeightPx = with(density) { compactHeightDp.toPx() }
@@ -662,12 +664,20 @@ fun NiagaraWaveRail(
         }
     }
 
+    val activeTouchWidth = if (isVisible || isScrubbing) {
+        // The arc draws the middle letters up to RAIL_ARC_DEPTH_DP inwards, so the touch
+        // strip grows by the same amount only while the rail is actually visible.
+        hitWidth + RAIL_ARC_DEPTH_DP.dp
+    } else {
+        // When hidden on Home, keep a narrow edge strip so nearby taps and horizontal swipes
+        // aren't hijacked by an invisible 60dp wall.
+        24.dp
+    }
+
     Box(
         modifier = modifier
             .fillMaxHeight()
-            // The arc draws the middle letters up to RAIL_ARC_DEPTH_DP inwards, so the touch
-            // strip grows by the same amount: a tap on the bowed part of the alphabet still lands.
-            .width(hitWidth + RAIL_ARC_DEPTH_DP.dp)
+            .width(activeTouchWidth)
             .then(exclusionModifier)
             .then(semanticsModifier)
             .onSizeChanged { containerHeightPx = it.height }
@@ -676,11 +686,18 @@ fun NiagaraWaveRail(
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val totalH = size.height.toFloat().coerceAtLeast(1f)
-                    val totalW = size.width.toFloat().coerceAtLeast(1f)
                     val railH = resolveRailHeightPx()
                     val maxTop = resolveMaxTopPx(totalH, railH)
                     val defaultTop = resolveRestingRailTop(totalH, railH)
                     val curTop = if (railTopState.floatValue.isNaN()) defaultTop else railTopState.floatValue
+
+                    // When the rail is hidden on Home, ignore touches in the top header and
+                    // bottom bar areas so taps/swipes near corners never trigger alphabet scrub.
+                    if (!currentIsVisible) {
+                        val bandTop = (defaultTop - hiddenEdgeMarginPx).coerceAtLeast(minRailTopPx)
+                        val bandBottom = (defaultTop + railH + hiddenEdgeMarginPx).coerceAtMost(totalH - bottomMarginPx)
+                        if (down.position.y !in bandTop..bandBottom) return@awaitEachGesture
+                    }
 
                     val initialTop = computeInitialRailTop(
                         downY = down.position.y,
@@ -695,6 +712,7 @@ fun NiagaraWaveRail(
 
                     var scrubbingStarted = false
                     var lastIndex = startIndex
+                    val dragStartSlopPx = if (currentIsVisible) visibleDragStartSlopPx else hiddenDragStartSlopPx
 
                     fun edgeDistance(posX: Float, width: Float): Float =
                         if (leftHandMode) posX.coerceAtLeast(0f) else (width - posX).coerceAtLeast(0f)
@@ -712,10 +730,6 @@ fun NiagaraWaveRail(
                     }
 
                     try {
-                        if (!currentAllowSystemBackGesture) {
-                            beginScrub(down.position.x, down.position.y, initialTop, startIndex)
-                        }
-
                         while (true) {
                             val event = awaitPointerEvent()
                             val change = event.changes.firstOrNull { it.id == down.id }
@@ -723,7 +737,11 @@ fun NiagaraWaveRail(
                             if (change == null) break
 
                             if (!change.pressed) {
-                                if (!scrubbingStarted && change.changedToUp()) {
+                                // Only allow a plain tap to jump when the rail is actually visible
+                                // and the tap landed on the letters themselves.
+                                if (!scrubbingStarted && change.changedToUp() && currentIsVisible &&
+                                    down.position.y in initialTop..(initialTop + railH)
+                                ) {
                                     beginScrub(down.position.x, down.position.y, initialTop, startIndex)
                                 }
                                 break
@@ -732,7 +750,12 @@ fun NiagaraWaveRail(
                             if (!scrubbingStarted) {
                                 val dx = abs(change.position.x - down.position.x)
                                 val dy = abs(change.position.y - down.position.y)
-                                if (dx >= dragStartSlopPx || dy >= dragStartSlopPx) {
+                                if (maxOf(dx, dy) >= dragStartSlopPx) {
+                                    // Horizontal movement belongs to Home horizontal swipes or
+                                    // system Back — yield without consuming.
+                                    if (dx > dy * 1.15f) {
+                                        break
+                                    }
                                     val curRailH = resolveRailHeightPx()
                                     val curMaxTop = resolveMaxTopPx(size.height.toFloat().coerceAtLeast(1f), curRailH)
                                     val movedTop = computeDraggedRailTop(
