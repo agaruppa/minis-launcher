@@ -514,6 +514,9 @@
     <string name="settings_date_text_size">Dimensione data</string>
     <string name="settings_date_text_size_desc">Dimensione della riga con giorno e data sotto l\'orologio, in sp</string>
     <string name="settings_subsection_home_offset">Layout della Home</string>
+    <string name="settings_home_text_color">Colore testo</string>
+    <string name="settings_home_text_color_desc">Colore di etichette, orologio ed elenchi sullo sfondo</string>
+    <string name="settings_home_text_color_auto">Automatico (sfondo)</string>
     <string name="settings_home_offset_x">Spostamento orizzontale</string>
     <string name="settings_home_offset_y">Spostamento verticale</string>
     <string name="settings_home_offset_desc">Sposta insieme orologio, data e tutte le righe di app, in dp</string>

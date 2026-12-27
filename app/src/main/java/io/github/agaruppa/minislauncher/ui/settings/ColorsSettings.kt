@@ -301,7 +301,7 @@ internal fun ColorsSettingsContent(
 }
 
 /** Swatches offered for the owner's own text colour, next to the free HEX field. */
-private val TextColorSwatches = listOf(
+internal val TextColorSwatches = listOf(
     "#FFFFFF", "#F3F1F6", "#E0E0E0", "#BDBDBD", "#8A8A8A", "#5C5C5C",
     "#14121A", "#000000", "#FFD54F", "#7CC4E8", "#FF8A80", "#A5D6A7",
 )
@@ -948,7 +948,7 @@ private fun CustomColorEditor(
 }
 
 @Composable
-private fun ColorFieldRow(
+internal fun ColorFieldRow(
     title: String,
     swatches: List<String>,
     hex: String,

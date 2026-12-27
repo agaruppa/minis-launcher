@@ -255,7 +255,33 @@ data class AppPalette(
      * [darkText] keeps the old wallpaper-contrast behaviour for the system wallpaper: dark ink
      * over a light wallpaper even in a dark palette.
      */
-    fun toOverlayTextColors(darkText: Boolean): OverlayTextColors {
+    fun toOverlayTextColors(
+        darkText: Boolean,
+        homeTextColor: String = TextColorChoice.AUTO.id,
+    ): OverlayTextColors {
+        val customInk = textColorInk(homeTextColor)
+        if (customInk != null) {
+            val isDarkInk = customInk.luminance() < 0.45f
+            return OverlayTextColors(
+                text = customInk,
+                textDim = customInk.copy(alpha = 0.74f),
+                shadow = if (isDarkInk) {
+                    androidx.compose.ui.graphics.Shadow(
+                        color = Color.White.copy(alpha = 0.55f),
+                        offset = androidx.compose.ui.geometry.Offset(0f, 1f),
+                        blurRadius = 4f,
+                    )
+                } else {
+                    WallpaperTextShadow
+                },
+                listScrim = if (isDarkInk) Color.White.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.16f),
+                isDarkText = isDarkInk,
+                card = overlayCardFor(darkText = isDarkInk),
+                cardStrong = overlayCardStrongFor(darkText = isDarkInk),
+                cardBorder = customInk.copy(alpha = 0.14f),
+                cardBorderStrong = customInk.copy(alpha = if (isDarkInk) 0.45f else 0.55f),
+            )
+        }
         val lightInk = if (isDark) onBackground else Color.White
         val darkInk = if (isDark) Color(0xFF161618) else onBackground
         return if (darkText) {

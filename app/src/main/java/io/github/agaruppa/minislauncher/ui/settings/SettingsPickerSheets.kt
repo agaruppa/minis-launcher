@@ -14,7 +14,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -28,6 +31,7 @@ import io.github.agaruppa.minislauncher.ui.components.LocalIconPackKey
 import io.github.agaruppa.minislauncher.ui.components.NiagaraBottomSheet
 import io.github.agaruppa.minislauncher.ui.theme.LocalAppFontPreset
 import io.github.agaruppa.minislauncher.ui.theme.SheetInk
+import io.github.agaruppa.minislauncher.ui.theme.toHex
 import io.github.agaruppa.minislauncher.util.AppLocale
 import io.github.agaruppa.minislauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.agaruppa.minislauncher.util.BottomBarMode
@@ -751,6 +755,97 @@ internal fun AppFontPickerSheet(
                     .clickable(onClick = onImportFont)
                     .padding(vertical = 12.dp, horizontal = 4.dp),
             )
+        }
+    }
+}
+
+@Composable
+internal fun HomeTextColorSheet(
+    stored: String,
+    onPick: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val mode = io.github.agaruppa.minislauncher.ui.theme.TextColorChoice.modeOf(stored)
+    val storedHex = io.github.agaruppa.minislauncher.ui.theme.textColorInk(stored)?.toHex()
+    var hexText by remember(stored) {
+        mutableStateOf(storedHex ?: TextColorSwatches.first())
+    }
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 6.dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_home_text_color),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SheetInk,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.settings_home_text_color_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = SheetInk.copy(alpha = 0.62f),
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            PickerOptionRow(
+                title = stringResource(R.string.settings_home_text_color_auto),
+                selected = mode == io.github.agaruppa.minislauncher.ui.theme.TextColorChoice.AUTO,
+                onClick = {
+                    onPick(io.github.agaruppa.minislauncher.ui.theme.TextColorChoice.AUTO.id)
+                    onDismiss()
+                },
+            )
+            PickerOptionRow(
+                title = stringResource(R.string.text_color_light),
+                selected = mode == io.github.agaruppa.minislauncher.ui.theme.TextColorChoice.LIGHT,
+                onClick = {
+                    onPick(io.github.agaruppa.minislauncher.ui.theme.TextColorChoice.LIGHT.id)
+                    onDismiss()
+                },
+            )
+            PickerOptionRow(
+                title = stringResource(R.string.text_color_dark),
+                selected = mode == io.github.agaruppa.minislauncher.ui.theme.TextColorChoice.DARK,
+                onClick = {
+                    onPick(io.github.agaruppa.minislauncher.ui.theme.TextColorChoice.DARK.id)
+                    onDismiss()
+                },
+            )
+            PickerOptionRow(
+                title = stringResource(R.string.text_color_custom),
+                selected = mode == io.github.agaruppa.minislauncher.ui.theme.TextColorChoice.CUSTOM,
+                onClick = {
+                    val parsed = io.github.agaruppa.minislauncher.ui.theme.parseHexColor(hexText)
+                        ?: io.github.agaruppa.minislauncher.ui.theme.parseHexColor(TextColorSwatches.first())
+                    if (parsed != null) {
+                        onPick(parsed.toHex())
+                    }
+                },
+            )
+            if (mode == io.github.agaruppa.minislauncher.ui.theme.TextColorChoice.CUSTOM) {
+                Spacer(modifier = Modifier.height(6.dp))
+                ColorFieldRow(
+                    title = stringResource(R.string.settings_colors_text_custom),
+                    swatches = TextColorSwatches,
+                    hex = hexText,
+                    onHexChange = { value ->
+                        hexText = value
+                        io.github.agaruppa.minislauncher.ui.theme.parseHexColor(value)?.let { ink ->
+                            onPick(ink.toHex())
+                        }
+                    },
+                    onSwatch = { value ->
+                        hexText = value
+                        io.github.agaruppa.minislauncher.ui.theme.parseHexColor(value)?.let { ink ->
+                            onPick(ink.toHex())
+                        }
+                    },
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }

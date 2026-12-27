@@ -25,6 +25,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.agaruppa.minislauncher.ui.theme.toHex
 import io.github.agaruppa.minislauncher.R
 import io.github.agaruppa.minislauncher.data.model.MAX_TEXT_SCALE_PERCENT
 import io.github.agaruppa.minislauncher.data.model.MIN_TEXT_SCALE_PERCENT
@@ -147,6 +148,7 @@ internal fun LanguageSettingsContent(
 internal fun HomeSettingsContent(
     homePrefs: HomePrefs,
     homeItemsCount: Int,
+    onOpenHomeTextColorDialog: () -> Unit = {},
     onOpenEditFavorites: () -> Unit,
     onOpenFavoritesDisplayModeDialog: () -> Unit,
     onHomeOffsetXChangeFinished: (Int) -> Unit,
@@ -171,6 +173,11 @@ internal fun HomeSettingsContent(
         mutableFloatStateOf(homePrefs.homeContentPaddingEndDp.toFloat())
     }
 
+    SettingsAction(
+        title = stringResource(R.string.settings_home_text_color),
+        subtitle = homeTextColorLabel(homePrefs.homeTextColor),
+        onClick = onOpenHomeTextColorDialog,
+    )
     val offsetX = homeOffsetXSlider.roundToInt()
     val offsetY = homeOffsetYSlider.roundToInt()
     DpValueSlider(
@@ -281,6 +288,22 @@ internal fun HomeSettingsContent(
         subtitle = favoritesDisplayModeLabel(homePrefs.resolvedFavoritesDisplayMode),
         onClick = onOpenFavoritesDisplayModeDialog,
     )
+}
+
+@Composable
+internal fun homeTextColorLabel(stored: String): String {
+    val mode = io.github.agaruppa.minislauncher.ui.theme.TextColorChoice.modeOf(stored)
+    return when (mode) {
+        io.github.agaruppa.minislauncher.ui.theme.TextColorChoice.AUTO ->
+            stringResource(R.string.settings_home_text_color_auto)
+        io.github.agaruppa.minislauncher.ui.theme.TextColorChoice.LIGHT ->
+            stringResource(R.string.text_color_light)
+        io.github.agaruppa.minislauncher.ui.theme.TextColorChoice.DARK ->
+            stringResource(R.string.text_color_dark)
+        io.github.agaruppa.minislauncher.ui.theme.TextColorChoice.CUSTOM ->
+            io.github.agaruppa.minislauncher.ui.theme.textColorInk(stored)?.toHex()
+                ?: stringResource(R.string.text_color_custom)
+    }
 }
 
 @Composable

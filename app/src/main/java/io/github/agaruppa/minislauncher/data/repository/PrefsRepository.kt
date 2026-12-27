@@ -135,6 +135,11 @@ data class HomePrefs(
      * `auto` keeps the ink that comes with the scheme.
      */
     val textColor: String = TextColorChoice.AUTO.id,
+    /**
+     * Home screen text colour (Settings → Home): `auto`, `light`, `dark` or a `#RRGGBB` value;
+     * `auto` follows the wallpaper brightness and colour scheme.
+     */
+    val homeTextColor: String = TextColorChoice.AUTO.id,
     /** What fills Home behind the content: "system", "color" or "image". */
     val wallpaperBackground: String = WallpaperBackground.DEFAULT.id,
     /** Solid desktop colour, `#RRGGBB`; the default is the Minis dark background. */
@@ -323,6 +328,8 @@ class PrefsRepository internal constructor(
         val CUSTOM_COLOR_SCHEME = stringPreferencesKey("custom_color_scheme")
         /** Text colour: "auto", "light", "dark" or a `#RRGGBB` value. */
         val TEXT_COLOR = stringPreferencesKey("text_color")
+        /** Home screen text colour: "auto", "light", "dark" or a `#RRGGBB` value. */
+        val HOME_TEXT_COLOR = stringPreferencesKey("home_text_color")
         /** Desktop background: "system", "color" or "image". */
         val WALLPAPER_BACKGROUND = stringPreferencesKey("wallpaper_background")
         /** Solid desktop colour, `#RRGGBB`. */
@@ -451,6 +458,7 @@ class PrefsRepository internal constructor(
             PALETTE_OVERRIDES,
             CUSTOM_COLOR_SCHEME,
             TEXT_COLOR,
+            HOME_TEXT_COLOR,
             WALLPAPER_BACKGROUND,
             WALLPAPER_COLOR,
             WALLPAPER_IMAGE,
@@ -604,6 +612,7 @@ class PrefsRepository internal constructor(
             paletteOverrides = PaletteOverrides.parse(p[PALETTE_OVERRIDES]).serialize(),
             customColorScheme = CustomColorScheme.parse(p[CUSTOM_COLOR_SCHEME]).serialize(),
             textColor = TextColorChoice.normalize(p[TEXT_COLOR]) ?: TextColorChoice.AUTO.id,
+            homeTextColor = TextColorChoice.normalize(p[HOME_TEXT_COLOR]) ?: TextColorChoice.AUTO.id,
             wallpaperBackground = WallpaperBackground.fromId(p[WALLPAPER_BACKGROUND]).id,
             wallpaperColor = normalizeDesktopColorHex(p[WALLPAPER_COLOR]) ?: DEFAULT_DESKTOP_COLOR_HEX,
             wallpaperImage = p[WALLPAPER_IMAGE]?.takeIf { it.isNotBlank() },
@@ -838,6 +847,15 @@ class PrefsRepository internal constructor(
     suspend fun setTextColor(value: String?) {
         val normalized = TextColorChoice.normalize(value) ?: TextColorChoice.AUTO.id
         dataStore.edit { it[TEXT_COLOR] = normalized }
+    }
+
+    /**
+     * Home screen text colour (Settings → Home): `auto`, `light`, `dark` or a `#RRGGBB` value;
+     * independent of the Settings theme background so any wallpaper stays readable.
+     */
+    suspend fun setHomeTextColor(value: String?) {
+        val normalized = TextColorChoice.normalize(value) ?: TextColorChoice.AUTO.id
+        dataStore.edit { it[HOME_TEXT_COLOR] = normalized }
     }
 
     /**

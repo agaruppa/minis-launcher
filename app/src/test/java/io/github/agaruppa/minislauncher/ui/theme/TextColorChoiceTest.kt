@@ -107,4 +107,33 @@ class TextColorChoiceTest {
         assertEquals("dark", TextColorChoice.normalize("dark"))
         assertEquals(null, TextColorChoice.normalize("custom"))
     }
+
+    @Test
+    fun `home text color overrides overlay text independently of wallpaper and theme polarity`() {
+        val darkScheme = AppPalettes.MinisDark
+        // AUTO preserves existing wallpaper polarity behavior
+        val autoOnDarkWall = darkScheme.toOverlayTextColors(darkText = false, homeTextColor = TextColorChoice.AUTO.id)
+        assertEquals(false, autoOnDarkWall.isDarkText)
+        val autoOnLightWall = darkScheme.toOverlayTextColors(darkText = true, homeTextColor = TextColorChoice.AUTO.id)
+        assertEquals(true, autoOnLightWall.isDarkText)
+
+        // DARK works even on a dark theme / dark wallpaper flag
+        val forcedDark = darkScheme.toOverlayTextColors(darkText = false, homeTextColor = TextColorChoice.DARK.id)
+        assertEquals(textColorInk(TextColorChoice.DARK.id), forcedDark.text)
+        assertEquals(true, forcedDark.isDarkText)
+
+        // LIGHT works even on a light theme / light wallpaper flag
+        val forcedLight = AppPalettes.WarmLight.toOverlayTextColors(darkText = true, homeTextColor = TextColorChoice.LIGHT.id)
+        assertEquals(textColorInk(TextColorChoice.LIGHT.id), forcedLight.text)
+        assertEquals(false, forcedLight.isDarkText)
+
+        // Custom HEX picks exact ink and chooses shadow polarity by luminance
+        val gold = darkScheme.toOverlayTextColors(darkText = true, homeTextColor = "#FFD54F")
+        assertEquals(Color(0xFFFFD54F), gold.text)
+        assertEquals(false, gold.isDarkText)
+
+        val navy = darkScheme.toOverlayTextColors(darkText = false, homeTextColor = "#14121A")
+        assertEquals(Color(0xFF14121A), navy.text)
+        assertEquals(true, navy.isDarkText)
+    }
 }

@@ -508,7 +508,7 @@
     <string name="settings_haptics_home_desc">Отклик при переходе пальца на другую строку</string>
     <string name="settings_category_system_backup">Система и резервные копии</string>
     <string name="settings_category_appearance_desc">Тема, размер текста, экран</string>
-    <string name="settings_category_home_desc">Раскладка, сдвиг, отступы, избранное</string>
+    <string name="settings_category_home_desc">Цвет текста, раскладка, сдвиг, отступы, избранное</string>
     <string name="settings_category_navigation_search_desc">Поиск, жесты, скрытые приложения, алфавитный указатель</string>
     <string name="settings_category_system_backup_desc">Язык, обновление приложений, лаунчер по умолчанию, выгрузка, загрузка</string>
     <string name="settings_category_notifications_desc">Доступ, счётчики, уведомления в строке</string>
@@ -519,6 +519,9 @@
     <string name="settings_date_text_size">Размер даты</string>
     <string name="settings_date_text_size_desc">Размер строки с днём недели и датой под часами, в sp</string>
     <string name="settings_subsection_home_offset">Раскладка главного экрана</string>
+    <string name="settings_home_text_color">Цвет текста</string>
+    <string name="settings_home_text_color_desc">Цвет подписей, часов и списка поверх обоев</string>
+    <string name="settings_home_text_color_auto">Авто (по обоям)</string>
     <string name="settings_home_offset_x">Сдвиг по горизонтали</string>
     <string name="settings_home_offset_y">Сдвиг по вертикали</string>
     <string name="settings_home_offset_desc">Сдвигает часы, дату и все строки приложений вместе, в dp</string>

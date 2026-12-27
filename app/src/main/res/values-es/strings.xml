@@ -514,6 +514,9 @@
     <string name="settings_date_text_size">Tamaño de la fecha</string>
     <string name="settings_date_text_size_desc">Tamaño de la línea de día de la semana y fecha bajo el reloj, en sp</string>
     <string name="settings_subsection_home_offset">Diseño de Inicio</string>
+    <string name="settings_home_text_color">Color del texto</string>
+    <string name="settings_home_text_color_desc">Color de etiquetas, reloj y listas sobre el fondo</string>
+    <string name="settings_home_text_color_auto">Automático (fondo)</string>
     <string name="settings_home_offset_x">Desplazamiento horizontal</string>
     <string name="settings_home_offset_y">Desplazamiento vertical</string>
     <string name="settings_home_offset_desc">Mueve el reloj, la fecha y todas las filas de apps a la vez, en dp</string>

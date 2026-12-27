@@ -160,6 +160,7 @@ sealed class BackupSetting(val name: String) {
                 CustomColorScheme.normalize(value)
             },
             Choice(PrefsRepository.TEXT_COLOR) { value -> TextColorChoice.normalize(value) },
+            Choice(PrefsRepository.HOME_TEXT_COLOR) { value -> TextColorChoice.normalize(value) },
             Choice(PrefsRepository.WALLPAPER_BACKGROUND) { id ->
                 WallpaperBackground.entries.idOrNull(id) { it.id }
             },

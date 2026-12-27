@@ -159,6 +159,7 @@ fun SettingsScreen(
     var showBottomBarDialog by remember { mutableStateOf(false) }
     var showSearchEngineDialog by remember { mutableStateOf(false) }
     var showFavoritesDisplayModeDialog by remember { mutableStateOf(false) }
+    var showHomeTextColorDialog by remember { mutableStateOf(false) }
     var showFolderIconStyleDialog by remember { mutableStateOf(false) }
     var showVibrationStrengthDialog by remember { mutableStateOf(false) }
     var showQuickChipsPositionDialog by remember { mutableStateOf(false) }
@@ -611,6 +612,7 @@ fun SettingsScreen(
                         SettingsCategory.HOME -> HomeSettingsContent(
                             homePrefs = homePrefs,
                             homeItemsCount = favorites.size + folders.size + homeShortcuts.size,
+                            onOpenHomeTextColorDialog = { showHomeTextColorDialog = true },
                             onOpenEditFavorites = { showEditFavorites = true },
                             onOpenFavoritesDisplayModeDialog = { showFavoritesDisplayModeDialog = true },
                             onHomeOffsetXChangeFinished = { dp ->
@@ -814,6 +816,7 @@ fun SettingsScreen(
                                     prefsRepository.clearAllPaletteOverrides()
                                     prefsRepository.setCustomColorScheme(defaults[0], defaults[1])
                                     prefsRepository.setTextColor(TextColorChoice.AUTO.id)
+                                    prefsRepository.setHomeTextColor(TextColorChoice.AUTO.id)
                                     prefsRepository.setWallpaperColor(DEFAULT_DESKTOP_COLOR_HEX)
                                     prefsRepository.setWallpaperBackground(WallpaperBackground.DEFAULT.id)
                                     prefsRepository.setWallpaperDimPercent(0)
@@ -1150,6 +1153,16 @@ fun SettingsScreen(
                 showFavoritesDisplayModeDialog = false
             },
             onDismiss = { showFavoritesDisplayModeDialog = false },
+        )
+    }
+
+    if (showHomeTextColorDialog) {
+        HomeTextColorSheet(
+            stored = homePrefs.homeTextColor,
+            onPick = { value ->
+                scope.launch { prefsRepository.setHomeTextColor(value) }
+            },
+            onDismiss = { showHomeTextColorDialog = false },
         )
     }
 

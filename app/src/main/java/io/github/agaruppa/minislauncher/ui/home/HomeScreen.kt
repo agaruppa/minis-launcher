@@ -951,8 +951,8 @@ fun HomeScreen(
     val webSearchEngine = WebSearchEngine.fromId(homePrefs.webSearchEngine)
     val homeDarkText = LocalHomeDarkText.current
     val palette = LocalAppPalette.current
-    val overlayTextColors = remember(palette, homeDarkText) {
-        palette.toOverlayTextColors(homeDarkText)
+    val overlayTextColors = remember(palette, homeDarkText, homePrefs.homeTextColor) {
+        palette.toOverlayTextColors(homeDarkText, homePrefs.homeTextColor)
     }
     val use24hClock = remember(homePrefs.clockFormat, nowMillis, context) {
         ClockFormat.fromId(homePrefs.clockFormat).is24Hour(context)
@@ -961,7 +961,7 @@ fun HomeScreen(
         LocalUse24hClock provides use24hClock,
         LocalIconPackKey provides activeIconPackKey,
         LocalOverlayText provides overlayTextColors,
-        LocalInvertOutlineIcons provides homeDarkText,
+        LocalInvertOutlineIcons provides overlayTextColors.isDarkText,
     ) {
         Box(
             modifier = Modifier

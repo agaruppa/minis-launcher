@@ -515,6 +515,9 @@
     <string name="settings_date_text_size">Tamanho da data</string>
     <string name="settings_date_text_size_desc">Tamanho da linha de dia da semana e data abaixo do relógio, em sp</string>
     <string name="settings_subsection_home_offset">Layout da Tela inicial</string>
+    <string name="settings_home_text_color">Cor do texto</string>
+    <string name="settings_home_text_color_desc">Cor de rótulos, relógio e listas sobre o papel de parede</string>
+    <string name="settings_home_text_color_auto">Automático (papel de parede)</string>
     <string name="settings_home_offset_x">Deslocamento horizontal</string>
     <string name="settings_home_offset_y">Deslocamento vertical</string>
     <string name="settings_home_offset_desc">Move o relógio, a data e todas as linhas de apps juntos, em dp</string>
