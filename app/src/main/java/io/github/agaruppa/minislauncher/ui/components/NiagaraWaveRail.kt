@@ -415,9 +415,10 @@ fun NiagaraWaveRail(
     val badgeGapPx = with(density) { 38.dp.toPx() } + arcDepthPx
     val badgeHalfPx = with(density) { (metrics.bubbleOuterSizeDp * 0.5f).dp.toPx() }
     val badgeEdgeMarginPx = with(density) { 56.dp.toPx() }
-    val visibleDragStartSlopPx = with(density) { 10.dp.toPx() }
-    val hiddenDragStartSlopPx = with(density) { 14.dp.toPx() }
-    val hiddenEdgeMarginPx = with(density) { 24.dp.toPx() }
+    val visibleDragStartSlopPx = with(density) { 8.dp.toPx() }
+    val hiddenDragStartSlopPx = with(density) { 8.dp.toPx() }
+    val horizontalYieldSlopPx = with(density) { 14.dp.toPx() }
+    val hiddenHoldActivationMs = 140L
 
     val compactHeightDp = metrics.railHeightDp.dp
     val defaultRailHeightPx = with(density) { compactHeightDp.toPx() }
@@ -669,9 +670,9 @@ fun NiagaraWaveRail(
         // strip grows by the same amount only while the rail is actually visible.
         hitWidth + RAIL_ARC_DEPTH_DP.dp
     } else {
-        // When hidden on Home, keep a narrow edge strip so nearby taps and horizontal swipes
-        // aren't hijacked by an invisible 60dp wall.
-        24.dp
+        // When hidden on Home, 32dp clears phone bezels and Android's back-gesture edge
+        // while still being almost half the old 60dp wall.
+        32.dp
     }
 
     Box(
@@ -691,12 +692,12 @@ fun NiagaraWaveRail(
                     val defaultTop = resolveRestingRailTop(totalH, railH)
                     val curTop = if (railTopState.floatValue.isNaN()) defaultTop else railTopState.floatValue
 
-                    // When the rail is hidden on Home, ignore touches in the top header and
-                    // bottom bar areas so taps/swipes near corners never trigger alphabet scrub.
+                    // When the rail is hidden on Home, only ignore touches in the very top
+                    // status/header margin and bottom navigation margin.
                     if (!currentIsVisible) {
-                        val bandTop = (defaultTop - hiddenEdgeMarginPx).coerceAtLeast(minRailTopPx)
-                        val bandBottom = (defaultTop + railH + hiddenEdgeMarginPx).coerceAtMost(totalH - bottomMarginPx)
-                        if (down.position.y !in bandTop..bandBottom) return@awaitEachGesture
+                        if (down.position.y < minRailTopPx || down.position.y > totalH - bottomMarginPx) {
+                            return@awaitEachGesture
+                        }
                     }
 
                     val initialTop = computeInitialRailTop(
@@ -713,6 +714,7 @@ fun NiagaraWaveRail(
                     var scrubbingStarted = false
                     var lastIndex = startIndex
                     val dragStartSlopPx = if (currentIsVisible) visibleDragStartSlopPx else hiddenDragStartSlopPx
+                    val downUptimeMs = down.uptimeMillis
 
                     fun edgeDistance(posX: Float, width: Float): Float =
                         if (leftHandMode) posX.coerceAtLeast(0f) else (width - posX).coerceAtLeast(0f)
@@ -731,7 +733,19 @@ fun NiagaraWaveRail(
 
                     try {
                         while (true) {
-                            val event = awaitPointerEvent()
+                            val event = if (!scrubbingStarted && !currentIsVisible) {
+                                val remainingMs = (hiddenHoldActivationMs - (android.os.SystemClock.uptimeMillis() - downUptimeMs))
+                                    .coerceAtLeast(1L)
+                                withTimeoutOrNull(remainingMs) { awaitPointerEvent() }
+                            } else {
+                                awaitPointerEvent()
+                            }
+                            if (event == null) {
+                                // Finger held still on the edge strip for hiddenHoldActivationMs:
+                                // pop open the alphabet rail under the thumb.
+                                beginScrub(down.position.x, down.position.y, initialTop, startIndex)
+                                continue
+                            }
                             val change = event.changes.firstOrNull { it.id == down.id }
                                 ?: event.changes.firstOrNull()
                             if (change == null) break
@@ -750,12 +764,12 @@ fun NiagaraWaveRail(
                             if (!scrubbingStarted) {
                                 val dx = abs(change.position.x - down.position.x)
                                 val dy = abs(change.position.y - down.position.y)
-                                if (maxOf(dx, dy) >= dragStartSlopPx) {
-                                    // Horizontal movement belongs to Home horizontal swipes or
-                                    // system Back — yield without consuming.
-                                    if (dx > dy * 1.15f) {
-                                        break
-                                    }
+                                // Clearly horizontal swipe belongs to Home horizontal swipes or
+                                // system Back — yield without consuming.
+                                if (dx >= horizontalYieldSlopPx && dx > dy * 1.6f) {
+                                    break
+                                }
+                                if (dy >= dragStartSlopPx && dy >= dx * 0.7f) {
                                     val curRailH = resolveRailHeightPx()
                                     val curMaxTop = resolveMaxTopPx(size.height.toFloat().coerceAtLeast(1f), curRailH)
                                     val movedTop = computeDraggedRailTop(
