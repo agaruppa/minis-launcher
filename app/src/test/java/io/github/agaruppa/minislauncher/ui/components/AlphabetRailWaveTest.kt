@@ -4,33 +4,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The resting arc, the finger wave and the release snap of the alphabet rail. */
+/** The resting geometry, the finger wave and the release snap of the alphabet rail. */
 class AlphabetRailWaveTest {
 
     @Test
-    fun `the resting arc is flat at both ends and deepest in the middle`() {
-        assertEquals(0f, computeArcOffsetX(0, 27, 16f), 0.0001f)
-        assertEquals(0f, computeArcOffsetX(26, 27, 16f), 0.0001f)
-        assertEquals(16f, computeArcOffsetX(13, 27, 16f), 0.0001f)
-        // Odd counts: the deepest letter sits one step off the middle, still close to the depth.
-        assertTrue(computeArcOffsetX(13, 26, 16f) > 15.9f)
-    }
-
-    @Test
-    fun `the arc is symmetric and never leaves the depth`() {
-        for (index in 0 until 27) {
-            val mirror = computeArcOffsetX(26 - index, 27, 16f)
-            assertEquals(computeArcOffsetX(index, 27, 16f), mirror, 0.0001f)
-            assertTrue(computeArcOffsetX(index, 27, 16f) in 0f..16f + 0.0001f)
-        }
-    }
-
-    @Test
-    fun `a single letter or a zero depth has no arc`() {
-        assertEquals(0f, computeArcOffsetX(0, 1, 16f), 0.0001f)
-        assertEquals(0f, computeArcOffsetX(5, 27, 0f), 0.0001f)
-        assertEquals(0f, computeArcOffsetX(-1, 27, 16f), 0.0001f)
-        assertEquals(0f, computeArcOffsetX(27, 27, 16f), 0.0001f)
+    fun `resting rail stays straight with zero arc depth`() {
+        assertEquals(0f, RAIL_ARC_DEPTH_DP, 0.0001f)
     }
 
     @Test

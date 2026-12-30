@@ -1812,8 +1812,7 @@ fun HomeScreen(
                     }
                 }
             }
-        }
-            // 4. Niagara Button: floating round button in the bottom-right corner.
+            // 4. Niagara Button: floating round button in the bottom-right corner of Home.
             if (homePrefs.niagaraButtonEnabled) {
                 val niagaraTapApp = remember(allApps, homePrefs.niagaraButtonAppKey) {
                     homePrefs.niagaraButtonAppKey?.let { key -> allApps.firstOrNull { it.appKey == key } }
@@ -1881,6 +1880,7 @@ fun HomeScreen(
                     )
                 }
             }
+        }
         }
 
         // 2. Alphabet Scrubbing & Scrollable A-Z List Overlay
@@ -1951,7 +1951,7 @@ fun HomeScreen(
                 }
                 else -> null
             }
-            val restingAlpha = if (!isAlphabetBrowse && !isScrubbing) 0.58f else 0.78f
+            val restingAlpha = 0.68f
 
             if (!homePrefs.alphabetOnBothSides) {
                 val isSingleVisible = railVisibility.leftVisible || railVisibility.rightVisible

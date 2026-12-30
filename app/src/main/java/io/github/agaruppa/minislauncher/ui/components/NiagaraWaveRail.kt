@@ -3,7 +3,6 @@ package io.github.agaruppa.minislauncher.ui.components
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -25,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -103,21 +101,8 @@ const val RAIL_SPREAD_RADIUS_SLOTS = 3.2f
 /** How far a neighbour slides away from the finger at the peak of the wave, in slots. */
 const val RAIL_SPREAD_MAX_SLOTS = 0.45f
 
-/** Depth of the resting arc, in dp: the middle of the alphabet bows away from the edge. */
-const val RAIL_ARC_DEPTH_DP = 16f
-
-/**
- * Horizontal offset of one letter in the resting arc: 0 at the two ends of the alphabet and
- * [arcDepthPx] in the middle, following a parabola so the letters trace one smooth bow. The
- * caller applies the side: the bow always points towards the middle of the screen.
- */
-fun computeArcOffsetX(index: Int, count: Int, arcDepthPx: Float): Float {
-    if (count <= 1 || arcDepthPx <= 0f) return 0f
-    if (index < 0 || index >= count) return 0f
-    val t = index.toFloat() / (count - 1)
-    val bulge = 1f - (2f * t - 1f) * (2f * t - 1f)
-    return arcDepthPx * bulge.coerceIn(0f, 1f)
-}
+/** Resting arc depth in dp: 0 keeps the rail a straight vertical column when idle. */
+const val RAIL_ARC_DEPTH_DP = 0f
 
 /**
  * Slide of one letter along the rail while the finger rests at [focusY]: neighbours are pushed
@@ -173,51 +158,6 @@ fun computeFingerPopFactor(distancePx: Float, radiusPx: Float): Float {
 fun railIndexForY(y: Float, railHeightPx: Float, count: Int): Int {
     if (count <= 0 || railHeightPx <= 0f) return -1
     return ((y / railHeightPx) * count).toInt().coerceIn(0, count - 1)
-}
-
-fun computeInitialRailTop(
-    downY: Float,
-    currentRailTop: Float,
-    isAlreadyVisible: Boolean,
-    railHeightPx: Float,
-    minTopPx: Float,
-    maxTopPx: Float,
-): Float {
-    if (maxTopPx <= minTopPx) return minTopPx
-    if (!isAlreadyVisible) {
-        return (downY - railHeightPx * 0.45f).coerceIn(minTopPx, maxTopPx)
-    }
-    val clamped = currentRailTop.coerceIn(minTopPx, maxTopPx)
-    return if (downY in clamped..(clamped + railHeightPx)) {
-        clamped
-    } else {
-        computeDraggedRailTop(
-            fingerY = downY,
-            currentRailTop = clamped,
-            railHeightPx = railHeightPx,
-            count = 1,
-            minTopPx = minTopPx,
-            maxTopPx = maxTopPx,
-        )
-    }
-}
-
-fun computeDraggedRailTop(
-    fingerY: Float,
-    currentRailTop: Float,
-    railHeightPx: Float,
-    count: Int,
-    minTopPx: Float,
-    maxTopPx: Float,
-): Float {
-    if (maxTopPx <= minTopPx) return minTopPx
-    val clamped = currentRailTop.coerceIn(minTopPx, maxTopPx)
-    val halfRow = if (count > 0) (railHeightPx / count) * 0.5f else 0f
-    return when {
-        fingerY < clamped + halfRow -> (fingerY - halfRow).coerceIn(minTopPx, maxTopPx)
-        fingerY > clamped + railHeightPx - halfRow -> (fingerY - railHeightPx + halfRow).coerceIn(minTopPx, maxTopPx)
-        else -> clamped
-    }
 }
 
 fun computeRestingRailTop(
@@ -410,14 +350,13 @@ fun NiagaraWaveRail(
     val exclusionHeightPx = with(density) { 200.dp.toPx() }
     val minRailTopPx = with(density) { 48.dp.toPx() }
     val bottomMarginPx = with(density) { 36.dp.toPx() }
-    val arcDepthPx = with(density) { RAIL_ARC_DEPTH_DP.dp.toPx() }
-    // The bubble sits clear of the arc, so the bow never runs into the big letter.
-    val badgeGapPx = with(density) { 38.dp.toPx() } + arcDepthPx
+    val badgeGapPx = with(density) { 38.dp.toPx() }
     val badgeHalfPx = with(density) { (metrics.bubbleOuterSizeDp * 0.5f).dp.toPx() }
     val badgeEdgeMarginPx = with(density) { 56.dp.toPx() }
     val visibleDragStartSlopPx = with(density) { 8.dp.toPx() }
     val hiddenDragStartSlopPx = with(density) { 8.dp.toPx() }
     val horizontalYieldSlopPx = with(density) { 14.dp.toPx() }
+    val visibleTouchMarginPx = with(density) { 24.dp.toPx() }
     val hiddenHoldActivationMs = 140L
 
     val compactHeightDp = metrics.railHeightDp.dp
@@ -428,7 +367,6 @@ fun NiagaraWaveRail(
 
     var containerHeightPx by remember { mutableIntStateOf(0) }
     var railHeightPx by remember { mutableIntStateOf(0) }
-    val railTopState = remember { mutableFloatStateOf(Float.NaN) }
     val fingerYState = remember { mutableFloatStateOf(-10_000f) }
     val distFromEdgeState = remember { mutableFloatStateOf(0f) }
     // Letter the release snaps to: the wave settles there instead of jumping back from the finger.
@@ -498,9 +436,7 @@ fun NiagaraWaveRail(
     fun resolveEffectiveRailTop(): Float {
         val railH = resolveRailHeightPx()
         val totalH = if (containerHeightPx > 0) containerHeightPx.toFloat() else railH + minRailTopPx + bottomMarginPx
-        val maxTop = resolveMaxTopPx(totalH, railH)
-        val raw = railTopState.floatValue
-        return if (raw.isNaN()) resolveRestingRailTop(totalH, railH) else raw.coerceIn(minRailTopPx, maxTop)
+        return resolveRestingRailTop(totalH, railH)
     }
 
     /** Where the wave is centred: the finger while scrubbing, the snapped letter afterwards. */
@@ -508,28 +444,6 @@ fun NiagaraWaveRail(
         if (currentIsScrubbing) return fingerYState.floatValue
         val snap = snapFocusYState.floatValue
         return if (snap.isNaN()) fingerYState.floatValue else snap
-    }
-
-    LaunchedEffect(isOnHome, isScrubbing, restingPositionPercent, containerHeightPx, railHeightPx) {
-        if (isOnHome && !isScrubbing && containerHeightPx > 0) {
-            val railH = resolveRailHeightPx()
-            val targetTop = resolveRestingRailTop(containerHeightPx.toFloat(), railH)
-            val current = railTopState.floatValue
-            if (current.isNaN()) {
-                railTopState.floatValue = targetTop
-            } else if (abs(current - targetTop) > 0.5f) {
-                animate(
-                    initialValue = current,
-                    targetValue = targetTop,
-                    animationSpec = spring(
-                        stiffness = Spring.StiffnessMediumLow,
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                    ),
-                ) { value, _ ->
-                    railTopState.floatValue = value
-                }
-            }
-        }
     }
 
     val exclusionModifier = if (!allowSystemBackGesture || isScrubbing) {
@@ -666,9 +580,7 @@ fun NiagaraWaveRail(
     }
 
     val activeTouchWidth = if (isVisible || isScrubbing) {
-        // The arc draws the middle letters up to RAIL_ARC_DEPTH_DP inwards, so the touch
-        // strip grows by the same amount only while the rail is actually visible.
-        hitWidth + RAIL_ARC_DEPTH_DP.dp
+        hitWidth
     } else {
         // When hidden on Home, 32dp clears phone bezels and Android's back-gesture edge
         // while still being almost half the old 60dp wall.
@@ -688,27 +600,25 @@ fun NiagaraWaveRail(
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val totalH = size.height.toFloat().coerceAtLeast(1f)
                     val railH = resolveRailHeightPx()
-                    val maxTop = resolveMaxTopPx(totalH, railH)
-                    val defaultTop = resolveRestingRailTop(totalH, railH)
-                    val curTop = if (railTopState.floatValue.isNaN()) defaultTop else railTopState.floatValue
+                    val fixedTop = resolveRestingRailTop(totalH, railH)
 
-                    // When the rail is hidden on Home, only ignore touches in the very top
-                    // status/header margin and bottom navigation margin.
                     if (!currentIsVisible) {
+                        // When the rail is hidden on Home, only ignore touches in the very top
+                        // status/header margin and bottom navigation margin.
                         if (down.position.y < minRailTopPx || down.position.y > totalH - bottomMarginPx) {
+                            return@awaitEachGesture
+                        }
+                    } else {
+                        // When visible, keep the rail anchored in place and only capture touches
+                        // along the alphabet strip itself (with a small reach margin at both ends).
+                        if (down.position.y < fixedTop - visibleTouchMarginPx ||
+                            down.position.y > fixedTop + railH + visibleTouchMarginPx
+                        ) {
                             return@awaitEachGesture
                         }
                     }
 
-                    val initialTop = computeInitialRailTop(
-                        downY = down.position.y,
-                        currentRailTop = curTop,
-                        isAlreadyVisible = currentIsVisible,
-                        railHeightPx = railH,
-                        minTopPx = minRailTopPx,
-                        maxTopPx = maxTop,
-                    )
-                    val startIndex = railIndexForY(down.position.y - initialTop, railH, entries.size)
+                    val startIndex = railIndexForY(down.position.y - fixedTop, railH, entries.size)
                     if (startIndex < 0) return@awaitEachGesture
 
                     var scrubbingStarted = false
@@ -719,9 +629,8 @@ fun NiagaraWaveRail(
                     fun edgeDistance(posX: Float, width: Float): Float =
                         if (leftHandMode) posX.coerceAtLeast(0f) else (width - posX).coerceAtLeast(0f)
 
-                    fun beginScrub(posX: Float, posY: Float, top: Float, index: Int) {
+                    fun beginScrub(posX: Float, posY: Float, index: Int) {
                         val width = size.width.toFloat().coerceAtLeast(1f)
-                        railTopState.floatValue = top
                         fingerYState.floatValue = posY
                         distFromEdgeState.floatValue = edgeDistance(posX, width)
                         lastIndex = index
@@ -742,8 +651,8 @@ fun NiagaraWaveRail(
                             }
                             if (event == null) {
                                 // Finger held still on the edge strip for hiddenHoldActivationMs:
-                                // pop open the alphabet rail under the thumb.
-                                beginScrub(down.position.x, down.position.y, initialTop, startIndex)
+                                // pop open the alphabet rail at its fixed resting position.
+                                beginScrub(down.position.x, down.position.y, startIndex)
                                 continue
                             }
                             val change = event.changes.firstOrNull { it.id == down.id }
@@ -754,9 +663,9 @@ fun NiagaraWaveRail(
                                 // Only allow a plain tap to jump when the rail is actually visible
                                 // and the tap landed on the letters themselves.
                                 if (!scrubbingStarted && change.changedToUp() && currentIsVisible &&
-                                    down.position.y in initialTop..(initialTop + railH)
+                                    down.position.y in fixedTop..(fixedTop + railH)
                                 ) {
-                                    beginScrub(down.position.x, down.position.y, initialTop, startIndex)
+                                    beginScrub(down.position.x, down.position.y, startIndex)
                                 }
                                 break
                             }
@@ -771,18 +680,10 @@ fun NiagaraWaveRail(
                                 }
                                 if (dy >= dragStartSlopPx && dy >= dx * 0.7f) {
                                     val curRailH = resolveRailHeightPx()
-                                    val curMaxTop = resolveMaxTopPx(size.height.toFloat().coerceAtLeast(1f), curRailH)
-                                    val movedTop = computeDraggedRailTop(
-                                        fingerY = change.position.y,
-                                        currentRailTop = initialTop,
-                                        railHeightPx = curRailH,
-                                        count = entries.size,
-                                        minTopPx = minRailTopPx,
-                                        maxTopPx = curMaxTop,
-                                    )
-                                    val movedIdx = railIndexForY(change.position.y - movedTop, curRailH, entries.size)
+                                    val curTop = resolveRestingRailTop(size.height.toFloat().coerceAtLeast(1f), curRailH)
+                                    val movedIdx = railIndexForY(change.position.y - curTop, curRailH, entries.size)
                                         .coerceIn(0, entries.size - 1)
-                                    beginScrub(change.position.x, change.position.y, movedTop, movedIdx)
+                                    beginScrub(change.position.x, change.position.y, movedIdx)
                                     change.consume()
                                 }
                                 continue
@@ -790,20 +691,11 @@ fun NiagaraWaveRail(
 
                             change.consume()
                             val curRailH = resolveRailHeightPx()
-                            val curMaxTop = resolveMaxTopPx(size.height.toFloat().coerceAtLeast(1f), curRailH)
-                            val newTop = computeDraggedRailTop(
-                                fingerY = change.position.y,
-                                currentRailTop = railTopState.floatValue,
-                                railHeightPx = curRailH,
-                                count = entries.size,
-                                minTopPx = minRailTopPx,
-                                maxTopPx = curMaxTop,
-                            )
-                            railTopState.floatValue = newTop
+                            val curTop = resolveRestingRailTop(size.height.toFloat().coerceAtLeast(1f), curRailH)
                             fingerYState.floatValue = change.position.y
                             distFromEdgeState.floatValue = edgeDistance(change.position.x, size.width.toFloat())
 
-                            val nextIndex = railIndexForY(change.position.y - newTop, curRailH, entries.size)
+                            val nextIndex = railIndexForY(change.position.y - curTop, curRailH, entries.size)
                             if (nextIndex in entries.indices && nextIndex != lastIndex) {
                                 lastIndex = nextIndex
                                 val entry = entries[nextIndex]
@@ -875,10 +767,8 @@ fun NiagaraWaveRail(
                         maxShiftPx = effectiveShift,
                         leftHandMode = leftHandMode,
                     )
-                    // Resting arc: the alphabet bows away from the edge, the ends stay put.
-                    val direction = if (leftHandMode) 1f else -1f
-                    val arcX = computeArcOffsetX(index, entries.size, arcDepthPx) * direction
-                    translationX = arcX + wave.translationX * progress
+                    // Straight vertical column at rest; the wave bows inward only while scrubbing.
+                    translationX = wave.translationX * progress
                     // Wave: the letters around the finger slide apart along the rail, so the
                     // neighbours of the active letter make room for it to grow.
                     translationY = computeWaveSpreadY(

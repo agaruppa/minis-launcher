@@ -126,7 +126,11 @@ fun NiagaraButton(
         val app = primaryApp
         val url = primaryUrl
         when {
-            app != null -> AppIcon(app = app, size = size * 0.56f)
+            app != null -> AppIcon(
+                app = app,
+                size = size * 0.90f,
+                modifier = Modifier.clip(CircleShape),
+            )
             url != null -> {
                 val label = primaryUrlLabel?.trim().orEmpty()
                 if (label.isNotEmpty()) {
